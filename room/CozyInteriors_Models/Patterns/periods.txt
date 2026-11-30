@@ -1,0 +1,17 @@
+Tile period in metres of each pattern slice (CI_Pattern_NN.png). The UV1 of a model is in metres from its pivot; divide by the period.
+00 0.5
+01 0.5
+02 0.5
+03 0.25
+04 0.25
+05 0.25
+06 0.5
+07 0.5
+08 0.5
+09 0.5
+10 0.5
+11 0.5
+12 0.25
+13 0.5
+14 0.5
+15 0.5
