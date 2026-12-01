@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 let scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe8f6ff);
 let camera = new THREE.PerspectiveCamera(
     45, 
     window.innerWidth / window.innerHeight, 
