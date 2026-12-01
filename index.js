@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
 import { createBubbles } from './characters/bubbles.js';
+import { createButtercup } from './characters/buttercup.js';
 // karakter lain import aja yh
 
 const scene = new THREE.Scene();
@@ -34,7 +35,12 @@ light2.position.set(-3, -2, 3);
 scene.add(light2);
 
 const bubbles = createBubbles();
+bubbles.position.x = -2;
 scene.add(bubbles);
+
+const buttercup = createButtercup();
+buttercup.position.set(2, 0.85, 0);
+scene.add(buttercup);
 
 window.addEventListener('resize', function () {
     var width = window.innerWidth;
