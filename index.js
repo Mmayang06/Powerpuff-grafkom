@@ -45,7 +45,6 @@ window.addEventListener('resize', function () {
 });
 
 function update() {
-    bubbles.position.y = Math.sin(Date.now() * 0.0025) * 0.08;
     controls.update();
     requestAnimationFrame(update);
     renderer.render(scene, camera);
