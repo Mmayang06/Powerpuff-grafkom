@@ -1,20 +1,25 @@
 import * as THREE from 'three';
 
 export function createButtercup() {
+    // warna 
+    const material_kulit = new THREE.MeshLambertMaterial({ color: 0xfddac5});
+    const material_bayangan_kulit = new THREE.MeshBasicMaterial({ color: 0xa8684c, side: THREE.BackSide });
+    const material_mata_hitam = new THREE.MeshLambertMaterial({ color: 0x050505 });
+    const material_mata_putih = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const material_mata_hijau = new THREE.MeshLambertMaterial({ color: 0x76c76a });
+    const mat_baju_hitam = new THREE.MeshLambertMaterial({ color: 0x0b0b0b });
+    const mat_baju_hijau = new THREE.MeshLambertMaterial({ color: 0x76c76a });
+
     const buttercup = new THREE.Group();
 
     // kepala buttercup
-    const kepala_buttercup = new THREE.SphereGeometry(1.2, 48, 48);
-    const kepala_material = new THREE.MeshBasicMaterial({ color: 0xfddac5 });
-    const kepala_mesh = new THREE.Mesh(kepala_buttercup, kepala_material);
-
-    kepala_mesh.scale.set(1.15, 0.95, 0.96);
-    buttercup.add(kepala_mesh);
-
-    const outline_material = new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.BackSide });
-    const outline_mesh = new THREE.Mesh(kepala_buttercup, outline_material);
-    outline_mesh.scale.set(1.15 * 1.03, 0.95 * 1.03, 0.96 * 1.03);
-    buttercup.add(outline_mesh);
+    function buatKepala() {
+        const kepala_buttercup = new THREE.SphereGeometry(1.2, 48, 48);
+        const kepala_mesh = new THREE.Mesh(kepala_buttercup, material_kulit);
+        kepala_mesh.scale.set(1.15, 0.95, 0.96);
+        return kepala_mesh;
+    }
+    buttercup.add(buatKepala());
 
     // mata buttercup
     const grup_mata = new THREE.Group();
@@ -23,14 +28,8 @@ export function createButtercup() {
         1.2 * 0.95 + 0.015,
         1.2 * 0.96 + 0.015
     );
-    buttercup.add(grup_mata);
 
-    // Material mata
-    const material_mata_hitam = new THREE.MeshBasicMaterial({ color: 0x050505 });
-    const material_mata_putih = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const material_mata_hijau = new THREE.MeshBasicMaterial({ color: 0x76c76a });
-
-    // Geometry 5 lapisan mata
+    // 5 lapisan mata
     const geo_outline = new THREE.SphereGeometry(0.996, 48, 24, 0, Math.PI * 2, 0, 0.395);
     geo_outline.rotateX(Math.PI / 2);
 
@@ -46,65 +45,91 @@ export function createButtercup() {
     const geo_putih_dalem = new THREE.SphereGeometry(1.015, 48, 24, 0, Math.PI * 2, 0, 0.085);
     geo_putih_dalem.rotateX(Math.PI / 2);
 
-    // mata kiri
-    const mata_kiri = new THREE.Group();
-    mata_kiri.rotation.set(0.04, -0.43, 0, 'YXZ');
+    function buatMata(sisi) {
+        const mata = new THREE.Group();
+        mata.rotation.set(0.04, sisi * 0.43, 0, 'YXZ');
 
-    const outline_kiri = new THREE.Mesh(geo_outline, material_mata_hitam);
-    const sklera_kiri = new THREE.Mesh(geo_putih_luar, material_mata_putih);
+        const outline = new THREE.Mesh(geo_outline, material_mata_hitam);
+        const sklera = new THREE.Mesh(geo_putih_luar, material_mata_putih);
 
-    const iris_kiri = new THREE.Mesh(geo_ijo, material_mata_hijau);
-    iris_kiri.rotation.set(-0.02, 0.05, 0);
+        const iris = new THREE.Mesh(geo_ijo, material_mata_hijau);
+        iris.rotation.set(-0.02, -sisi * 0.05, 0);
 
-    const pupil_kiri = new THREE.Mesh(geo_item, material_mata_hitam);
-    pupil_kiri.rotation.set(-0.035, 0.07, 0);
+        const pupil = new THREE.Mesh(geo_item, material_mata_hitam);
+        pupil.rotation.set(-0.035, -sisi * 0.07, 0);
 
-    const highlight_kiri = new THREE.Mesh(geo_putih_dalem, material_mata_putih);
-    highlight_kiri.rotation.set(-0.12, 0.06, 0);
+        const highlight = new THREE.Mesh(geo_putih_dalem, material_mata_putih);
+        highlight.rotation.set(-0.12, -sisi * 0.06, 0);
 
-    mata_kiri.add(outline_kiri, sklera_kiri, iris_kiri, pupil_kiri, highlight_kiri);
-    grup_mata.add(mata_kiri);
+        mata.add(outline, sklera, iris, pupil, highlight);
+        return mata;
+    }
 
-    // mata kanan
-    const mata_kanan = new THREE.Group();
-    mata_kanan.rotation.set(0.04, 0.43, 0, 'YXZ');
-
-    const outline_kanan = new THREE.Mesh(geo_outline, material_mata_hitam);
-    const sklera_kanan = new THREE.Mesh(geo_putih_luar, material_mata_putih);
-
-    const iris_kanan = new THREE.Mesh(geo_ijo, material_mata_hijau);
-    iris_kanan.rotation.set(-0.02, -0.05, 0);
-
-    const pupil_kanan = new THREE.Mesh(geo_item, material_mata_hitam);
-    pupil_kanan.rotation.set(-0.035, -0.07, 0);
-
-    const highlight_kanan = new THREE.Mesh(geo_putih_dalem, material_mata_putih);
-    highlight_kanan.rotation.set(-0.12, -0.06, 0);
-
-    mata_kanan.add(outline_kanan, sklera_kanan, iris_kanan, pupil_kanan, highlight_kanan);
-    grup_mata.add(mata_kanan);
+    const mata_kiri = buatMata(-1);
+    const mata_kanan = buatMata(1);
+    grup_mata.add(mata_kiri, mata_kanan);
+    buttercup.add(grup_mata);
 
     // baju buttercup
-    const grup_badan = new THREE.Group();
-    buttercup.add(grup_badan);
+    function baju() {
+        const grup_badan = new THREE.Group();
 
-    const mat_baju_hitam = new THREE.MeshBasicMaterial({ color: 0x0b0b0b });
-    const mat_baju_hijau = new THREE.MeshBasicMaterial({ color: 0x76c76a });
-    const mat_garis_luar = new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.BackSide });
+        const gaun_atas = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.26, 32), mat_baju_hijau);
+        gaun_atas.position.set(0, -1.18, -0.04);
 
-    const gaun_atas = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.26, 32), mat_baju_hitam);
-    gaun_atas.position.set(0, -1.18, -0.04);
+        const gaun_sabuk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.22, 32), mat_baju_hitam);
+        gaun_sabuk.position.set(0, -1.42, -0.04);
 
-    const gaun_sabuk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.22, 32), mat_baju_hijau);
-    gaun_sabuk.position.set(0, -1.42, -0.04);
+        const gaun_bawah = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.41, 0.13, 32), mat_baju_hijau);
+        gaun_bawah.position.set(0, -1.595, -0.04);
 
-    const gaun_bawah = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.41, 0.13, 32), mat_baju_hitam);
-    gaun_bawah.position.set(0, -1.595, -0.04);
+        grup_badan.add(gaun_atas, gaun_sabuk, gaun_bawah);
+        return grup_badan;
+    }
 
-    const gaun_outline = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.425, 0.625, 32), mat_garis_luar);
-    gaun_outline.position.set(0, -1.355, -0.04);
+    buttercup.add(baju());
 
-    grup_badan.add(gaun_atas, gaun_sabuk, gaun_bawah, gaun_outline);
+    // tangan sidakep buttercup
+    function buatTangan(sisi, diDepan = false) {
+        const tangan = new THREE.Group();
+        // 1. Lengan atas
+        const geo_lengan_atas = new THREE.CapsuleGeometry(0.105, 0.16, 12, 20);
+        geo_lengan_atas.rotateX(Math.PI / 2);
+        const lengan_atas = new THREE.Mesh(geo_lengan_atas, material_kulit);
+        lengan_atas.position.set(sisi * 0.24, -1.17, 0.10);
+        lengan_atas.rotation.set(0.32, sisi * 0.15, 0);
+        tangan.add(lengan_atas);
+
+        // bayangan lengan atas
+        const geo_bayangan_atas = new THREE.CapsuleGeometry(0.115, 0.16, 12, 20);
+        geo_bayangan_atas.rotateX(Math.PI / 2);
+        const bayangan_atas = new THREE.Mesh(geo_bayangan_atas, material_bayangan_kulit);
+        bayangan_atas.position.copy(lengan_atas.position);
+        bayangan_atas.rotation.copy(lengan_atas.rotation);
+        tangan.add(bayangan_atas);
+
+        // 2. Lengan bawah
+        const geo_lengan_depan = new THREE.CapsuleGeometry(0.125, 0.18, 16, 24);
+        geo_lengan_depan.rotateZ(Math.PI / 2); 
+        const lengan_depan = new THREE.Mesh(geo_lengan_depan, material_kulit);
+        const zDepan = diDepan ? 0.305 : 0.235; 
+        lengan_depan.position.set(sisi * 0.215, -1.21, zDepan);
+        lengan_depan.rotation.y = sisi * 0.42;   // melengkung masuk
+        lengan_depan.rotation.z = -sisi * 0.15;  // miring 
+        tangan.add(lengan_depan);
+
+        // bayangan lengan bawah
+        const geo_bayangan_depan = new THREE.CapsuleGeometry(0.137, 0.18, 16, 24);
+        geo_bayangan_depan.rotateZ(Math.PI / 2);
+        const bayangan_depan = new THREE.Mesh(geo_bayangan_depan, material_bayangan_kulit);
+        bayangan_depan.position.copy(lengan_depan.position);
+        bayangan_depan.rotation.copy(lengan_depan.rotation);
+        tangan.add(bayangan_depan);
+
+        return tangan;
+    }
+    buttercup.add(buatTangan(-1, true));  // Tangan kiri
+    buttercup.add(buatTangan(1, false));  // Tangan kanan
 
     return buttercup;
 }
