@@ -9,6 +9,7 @@ export function createButtercup() {
     const material_mata_hijau = new THREE.MeshLambertMaterial({ color: 0x76c76a });
     const mat_baju_hitam = new THREE.MeshLambertMaterial({ color: 0x0b0b0b });
     const mat_baju_hijau = new THREE.MeshLambertMaterial({ color: 0x76c76a });
+    const mat_hitam = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
 
     const buttercup = new THREE.Group();
 
@@ -45,7 +46,16 @@ export function createButtercup() {
     const geo_putih_dalem = new THREE.SphereGeometry(1.015, 48, 24, 0, Math.PI * 2, 0, 0.085);
     geo_putih_dalem.rotateX(Math.PI / 2);
 
-    function buatMata(sisi) {
+    const geo_kelopak = new THREE.SphereGeometry(1.020, 48, 24, Math.PI, Math.PI, 0, 0.46);
+    geo_kelopak.rotateX(Math.PI / 2);
+    geo_kelopak.rotateX(-0.15); 
+
+    const geo_garis_kelopak = new THREE.TorusGeometry(1.021, 0.012, 10, 32, 0.71);
+    geo_garis_kelopak.rotateZ(Math.PI / 2 - 0.37);
+    geo_garis_kelopak.rotateX(Math.PI / 2);
+    geo_garis_kelopak.rotateX(-0.15);
+
+        function buatMata(sisi) {
         const mata = new THREE.Group();
         mata.rotation.set(0.04, sisi * 0.43, 0, 'YXZ');
 
@@ -56,17 +66,32 @@ export function createButtercup() {
         iris.rotation.set(-0.02, -sisi * 0.05, 0);
 
         const pupil = new THREE.Mesh(geo_item, material_mata_hitam);
-        pupil.rotation.set(-0.035, -sisi * 0.07, 0);
+        pupil.rotation.set(-0.055, -sisi * 0.07, 0); // agak naik melirik ke atas
 
         const highlight = new THREE.Mesh(geo_putih_dalem, material_mata_putih);
-        highlight.rotation.set(-0.12, -sisi * 0.06, 0);
+        highlight.rotation.set(-0.07, -sisi * 0.06, 0);
 
-        mata.add(outline, sklera, iris, pupil, highlight);
+        // kelopak garis  miring
+        const kelopak = new THREE.Mesh(geo_kelopak, material_kulit);
+        kelopak.rotation.z = sisi * 0.35;
+
+        const garis_kelopak = new THREE.Mesh(geo_garis_kelopak, material_mata_hitam);
+        garis_kelopak.rotation.z = sisi * 0.35;
+
+        mata.add(outline, sklera, iris, pupil, highlight, kelopak, garis_kelopak);
         return mata;
     }
 
     const mata_kiri = buatMata(-1);
     const mata_kanan = buatMata(1);
+
+    const geo_mulut = new THREE.TorusGeometry(0.095, 0.020, 12, 24, Math.PI);
+        const mulut = new THREE.Mesh(geo_mulut, mat_hitam);
+        mulut.position.set(0, -0.46, 1.075);
+        mulut.rotation.z = Math.PI;
+        mulut.rotation.x = 0.38;
+        buttercup.add(mulut);
+
     grup_mata.add(mata_kiri, mata_kanan);
     buttercup.add(grup_mata);
 
