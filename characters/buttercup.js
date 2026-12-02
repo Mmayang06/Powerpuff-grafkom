@@ -10,6 +10,8 @@ export function createButtercup() {
     const mat_baju_hitam = new THREE.MeshLambertMaterial({ color: 0x0b0b0b });
     const mat_baju_hijau = new THREE.MeshLambertMaterial({ color: 0x76c76a });
     const mat_hitam = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
+    const mat_putih = new THREE.MeshLambertMaterial({ color: 0xFFFFFF });
+    const mat_rambut = new THREE.MeshLambertMaterial({color: 0x111111,side: THREE.DoubleSide});
 
     const buttercup = new THREE.Group();
 
@@ -21,6 +23,78 @@ export function createButtercup() {
         return kepala_mesh;
     }
     buttercup.add(buatKepala());
+
+    // rambut buttercup
+    function buatRambut() {
+        const grup_rambut = new THREE.Group();
+        grup_rambut.scale.set(
+            1.2 * 1.15 + 0.045,
+            1.2 * 0.95 + 0.045,
+            1.2 * 0.96 + 0.045
+        );
+
+        const maxTheta = Math.PI * 0.999;
+        const geo_rambut = new THREE.SphereGeometry(1.0, 96, 48, 0, Math.PI * 2, 0, maxTheta);
+        const pos = geo_rambut.attributes.position;
+
+        for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const y = pos.getY(i);
+            const z = pos.getZ(i);
+
+            const theta = Math.acos(THREE.MathUtils.clamp(y, -1, 1));
+            const phi = Math.atan2(z, -x);
+
+            let thetaBatas;
+            if (z <= 0) {
+                // Bagian belakang kepala
+                thetaBatas = Math.PI * 0.78;
+            } else {
+                const sudut_dahi = Math.abs(phi - Math.PI / 2);
+
+                if (sudut_dahi < 0.12) {
+                    // Celah sponi
+                    thetaBatas = 0.90 + (sudut_dahi / 0.12) * (1.30 - 0.90);
+                } else if (sudut_dahi < 0.76) {
+                    // Poni 
+                    thetaBatas = 1.30 + ((sudut_dahi - 0.12) / (0.76 - 0.12)) * (1.40 - 1.30);
+                } else {
+                    // Melengkung turun 
+                    const t = (sudut_dahi - 0.76) / (Math.PI / 2 - 0.76);
+                    const smooth = t * t * (3 - 2 * t);
+                    thetaBatas = 1.40 + smooth * (Math.PI * 0.78 - 1.40);
+                }
+            }
+
+            const thetaBaru = (theta / maxTheta) * thetaBatas;
+            let nx = -Math.cos(phi) * Math.sin(thetaBaru);
+            let ny = Math.cos(thetaBaru);
+            let nz = Math.sin(phi) * Math.sin(thetaBaru);
+
+            // rambut samping
+            const dy = ny - 0.12;
+            const lebarY = dy > 0 ? 0.11 : 0.32; // atas melengkung cepat, bawah menyatu halus ke pipi
+            const faktorY = Math.exp(-Math.abs(dy) / lebarY);
+
+            const dz = nz - 0.08;
+            const faktorZ = Math.exp(-(dz * dz) / (2 * 0.40 * 0.40));
+            const faktorSamping = Math.pow(Math.abs(nx), 3);
+
+            const sayap = 0.18 * faktorSamping * faktorY * faktorZ;
+            nx += Math.sign(nx) * sayap;
+            ny += 0.25 * sayap;
+
+            pos.setXYZ(i, nx, ny, nz);
+        }
+        geo_rambut.computeVertexNormals();
+
+        const rambut_mesh = new THREE.Mesh(geo_rambut, mat_rambut);
+        grup_rambut.add(rambut_mesh);
+
+        return grup_rambut;
+    }
+
+    buttercup.add(buatRambut());
 
     // mata buttercup
     const grup_mata = new THREE.Group();
@@ -155,6 +229,32 @@ export function createButtercup() {
     }
     buttercup.add(buatTangan(-1, true));  // Tangan kiri
     buttercup.add(buatTangan(1, false));  // Tangan kanan
+
+    function buatKaki(sisi) {
+        const kaki = new THREE.Group();
+
+        const geo_kaus = new THREE.CylinderGeometry(0.145, 0.135, 0.50, 24);
+        const kaus = new THREE.Mesh(geo_kaus, mat_putih);
+        kaus.position.set(0, -1.36, 0);
+        kaki.add(kaus);
+
+        const geo_sepatu = new THREE.SphereGeometry(0.17, 24, 24);
+        const sepatu = new THREE.Mesh(geo_sepatu, mat_hitam);
+        sepatu.scale.set(0.95, 0.75, 1.32);
+        sepatu.position.set(0, -1.65, 0.05);
+        kaki.add(sepatu);
+
+        const geo_detail = new THREE.SphereGeometry(0.09, 16, 16);
+        const detail = new THREE.Mesh(geo_detail, mat_putih);
+        detail.scale.set(0.95, 0.42, 0.85);
+        detail.position.set(0, -1.545, 0.07);
+        kaki.add(detail);
+
+        kaki.position.set(sisi * 0.21, -0.35, -0.02);
+        return kaki;
+    }
+    buttercup.add(buatKaki(-1)); // Kaki kiri
+    buttercup.add(buatKaki(1));  // Kaki kanan
 
     return buttercup;
 }
