@@ -289,6 +289,25 @@ gltfLoader.load('../stairs.glb', (gltf) => {
   scene.add(tangga);
 });
 
+// Gitar elektrik
+gltfLoader.load('./gitar elektrik.glb', (gltf) => {
+  const gitar = gltf.scene;
+  gitar.scale.set(0.068, 0.068, 0.068);
+  gitar.rotation.x = -0.22; 
+
+  gitar.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(gitar);
+  const center = box.getCenter(new THREE.Vector3());
+  gitar.position.set(4.40 - center.x, 2.25 - box.min.y, 0.03 - box.min.z);
+  scene.add(gitar);
+});
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
