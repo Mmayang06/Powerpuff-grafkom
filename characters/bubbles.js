@@ -79,40 +79,52 @@ export function createBubbles() {
     bubbles.add(buatKuncir(1));  // Kuncir kanan
 
     // mata
+    const grup_mata = new THREE.Group();
+    grup_mata.position.set(0, 0.85, 0);
+    grup_mata.scale.set(
+        1.15 * 1.12 + 0.012,
+        1.15 * 0.96 + 0.012,
+        1.15 * 0.94 + 0.012
+    );
+
+    const geo_outline = new THREE.SphereGeometry(0.996, 48, 24, 0, Math.PI * 2, 0, 0.395);
+    geo_outline.rotateX(Math.PI / 2);
+
+    const geo_sclera = new THREE.SphereGeometry(1.000, 48, 24, 0, Math.PI * 2, 0, 0.375);
+    geo_sclera.rotateX(Math.PI / 2);
+
+    const geo_iris = new THREE.SphereGeometry(1.005, 48, 24, 0, Math.PI * 2, 0, 0.305);
+    geo_iris.rotateX(Math.PI / 2);
+
+    const geo_pupil = new THREE.SphereGeometry(1.010, 48, 24, 0, Math.PI * 2, 0, 0.235);
+    geo_pupil.rotateX(Math.PI / 2);
+
+    const geo_kilau = new THREE.SphereGeometry(1.015, 48, 24, 0, Math.PI * 2, 0, 0.085);
+    geo_kilau.rotateX(Math.PI / 2);
+
     function buatMata(sisi) {
         const mata = new THREE.Group();
+        mata.rotation.set(0.06, sisi * 0.42, 0, 'YXZ');
 
-        const geo_sclera = new THREE.SphereGeometry(0.44, 32, 32);
+        const outline = new THREE.Mesh(geo_outline, mat_hitam);
         const sclera = new THREE.Mesh(geo_sclera, mat_putih);
-        sclera.scale.set(0.92, 1.04, 0.30);
-        mata.add(sclera);
 
-        const geo_iris = new THREE.SphereGeometry(0.36, 32, 32);
         const iris = new THREE.Mesh(geo_iris, mat_iris);
-        iris.scale.set(0.92, 1.04, 0.26);
-        iris.position.set(-sisi * 0.04, 0, 0.055);
-        mata.add(iris);
+        iris.rotation.set(0, -sisi * 0.04, 0);
 
-        const geo_pupil = new THREE.SphereGeometry(0.28, 32, 32);
         const pupil = new THREE.Mesh(geo_pupil, mat_hitam);
-        pupil.scale.set(0.92, 1.04, 0.22);
-        pupil.position.set(-sisi * 0.06, 0.01, 0.105);
-        mata.add(pupil);
+        pupil.rotation.set(-0.015, -sisi * 0.06, 0);
 
-        const geo_kilau = new THREE.SphereGeometry(0.11, 24, 24);
         const kilau = new THREE.Mesh(geo_kilau, mat_putih);
-        kilau.scale.set(0.95, 1.0, 0.18);
-        kilau.position.set(-sisi * 0.06, 0.02, 0.155);
-        mata.add(kilau);
+        kilau.rotation.set(-0.04, -sisi * 0.06, 0);
 
-        mata.position.set(sisi * 0.54, 0.76, 0.93);
-        mata.rotation.y = sisi * 0.28;
-        mata.rotation.x = 0.05;
+        mata.add(outline, sclera, iris, pupil, kilau);
         return mata;
     }
 
-    bubbles.add(buatMata(-1)); // Mata kiri
-    bubbles.add(buatMata(1));  // Mata kanan
+    grup_mata.add(buatMata(-1)); // Mata kiri
+    grup_mata.add(buatMata(1));  // Mata kanan
+    bubbles.add(grup_mata);
 
     const geo_mulut = new THREE.TorusGeometry(0.11, 0.022, 12, 24, Math.PI);
     const mulut = new THREE.Mesh(geo_mulut, mat_hitam);
