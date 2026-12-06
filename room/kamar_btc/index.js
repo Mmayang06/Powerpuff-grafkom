@@ -199,7 +199,7 @@ function buatLantai2(tinggiLantai2 = 2.25) {
   });
 
   // Helper lantai 2
-  function tambahBagian(lebarX, tinggiY, panjangZ, x, y, z, material, radius = 0) {
+  function lantai2(lebarX, tinggiY, panjangZ, x, y, z, material, radius = 0) {
     let geo;
     if(radius > 0) {
       geo = new RoundedBoxGeometry(lebarX, tinggiY, panjangZ, 2, radius);
@@ -218,20 +218,40 @@ function buatLantai2(tinggiLantai2 = 2.25) {
   const posisiY = tinggiLantai2 - tebalLantai2 / 2;
 
   // 1. Papan lantai 2 (kiri, belang)
-  tambahBagian(3.4, tebalLantai2, kedalaman, 1.7, posisiY, kedalaman / 2, warnaLantai2, 0.03);
-  tambahBagian(4.64, tebalLantai2, 2.8, 5.68, posisiY, 1.4, warnaLantai2, 0.03);
+  lantai2(3.4, tebalLantai2, kedalaman, 1.7, posisiY, kedalaman / 2, warnaLantai2, 0.03);
+  lantai2(4.64, tebalLantai2, 2.8, 5.68, posisiY, 1.4, warnaLantai2, 0.03);
 
-  // 2. Palang atas pagar 
-  tambahBagian(0.08, 0.08, 5.18, 3.32, tinggiLantai2 + 0.45, 5.31, warnaPagar, 0.02);
-  tambahBagian(3.28, 0.08, 0.08, 4.96, tinggiLantai2 + 0.45, 2.72, warnaPagar, 0.02);
+  // Helper pagar otomatis dari titik 
+  function Pagar(x1, z1, x2, z2) {
+    const jarakX = Math.abs(x2 - x1);
+    const jarakZ = Math.abs(z2 - z1);
+    const tengahX = (x1 + x2) / 2;
+    const tengahZ = (z1 + z2) / 2;
 
-  // 3. Tiang-tiang kecil pagar
-  for (let z = 2.72; z <= 7.85; z += 0.28) {
-    tambahBagian(0.05, 0.45, 0.05, 3.32, tinggiLantai2 + 0.225, z, warnaPagar);
+    if (jarakX >= jarakZ) {
+      // Pagar horizontal 
+      lantai2(jarakX + 0.08, 0.08, 0.08, tengahX, tinggiLantai2 + 0.45, z1, warnaPagar, 0.02);
+      const jumlahTiang = Math.round(jarakX / 0.28);
+      for (let i = 0; i <= jumlahTiang; i++) {
+        const x = x1 + ((x2 - x1) * i) / jumlahTiang;
+        lantai2(0.05, 0.45, 0.05, x, tinggiLantai2 + 0.225, z1, warnaPagar);
+      }
+    } else {
+      // Pagar vertikal 
+      lantai2(0.08, 0.08, jarakZ + 0.08, x1, tinggiLantai2 + 0.45, tengahZ, warnaPagar, 0.02);
+      const jumlahTiang = Math.round(jarakZ / 0.28);
+      for (let i = 0; i <= jumlahTiang; i++) {
+        const z = z1 + ((z2 - z1) * i) / jumlahTiang;
+        lantai2(0.05, 0.45, 0.05, x1, tinggiLantai2 + 0.225, z, warnaPagar);
+      }
+    }
   }
-  for (let x = 3.60; x <= 6.55; x += 0.28) {
-    tambahBagian(0.05, 0.45, 0.05, x, tinggiLantai2 + 0.225, 2.72, warnaPagar);
-  }
+
+  // pagar
+  Pagar(0.04, 7.92, 3.32, 7.92); // depan kiri
+  Pagar(3.32, 2.72, 3.32, 7.92); // dalam kiri
+  Pagar(3.32, 2.72, 6.68, 2.72); // dalam belakang 
+  Pagar(7.94, 0.04, 7.94, 2.72); // samping kanan
 
   return grupLantai2;
 }
@@ -243,6 +263,31 @@ loadModel('single_bed.glb', 1.37, 2.25, 1.80, -Math.PI / 2, 0, {
   'Material.019': 0x6ab089, 
   'Material.007': 0xb8e6b8, 
 }, 2.0);
+
+// Meja
+loadModel('bedside_table.glb', 3.35, 2.25, 0.62, -Math.PI / 2, 0, {}, 1.6);
+loadModel('lamp.glb', 3.35, 3.13, 0.62, 0, 0, {
+  'Material.034': 0x6ab089, 
+}, 1.6);
+
+// Tangga 
+gltfLoader.load('../stairs.glb', (gltf) => {
+  const tangga = gltf.scene;
+  tangga.scale.set(1.45, 1.67, 1.52);
+  tangga.rotation.y = -Math.PI / 2;
+
+  tangga.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(tangga);
+  const center = box.getCenter(new THREE.Vector3());
+  tangga.position.set(7.32 - center.x, 0.015 - box.min.y, 4.08 - center.z);
+  scene.add(tangga);
+});
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
