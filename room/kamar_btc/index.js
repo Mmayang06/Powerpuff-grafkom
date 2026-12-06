@@ -270,6 +270,66 @@ loadModel('lamp.glb', 3.35, 3.13, 0.62, 0, 0, {
   'Material.034': 0x6ab089, 
 }, 1.6);
 
+// 3 Lemari 
+loadModel('simple_library_B.glb', 0.54, 0.015, 5.65, 0, 0, {}, 1.38); 
+loadModel('simple_library_C.glb', 0.54, 0.015, 6.57, 0, 0, {}, 1.38); 
+loadModel('simple_library_A.glb', 0.54, 0.015, 7.49, 0, 0, {}, 1.38); 
+
+// Meja belajar 
+gltfLoader.load('./meja_belajar.glb', (gltf) => {
+  const mejaBelajar = gltf.scene;
+
+  // Hapus pot 
+  const bagianDihapus = [];
+  mejaBelajar.traverse((child) => {
+    if (child.name.includes('Houseplant') || child.name.includes('Cabinet')) {
+      bagianDihapus.push(child);
+    }
+  });
+  for (const bagian of bagianDihapus) {
+    bagian.removeFromParent();
+  }
+
+  mejaBelajar.scale.set(1.28, 1.28, 1.28);
+  mejaBelajar.rotation.y = Math.PI / 2; 
+
+  mejaBelajar.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      child.material.metalness = 0; 
+
+      if (child.material.name === '_5_Drawer') {
+        child.material.color.setHex(0xf0e8dc); 
+      }
+      if (child.material.name === '_5_Drawer_1') {
+        child.material.color.setHex(0xa67f5b); 
+      }
+      if (child.material.name === 'Mat.006') {
+        child.material.map = null;
+        child.material.color.setHex(0xb8e6b8); 
+        child.material.needsUpdate = true;
+      }
+      if (child.material.name === 'Material.001') {
+        child.material.map = null;
+        child.material.color.setHex(0xb8e6b8); 
+        child.material.needsUpdate = true;
+      }
+      if (child.material.name === 'Executive__2.003') {
+        child.material.color.setHex(0x6ab089); 
+      }
+      if (child.material.name === 'Executive.003') {
+        child.material.color.setHex(0xb8e6b8); 
+      }
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(mejaBelajar);
+  const center = box.getCenter(new THREE.Vector3());
+  mejaBelajar.position.set(1.45 - center.x, 0.015 - box.min.y, 0.98 - center.z);
+  scene.add(mejaBelajar);
+});
+
 // Tangga 
 gltfLoader.load('../stairs.glb', (gltf) => {
   const tangga = gltf.scene;
