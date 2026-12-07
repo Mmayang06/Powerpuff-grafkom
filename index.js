@@ -1,9 +1,9 @@
 //USER: kode utama hanya setup scene, kamera, cahaya, kontrol, dan load fungsi karakter (ambil dari praktikum)
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
+import { createBlossom } from './characters/blossom.js';
 import { createBubbles } from './characters/bubbles.js';
 import { createButtercup } from './characters/buttercup.js';
-// karakter lain import aja yh
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xE8F6FF);
@@ -15,7 +15,7 @@ const camera = new THREE.PerspectiveCamera(
     1000
 );
 
-camera.position.set(0, 0.3, 5.2);
+camera.position.set(0, 0.3, 7.2);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
@@ -34,12 +34,16 @@ const light2 = new THREE.PointLight(0xffffff, 15);
 light2.position.set(-3, -2, 3);
 scene.add(light2);
 
+const blossom = createBlossom();
+blossom.position.x = 0;
+scene.add(blossom);
+
 const bubbles = createBubbles();
-bubbles.position.x = -2;
+bubbles.position.x = -3.4;
 scene.add(bubbles);
 
 const buttercup = createButtercup();
-buttercup.position.set(2, 0.85, 0);
+buttercup.position.set(3.4, 0.85, 0);
 scene.add(buttercup);
 
 window.addEventListener('resize', function () {
