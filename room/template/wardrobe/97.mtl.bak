@@ -1,0 +1,25 @@
+# File produced by AccuTrans 3D
+
+newmtl Chiffonier
+  Ns 77.2
+  d 1.0
+  illum 2
+  Kd 1.0 0.9961 0.9569
+  Ka 1.0 0.9961 0.9569
+  Ks 0.898 0.898 0.898
+
+newmtl Chiffonier_1
+  Ns 26.4
+  d 1.0
+  illum 2
+  Kd 0.7216 0.7216 0.7216
+  Ka 0.7216 0.7216 0.7216
+  Ks 0.898 0.898 0.898
+
+newmtl Chiffonier_2
+  Ns 26.4
+  d 1.0
+  illum 2
+  Kd 0.7529 0.7529 0.7529
+  Ka 0.7529 0.7529 0.7529
+  Ks 0.898 0.898 0.898
