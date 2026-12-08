@@ -51,23 +51,18 @@ const tebalDinding = 0.18;
 const tebalLantai = 0.15;
 
 // tekstur lantai 
-const floorTex = new THREE.TextureLoader().load('./CozyInteriors_Models/Patterns/CI_Pattern_16.jpg');
+const floorTex = new THREE.TextureLoader().load('./CozyInteriors_Models/Patterns/CI_Pattern_17.jpg');
 floorTex.wrapS = THREE.RepeatWrapping;
 floorTex.wrapT = THREE.RepeatWrapping;
-floorTex.repeat.set(lebar / 2, kedalaman / 2);
+floorTex.repeat.set(lebar / 2);
 
 // Material lantai, dinding, dan alas dasar
 const floorMat = new THREE.MeshStandardMaterial({
   color: 0xffffff,
   map: floorTex,
-  bumpMap: floorTex,
-  bumpScale: 0.03,
-  displacementMap: floorTex,
-  displacementScale: 0.025,
-  displacementBias: -0.02,
   roughness: 0.5,
 });
-const wallMat = new THREE.MeshLambertMaterial({ color: 0xFFBBC9 });
+const wallMat = new THREE.MeshLambertMaterial({ color: 0xFFD1DC });
 const baseMat = new THREE.MeshLambertMaterial({ color: 0xc2b8a8 });
 
 // Material 6 sisi lantai
@@ -101,7 +96,7 @@ const leftWallMaterials = [
 ];
 
 // Lantai
-const lantaiGeo = new THREE.BoxGeometry(lebar, tebalLantai, kedalaman, 200, 1, 200);
+const lantaiGeo = new THREE.BoxGeometry(lebar, tebalLantai, kedalaman);
 const lantai = new THREE.Mesh(lantaiGeo, floorMaterials);
 lantai.position.set(lebar / 2, -tebalLantai / 2 + 0.015, kedalaman / 2);
 lantai.castShadow = true;
@@ -163,9 +158,15 @@ function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}) {
 // kasur, meja, lampu, sofa, dan frame di kamar
 loadModel('single_bed.glb', 1.15, 0.015, 4.0, 0, 0, {
   'Material.019': 0xff8da1,
-  'Material.007': 0xffb6c1,
+  'Material.007': 0xffc2cd,
+  'Material.003': 0xe8c9a4,
+  'Material.004': 0xe8c9a4,
+  'Material.005': 0xd7b086,
 });
-loadModel('bedside_table.glb', 0.35, 0.015, 5.2);
+loadModel('bedside_table.glb', 0.35, 0.015, 5.2, 0, 0, {
+  'Material.006': 0xdcb88e,
+  'Material.025': 0xdcb88e,
+});
 loadModel('lamp.glb', 0.35, 0.56, 5.2, 0, 0, {
   'Material.034': 0xff8da1,
 });
