@@ -193,7 +193,7 @@ function buatLantai2(tinggiLantai2 = 2.34) {
   const grupLantai2 = new THREE.Group();
 
   const warnaLantai2 = new THREE.MeshStandardMaterial({
-    color: 0xa67f5b, 
+    color: 0xa67f5b,
     roughness: 0.6,
   });
   const warnaPagar = new THREE.MeshStandardMaterial({
@@ -204,9 +204,9 @@ function buatLantai2(tinggiLantai2 = 2.34) {
   // Helper lantai 2
   function lantai2(lebarX, tinggiY, panjangZ, x, y, z, material, radius = 0) {
     let geo;
-    if(radius > 0) {
+    if (radius > 0) {
       geo = new RoundedBoxGeometry(lebarX, tinggiY, panjangZ, 2, radius);
-    }else {
+    } else {
       geo = new THREE.BoxGeometry(lebarX, tinggiY, panjangZ);
     }
 
@@ -265,22 +265,15 @@ scene.add(lantai2);
 
 // Kasur 
 loadModel('single_bed.glb', 1.37, permukaanLantai2, 1.80, -Math.PI / 2, 0, {
-  'Material.019': 0x6ab089, 
-  'Material.007': 0xb8e6b8, 
+  'Material.019': 0x6ab089,
+  'Material.007': 0xb8e6b8,
 }, 2.0);
 
 // Meja
 loadModel('bedside_table.glb', 3.35, permukaanLantai2, 0.62, -Math.PI / 2, 0, {}, 1.6);
 loadModel('lamp.glb', 3.35, 3.13 - (tinggiLantai2 - permukaanLantai2), 0.62, 0, 0, {
-  'Material.034': 0x6ab089, 
+  'Material.034': 0x6ab089,
 }, 1.6);
-
-// 3 Lemari 
-// loadModel('simple_library_B.glb', 0.64, 0.015, 4.78, 0, 0, {}, 2.11); 
-// loadModel('simple_library_C.glb', 0.64, 0.015, 5.89, 0, 0, {}, 2.11); 
-// loadModel('simple_library_A.glb', 0.64, 0.015, 7.11, 0, 0, {}, 2.11); 
-
-
 
 // Tangga 
 gltfLoader.load('../Stairs.glb', (gltf) => {
@@ -307,7 +300,7 @@ gltfLoader.load('../Stairs.glb', (gltf) => {
 gltfLoader.load('../template/gitar elektrik.glb', (gltf) => {
   const gitar = gltf.scene;
   gitar.scale.set(0.068, 0.068, 0.068);
-  gitar.rotation.x = -0.22; 
+  gitar.rotation.x = -0.22;
 
   gitar.traverse((child) => {
     if (child.isMesh) {
@@ -362,6 +355,25 @@ gltfLoader.load('../template/bola basket net.glb', (gltf) => {
     );
     scene.add(grupBola);
   }
+});
+
+// Jendela geret
+gltfLoader.load('../template/jendela geret.glb', (gltf) => {
+  const jendela = gltf.scene;
+  jendela.scale.setScalar(0.72);
+  jendela.rotation.y = -Math.PI / 2;
+
+  jendela.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(jendela);
+  const center = box.getCenter(new THREE.Vector3());
+  jendela.position.set(0 - box.min.x, 2.30 - box.min.y, 2.05 - center.z);
+  scene.add(jendela);
 });
 
 window.addEventListener('resize', () => {
