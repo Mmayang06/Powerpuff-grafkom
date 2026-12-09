@@ -186,7 +186,10 @@ function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}, skala = 1)
 }
 
 // lantai 2
-function buatLantai2(tinggiLantai2 = 2.25) {
+const tebalLantai2 = 1.55;
+const batasDepanLantai2 = 4.05;
+
+function buatLantai2(tinggiLantai2 = 2.34) {
   const grupLantai2 = new THREE.Group();
 
   const warnaLantai2 = new THREE.MeshStandardMaterial({
@@ -214,11 +217,11 @@ function buatLantai2(tinggiLantai2 = 2.25) {
     grupLantai2.add(mesh);
   }
 
-  const tebalLantai2 = 0.16;
-  const posisiY = tinggiLantai2 - tebalLantai2 / 2;
+  const posisiY = tinggiLantai2 - tebalLantai2;
+  const permukaanLantai2 = posisiY + tebalLantai2 / 2;
 
   // 1. Papan lantai 2 (kiri, belang)
-  lantai2(3.4, tebalLantai2, kedalaman, 1.7, posisiY, kedalaman / 2, warnaLantai2, 0.03);
+  lantai2(3.4, tebalLantai2, batasDepanLantai2, 1.7, posisiY, batasDepanLantai2 / 2, warnaLantai2, 0.03);
   lantai2(4.64, tebalLantai2, 2.8, 5.68, posisiY, 1.4, warnaLantai2, 0.03);
 
   // Helper pagar otomatis dari titik 
@@ -230,105 +233,54 @@ function buatLantai2(tinggiLantai2 = 2.25) {
 
     if (jarakX >= jarakZ) {
       // Pagar horizontal 
-      lantai2(jarakX + 0.08, 0.08, 0.08, tengahX, tinggiLantai2 + 0.45, z1, warnaPagar, 0.02);
+      lantai2(jarakX + 0.08, 0.08, 0.08, tengahX, permukaanLantai2 + 0.45, z1, warnaPagar, 0.02);
       const jumlahTiang = Math.round(jarakX / 0.28);
       for (let i = 0; i <= jumlahTiang; i++) {
         const x = x1 + ((x2 - x1) * i) / jumlahTiang;
-        lantai2(0.05, 0.45, 0.05, x, tinggiLantai2 + 0.225, z1, warnaPagar);
+        lantai2(0.05, 0.45, 0.05, x, permukaanLantai2 + 0.225, z1, warnaPagar);
       }
     } else {
       // Pagar vertikal 
-      lantai2(0.08, 0.08, jarakZ + 0.08, x1, tinggiLantai2 + 0.45, tengahZ, warnaPagar, 0.02);
+      lantai2(0.08, 0.08, jarakZ + 0.08, x1, permukaanLantai2 + 0.45, tengahZ, warnaPagar, 0.02);
       const jumlahTiang = Math.round(jarakZ / 0.28);
       for (let i = 0; i <= jumlahTiang; i++) {
         const z = z1 + ((z2 - z1) * i) / jumlahTiang;
-        lantai2(0.05, 0.45, 0.05, x1, tinggiLantai2 + 0.225, z, warnaPagar);
+        lantai2(0.05, 0.45, 0.05, x1, permukaanLantai2 + 0.225, z, warnaPagar);
       }
     }
   }
 
   // pagar
-  Pagar(0.04, 7.92, 3.32, 7.92); // depan kiri
-  Pagar(3.32, 2.72, 3.32, 7.92); // dalam kiri
+  Pagar(0.18, batasDepanLantai2 - 0.08, 3.32, batasDepanLantai2 - 0.08); // depan kiri
+  Pagar(3.32, 2.72, 2.08, batasDepanLantai2 - 0.08); // dalam kiri
   Pagar(3.32, 2.72, 6.68, 2.72); // dalam belakang 
   Pagar(7.94, 0.04, 7.94, 2.72); // samping kanan
 
   return grupLantai2;
 }
-const lantai2 = buatLantai2(2.25);
+const tinggiLantai2 = 2.25;
+const permukaanLantai2 = tinggiLantai2 - tebalLantai2 / 2;
+const lantai2 = buatLantai2(tinggiLantai2);
 scene.add(lantai2);
 
 // Kasur 
-loadModel('single_bed.glb', 1.37, 2.25, 1.80, -Math.PI / 2, 0, {
+loadModel('single_bed.glb', 1.37, permukaanLantai2, 1.80, -Math.PI / 2, 0, {
   'Material.019': 0x6ab089, 
   'Material.007': 0xb8e6b8, 
 }, 2.0);
 
 // Meja
-loadModel('bedside_table.glb', 3.35, 2.25, 0.62, -Math.PI / 2, 0, {}, 1.6);
-loadModel('lamp.glb', 3.35, 3.13, 0.62, 0, 0, {
+loadModel('bedside_table.glb', 3.35, permukaanLantai2, 0.62, -Math.PI / 2, 0, {}, 1.6);
+loadModel('lamp.glb', 3.35, 3.13 - (tinggiLantai2 - permukaanLantai2), 0.62, 0, 0, {
   'Material.034': 0x6ab089, 
 }, 1.6);
 
 // 3 Lemari 
-loadModel('simple_library_B.glb', 0.54, 0.015, 5.65, 0, 0, {}, 1.38); 
-loadModel('simple_library_C.glb', 0.54, 0.015, 6.57, 0, 0, {}, 1.38); 
-loadModel('simple_library_A.glb', 0.54, 0.015, 7.49, 0, 0, {}, 1.38); 
+// loadModel('simple_library_B.glb', 0.64, 0.015, 4.78, 0, 0, {}, 2.11); 
+// loadModel('simple_library_C.glb', 0.64, 0.015, 5.89, 0, 0, {}, 2.11); 
+// loadModel('simple_library_A.glb', 0.64, 0.015, 7.11, 0, 0, {}, 2.11); 
 
-// Meja belajar 
-gltfLoader.load('./meja_belajar.glb', (gltf) => {
-  const mejaBelajar = gltf.scene;
 
-  // Hapus pot 
-  const bagianDihapus = [];
-  mejaBelajar.traverse((child) => {
-    if (child.name.includes('Houseplant') || child.name.includes('Cabinet')) {
-      bagianDihapus.push(child);
-    }
-  });
-  for (const bagian of bagianDihapus) {
-    bagian.removeFromParent();
-  }
-
-  mejaBelajar.scale.set(1.28, 1.28, 1.28);
-  mejaBelajar.rotation.y = Math.PI / 2; 
-
-  mejaBelajar.traverse((child) => {
-    if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
-      child.material.metalness = 0; 
-
-      if (child.material.name === '_5_Drawer') {
-        child.material.color.setHex(0xf0e8dc); 
-      }
-      if (child.material.name === '_5_Drawer_1') {
-        child.material.color.setHex(0xa67f5b); 
-      }
-      if (child.material.name === 'Mat.006') {
-        child.material.map = null;
-        child.material.color.setHex(0xb8e6b8); 
-        child.material.needsUpdate = true;
-      }
-      if (child.material.name === 'Material.001') {
-        child.material.map = null;
-        child.material.color.setHex(0xb8e6b8); 
-        child.material.needsUpdate = true;
-      }
-      if (child.material.name === 'Executive__2.003') {
-        child.material.color.setHex(0x6ab089); 
-      }
-      if (child.material.name === 'Executive.003') {
-        child.material.color.setHex(0xb8e6b8); 
-      }
-    }
-  });
-
-  const box = new THREE.Box3().setFromObject(mejaBelajar);
-  const center = box.getCenter(new THREE.Vector3());
-  mejaBelajar.position.set(1.45 - center.x, 0.015 - box.min.y, 0.98 - center.z);
-  scene.add(mejaBelajar);
-});
 
 // Tangga 
 gltfLoader.load('../stairs.glb', (gltf) => {
@@ -344,8 +296,10 @@ gltfLoader.load('../stairs.glb', (gltf) => {
   });
 
   const box = new THREE.Box3().setFromObject(tangga);
-  const center = box.getCenter(new THREE.Vector3());
-  tangga.position.set(7.32 - center.x, 0.015 - box.min.y, 4.08 - center.z);
+  tangga.scale.y *= (permukaanLantai2 - 0.015) / box.getSize(new THREE.Vector3()).y;
+  const adjustedBox = new THREE.Box3().setFromObject(tangga);
+  const center = adjustedBox.getCenter(new THREE.Vector3());
+  tangga.position.set(7.32 - center.x, 0.015 - adjustedBox.min.y, 4.08 - center.z);
   scene.add(tangga);
 });
 
@@ -364,8 +318,50 @@ gltfLoader.load('./gitar elektrik.glb', (gltf) => {
 
   const box = new THREE.Box3().setFromObject(gitar);
   const center = box.getCenter(new THREE.Vector3());
-  gitar.position.set(4.40 - center.x, 2.25 - box.min.y, 0.03 - box.min.z);
+  gitar.position.set(4.40 - center.x, permukaanLantai2 - box.min.y, 0.03 - box.min.z);
   scene.add(gitar);
+});
+
+// Ring basket 
+gltfLoader.load('./bola basket net.glb', (gltf) => {
+  gltf.scene.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  const ringMesh = gltf.scene.getObjectByName('ring');
+  const bolaMesh = gltf.scene.getObjectByName('Sphere');
+
+  if (ringMesh) {
+    const grupRing = new THREE.Group();
+    grupRing.add(ringMesh);
+    grupRing.scale.setScalar(0.85);
+
+    const ringBox = new THREE.Box3().setFromObject(grupRing);
+    const ringCenter = ringBox.getCenter(new THREE.Vector3());
+
+    grupRing.position.set(0 - ringBox.min.x, 3.43 - ringBox.max.y, 5.15 - ringCenter.z);
+    scene.add(grupRing);
+  }
+
+  // bola basket
+  if (bolaMesh) {
+    const grupBola = new THREE.Group();
+    grupBola.add(bolaMesh);
+    grupBola.scale.setScalar(0.42);
+
+    const bolaBox = new THREE.Box3().setFromObject(grupBola);
+    const bolaCenter = bolaBox.getCenter(new THREE.Vector3());
+    // Taruh di atas kasur (kasur berada di x = 1.37, permukaan kasur y ≈ 2.297)
+    grupBola.position.set(
+      1.37 - bolaCenter.x,
+      2.297 - bolaBox.min.y,
+      2.15 - bolaCenter.z
+    );
+    scene.add(grupBola);
+  }
 });
 
 window.addEventListener('resize', () => {
