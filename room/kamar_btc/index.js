@@ -52,7 +52,7 @@ const tebalDinding = 0.18;
 const tebalLantai = 0.15;
 
 // tekstur lantai 
-const floorTex = new THREE.TextureLoader().load('../CozyInteriors_Models/Patterns/CI_Pattern_16.jpg');
+const floorTex = new THREE.TextureLoader().load('../template/CozyInteriors_Models/Patterns/CI_Pattern_16.jpg');
 floorTex.wrapS = THREE.RepeatWrapping;
 floorTex.wrapT = THREE.RepeatWrapping;
 floorTex.repeat.set(lebar / 2, kedalaman / 2);
@@ -163,7 +163,7 @@ scene.add(alas);
 // Helper untuk memuat model GLB dari furniture pack
 const gltfLoader = new GLTFLoader();
 function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}, skala = 1) {
-  gltfLoader.load('../furniture_pack/models/gltf_format/' + file, (gltf) => {
+  gltfLoader.load('../template/furniture_pack/models/gltf_format/' + file, (gltf) => {
     const model = gltf.scene;
     model.scale.set(skala, skala, skala);
     model.rotation.set(rotX, rotY, 0);
@@ -283,7 +283,7 @@ loadModel('lamp.glb', 3.35, 3.13 - (tinggiLantai2 - permukaanLantai2), 0.62, 0, 
 
 
 // Tangga 
-gltfLoader.load('../stairs.glb', (gltf) => {
+gltfLoader.load('../Stairs.glb', (gltf) => {
   const tangga = gltf.scene;
   tangga.scale.set(1.45, 1.67, 1.52);
   tangga.rotation.y = -Math.PI / 2;
@@ -304,7 +304,7 @@ gltfLoader.load('../stairs.glb', (gltf) => {
 });
 
 // Gitar elektrik
-gltfLoader.load('./gitar elektrik.glb', (gltf) => {
+gltfLoader.load('../template/gitar elektrik.glb', (gltf) => {
   const gitar = gltf.scene;
   gitar.scale.set(0.068, 0.068, 0.068);
   gitar.rotation.x = -0.22; 
@@ -323,7 +323,7 @@ gltfLoader.load('./gitar elektrik.glb', (gltf) => {
 });
 
 // Ring basket 
-gltfLoader.load('./bola basket net.glb', (gltf) => {
+gltfLoader.load('../template/bola basket net.glb', (gltf) => {
   gltf.scene.traverse((child) => {
     if (child.isMesh) {
       child.castShadow = true;
