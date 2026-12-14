@@ -4,12 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Room Interior</title>
-  <link rel="stylesheet" href="index.css" />
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    #canvas { display: block; cursor: grab; touch-action: none; }
+    #canvas:active { cursor: grabbing; }
+  </style>
 </head>
 <body>
-  <div id="scene-container">
-    <canvas id="canvas"></canvas>
-  </div>
+  <canvas id="canvas"></canvas>
 
   <script type="importmap">
     {
