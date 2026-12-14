@@ -8,6 +8,7 @@ const canvas = document.getElementById('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9e9b97);
@@ -26,9 +27,9 @@ controls.target.set(3, 1.5, 3);
 controls.update();
 
 // Pencahayaan ruangan (ambient, matahari, dan cahaya)
-scene.add(new THREE.AmbientLight(0xfff8f0, 0.55));
+scene.add(new THREE.AmbientLight(0xfff8f0, 0.5));
 
-const sun = new THREE.DirectionalLight(0xfffaee, 2.4);
+const sun = new THREE.DirectionalLight(0xfffaee, 1.9);
 sun.position.set(14, 9, 4);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -140,13 +141,27 @@ dindingBelakang.castShadow = true;
 dindingBelakang.receiveShadow = true;
 scene.add(dindingBelakang);
 
-// Dinding kiri
-const dindingKiriGeo = new THREE.BoxGeometry(tebalDinding, tinggi, kedalaman);
-const dindingKiri = new THREE.Mesh(dindingKiriGeo, leftWallMaterials);
-dindingKiri.position.set(-tebalDinding / 2, tinggi / 2, kedalaman / 2);
-dindingKiri.castShadow = true;
-dindingKiri.receiveShadow = true;
-scene.add(dindingKiri);
+// Dinding kiri agak dekok buat jendela 
+const winZ = 2.05;
+const winW = 1.70;
+const yBottom = 1.85;
+const yTop = 3.35;
+const zStart = winZ - winW / 2;
+const zEnd = winZ + winW / 2;
+
+function tambahBagianDindingKiri(wZ, hY, posY, posZ) {
+  const geo = new THREE.BoxGeometry(tebalDinding, hY, wZ);
+  const mesh = new THREE.Mesh(geo, leftWallMaterials);
+  mesh.position.set(-tebalDinding / 2, posY, posZ);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+
+tambahBagianDindingKiri(zStart, tinggi, tinggi / 2, zStart / 2);
+tambahBagianDindingKiri(kedalaman - zEnd, tinggi, tinggi / 2, zEnd + (kedalaman - zEnd) / 2);
+tambahBagianDindingKiri(winW, yBottom, yBottom / 2, winZ);
+tambahBagianDindingKiri(winW, tinggi - yTop, yTop + (tinggi - yTop) / 2, winZ);
 
 // Alas bawah
 const alasGeo = new THREE.BoxGeometry(lebar + tebalDinding + 0.3, 0.12, kedalaman + tebalDinding + 0.3);
@@ -185,82 +200,203 @@ function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}, skala = 1)
   });
 }
 
-// lantai 2
-const tebalLantai2 = 1.55;
+// lantai 2 
+const dasarLantai1 = 0.015;
+const tinggiNaikLantai2 = 0.78; // jumlah anak tangga
 const batasDepanLantai2 = 4.05;
+const permukaanLantai2 = dasarLantai1 + tinggiNaikLantai2;
 
-function buatLantai2(tinggiLantai2 = 2.34) {
+function buatLantai2() {
   const grupLantai2 = new THREE.Group();
 
-  const warnaLantai2 = new THREE.MeshStandardMaterial({
-    color: 0xa67f5b,
+  const warnaBadanLantai2 = new THREE.MeshStandardMaterial({
+    color: 0xf2ede4, // krem
+    roughness: 0.75,
+  });
+  const warnaPapanLantai2 = new THREE.MeshStandardMaterial({
+    color: 0xd2b086, // papan kayu warm
     roughness: 0.6,
+    metalness: 0.04,
   });
   const warnaPagar = new THREE.MeshStandardMaterial({
-    color: 0x6ab089,
-    roughness: 0.6,
+    color: 0x6ab089, // hijau
+    roughness: 0.55,
   });
 
-  // Helper lantai 2
-  function lantai2(lebarX, tinggiY, panjangZ, x, y, z, material, radius = 0) {
-    let geo;
-    if (radius > 0) {
-      geo = new RoundedBoxGeometry(lebarX, tinggiY, panjangZ, 2, radius);
-    } else {
-      geo = new THREE.BoxGeometry(lebarX, tinggiY, panjangZ);
-    }
+  function tambahKotak(lebarX, tinggiY, panjangZ, x, y, z, material, radius = 0) {
+    const geo = radius > 0
+      ? new RoundedBoxGeometry(lebarX, tinggiY, panjangZ, 2, radius)
+      : new THREE.BoxGeometry(lebarX, tinggiY, panjangZ);
 
     const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     grupLantai2.add(mesh);
+    return mesh;
   }
 
-  const posisiY = tinggiLantai2 - tebalLantai2;
-  const permukaanLantai2 = posisiY + tebalLantai2 / 2;
+  const tinggiPapanL2 = 0.08;
+  const tinggiBadan = tinggiNaikLantai2 - tinggiPapanL2;
 
-  // 1. Papan lantai 2 (kiri, belang)
-  lantai2(3.4, tebalLantai2, batasDepanLantai2, 1.7, posisiY, batasDepanLantai2 / 2, warnaLantai2, 0.03);
-  lantai2(4.64, tebalLantai2, 2.8, 5.68, posisiY, 1.4, warnaLantai2, 0.03);
+  // 1. Badan bawah panggung lantai 2 
+  tambahKotak(
+    lebar,
+    tinggiBadan,
+    batasDepanLantai2,
+    lebar / 2,
+    dasarLantai1 + tinggiBadan / 2,
+    batasDepanLantai2 / 2,
+    warnaBadanLantai2
+  );
 
-  // Helper pagar otomatis dari titik 
-  function Pagar(x1, z1, x2, z2) {
-    const jarakX = Math.abs(x2 - x1);
-    const jarakZ = Math.abs(z2 - z1);
-    const tengahX = (x1 + x2) / 2;
-    const tengahZ = (z1 + z2) / 2;
+  // Lisbawah tipis di sepanjang sisi depan panggung 
+  const xTanggaMulai = 5.95;
+  const xTanggaSelesai = 7.92;
+  tambahKotak(
+    xTanggaMulai,
+    0.07,
+    0.04,
+    xTanggaMulai / 2,
+    dasarLantai1 + 0.035,
+    batasDepanLantai2 + 0.01,
+    warnaBadanLantai2
+  );
 
-    if (jarakX >= jarakZ) {
-      // Pagar horizontal 
-      lantai2(jarakX + 0.08, 0.08, 0.08, tengahX, permukaanLantai2 + 0.45, z1, warnaPagar, 0.02);
-      const jumlahTiang = Math.round(jarakX / 0.28);
-      for (let i = 0; i <= jumlahTiang; i++) {
-        const x = x1 + ((x2 - x1) * i) / jumlahTiang;
-        lantai2(0.05, 0.45, 0.05, x, permukaanLantai2 + 0.225, z1, warnaPagar);
-      }
-    } else {
-      // Pagar vertikal 
-      lantai2(0.08, 0.08, jarakZ + 0.08, x1, permukaanLantai2 + 0.45, tengahZ, warnaPagar, 0.02);
-      const jumlahTiang = Math.round(jarakZ / 0.28);
-      for (let i = 0; i <= jumlahTiang; i++) {
-        const z = z1 + ((z2 - z1) * i) / jumlahTiang;
-        lantai2(0.05, 0.45, 0.05, x1, permukaanLantai2 + 0.225, z, warnaPagar);
-      }
-    }
+  // 2. Papan kayu lantai 2 (memanjang kiri-kanan seperti lantai 1)
+  const jumlahPapanL2 = 5;
+  const celahL2 = 0.01;
+  const lebarPapanL2 = (batasDepanLantai2 - celahL2 * (jumlahPapanL2 - 1)) / jumlahPapanL2;
+  for (let i = 0; i < jumlahPapanL2; i++) {
+    const posZ = lebarPapanL2 / 2 + i * (lebarPapanL2 + celahL2);
+    tambahKotak(
+      lebar,
+      tinggiPapanL2,
+      lebarPapanL2,
+      lebar / 2,
+      permukaanLantai2 - tinggiPapanL2 / 2,
+      posZ,
+      warnaPapanLantai2,
+      0.02
+    );
   }
 
-  // pagar
-  Pagar(0.18, batasDepanLantai2 - 0.08, 3.32, batasDepanLantai2 - 0.08); // depan kiri
-  Pagar(3.32, 2.72, 2.08, batasDepanLantai2 - 0.08); // dalam kiri
-  Pagar(3.32, 2.72, 6.68, 2.72); // dalam belakang 
-  Pagar(7.94, 0.04, 7.94, 2.72); // samping kanan
+  // 3. Tangga menyatu di sudut depan kanan panggung (2 anak tangga + panggung sebagai langkah ke-3)
+  const lebarTanggaX = xTanggaSelesai - xTanggaMulai;
+  const tengahTanggaX = (xTanggaMulai + xTanggaSelesai) / 2;
+  const panjangStep = 0.56;
+  const tinggiStep = tinggiNaikLantai2 / 3; // 0.26 per langkah
+  const tebalTread = 0.07;
+
+  // Anak tangga atas (step 2) dan anak tangga bawah (step 1) turun ke depan (+Z)
+  [2, 1].forEach((level, idx) => {
+    const zCenter = batasDepanLantai2 + panjangStep * (idx + 0.5);
+    const totalH = tinggiStep * level;
+    const bodyH = totalH - tebalTread;
+
+    // Badan putih anak tangga
+    tambahKotak(
+      lebarTanggaX,
+      bodyH,
+      panjangStep,
+      tengahTanggaX,
+      dasarLantai1 + bodyH / 2,
+      zCenter,
+      warnaBadanLantai2
+    );
+    // Papan kayu pijakan anak tangga
+    tambahKotak(
+      lebarTanggaX,
+      tebalTread,
+      panjangStep + 0.03,
+      tengahTanggaX,
+      dasarLantai1 + bodyH + tebalTread / 2,
+      zCenter + 0.015,
+      warnaPapanLantai2,
+      0.015
+    );
+    // Dinding penutup samping kanan agar potongan tangga di tepi x=8 terlihat menyatu rapi
+    tambahKotak(
+      lebar - xTanggaSelesai,
+      totalH,
+      panjangStep,
+      xTanggaSelesai + (lebar - xTanggaSelesai) / 2,
+      dasarLantai1 + totalH / 2,
+      zCenter,
+      warnaBadanLantai2
+    );
+  });
+
+  // 4. Pagar hijau lurus sepanjang tepi depan panggung + pagar miring mengikuti tangga
+  const zPagar = batasDepanLantai2 - 0.08;
+  const xMulaiPagar = 0.09;
+  const xSelesaiPagar = xTanggaMulai - 0.03;
+  const panjangPagar = xSelesaiPagar - xMulaiPagar;
+  const tengahPagarX = (xMulaiPagar + xSelesaiPagar) / 2;
+
+  // Tiang utama (newel post) di dinding kiri & puncak tangga
+  [xMulaiPagar, xSelesaiPagar].forEach((xPost) => {
+    tambahKotak(0.10, 0.56, 0.10, xPost, permukaanLantai2 + 0.28, zPagar, warnaPagar, 0.015);
+    tambahKotak(0.13, 0.04, 0.13, xPost, permukaanLantai2 + 0.57, zPagar, warnaPagar, 0.01);
+  });
+
+  // Rel atas & rel bawah pagar lurus
+  tambahKotak(panjangPagar, 0.08, 0.08, tengahPagarX, permukaanLantai2 + 0.49, zPagar, warnaPagar, 0.02);
+  tambahKotak(panjangPagar, 0.05, 0.06, tengahPagarX, permukaanLantai2 + 0.07, zPagar, warnaPagar, 0.01);
+
+  // Tiang-tiang vertikal pagar lurus
+  const jumlahTiang = Math.round(panjangPagar / 0.24);
+  for (let i = 1; i < jumlahTiang; i++) {
+    const x = xMulaiPagar + (panjangPagar * i) / jumlahTiang;
+    tambahKotak(0.042, 0.42, 0.042, x, permukaanLantai2 + 0.28, zPagar, warnaPagar);
+  }
+
+  // Tiang utama bawah tangga + pegangan miring (sloped handrail) di sisi dalam tangga
+  const zPostBawah = batasDepanLantai2 + panjangStep * 2 + 0.04;
+  tambahKotak(0.10, 0.56, 0.10, xSelesaiPagar, dasarLantai1 + 0.28, zPostBawah, warnaPagar, 0.015);
+  tambahKotak(0.13, 0.04, 0.13, xSelesaiPagar, dasarLantai1 + 0.57, zPostBawah, warnaPagar, 0.01);
+
+  const dz = zPostBawah - zPagar;
+  const dy = (dasarLantai1 + 0.49) - (permukaanLantai2 + 0.49);
+  const panjangMiring = Math.hypot(dz, dy);
+  const sudutMiringX = Math.atan2(-dy, dz);
+
+  const relMiringAtas = tambahKotak(
+    0.08,
+    0.08,
+    panjangMiring,
+    xSelesaiPagar,
+    (permukaanLantai2 + 0.49 + dasarLantai1 + 0.49) / 2,
+    (zPagar + zPostBawah) / 2,
+    warnaPagar,
+    0.02
+  );
+  relMiringAtas.rotation.x = sudutMiringX;
+
+  const relMiringBawah = tambahKotak(
+    0.06,
+    0.05,
+    panjangMiring,
+    xSelesaiPagar,
+    (permukaanLantai2 + 0.11 + dasarLantai1 + 0.11) / 2,
+    (zPagar + zPostBawah) / 2,
+    warnaPagar,
+    0.01
+  );
+  relMiringBawah.rotation.x = sudutMiringX;
+
+  for (let i = 1; i <= 4; i++) {
+    const t = i / 5;
+    const zT = zPagar + dz * t;
+    const yAtas = permukaanLantai2 + 0.49 + dy * t;
+    const yBawah = permukaanLantai2 + 0.11 + dy * t;
+    const hT = yAtas - yBawah;
+    tambahKotak(0.042, hT, 0.042, xSelesaiPagar, (yAtas + yBawah) / 2, zT, warnaPagar);
+  }
 
   return grupLantai2;
 }
-const tinggiLantai2 = 2.25;
-const permukaanLantai2 = tinggiLantai2 - tebalLantai2 / 2;
-const lantai2 = buatLantai2(tinggiLantai2);
+const lantai2 = buatLantai2();
 scene.add(lantai2);
 
 // Kasur 
@@ -271,30 +407,9 @@ loadModel('single_bed.glb', 1.37, permukaanLantai2, 1.80, -Math.PI / 2, 0, {
 
 // Meja
 loadModel('bedside_table.glb', 3.35, permukaanLantai2, 0.62, -Math.PI / 2, 0, {}, 1.6);
-loadModel('lamp.glb', 3.35, 3.13 - (tinggiLantai2 - permukaanLantai2), 0.62, 0, 0, {
+loadModel('lamp.glb', 3.35, permukaanLantai2 + 0.88, 0.62, 0, 0, {
   'Material.034': 0x6ab089,
 }, 1.6);
-
-// Tangga 
-gltfLoader.load('../Stairs.glb', (gltf) => {
-  const tangga = gltf.scene;
-  tangga.scale.set(1.45, 1.67, 1.52);
-  tangga.rotation.y = -Math.PI / 2;
-
-  tangga.traverse((child) => {
-    if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
-    }
-  });
-
-  const box = new THREE.Box3().setFromObject(tangga);
-  tangga.scale.y *= (permukaanLantai2 - 0.015) / box.getSize(new THREE.Vector3()).y;
-  const adjustedBox = new THREE.Box3().setFromObject(tangga);
-  const center = adjustedBox.getCenter(new THREE.Vector3());
-  tangga.position.set(7.32 - center.x, 0.015 - adjustedBox.min.y, 4.08 - center.z);
-  scene.add(tangga);
-});
 
 // Gitar elektrik
 gltfLoader.load('../template/gitar elektrik.glb', (gltf) => {
@@ -347,20 +462,21 @@ gltfLoader.load('../template/bola basket net.glb', (gltf) => {
 
     const bolaBox = new THREE.Box3().setFromObject(grupBola);
     const bolaCenter = bolaBox.getCenter(new THREE.Vector3());
-    // Taruh di atas kasur (kasur berada di x = 1.37, permukaan kasur y ≈ 2.297)
+    // Taruh di atas kasur (kasur berada di x = 1.37)
     grupBola.position.set(
       1.37 - bolaCenter.x,
-      2.297 - bolaBox.min.y,
+      permukaanLantai2 + 0.822 - bolaBox.min.y,
       2.15 - bolaCenter.z
     );
     scene.add(grupBola);
   }
 });
 
-// Jendela geret
+// Jendela geret (
 gltfLoader.load('../template/jendela geret.glb', (gltf) => {
   const jendela = gltf.scene;
-  jendela.scale.setScalar(0.72);
+  // Lebarkan searah jendela & tarik supaya kebuka
+  jendela.scale.set(1.10, 0.46, 0.85);
   jendela.rotation.y = -Math.PI / 2;
 
   jendela.traverse((child) => {
@@ -372,9 +488,112 @@ gltfLoader.load('../template/jendela geret.glb', (gltf) => {
 
   const box = new THREE.Box3().setFromObject(jendela);
   const center = box.getCenter(new THREE.Vector3());
-  jendela.position.set(0 - box.min.x, 2.30 - box.min.y, 2.05 - center.z);
+  jendela.position.set(0.02 - box.max.x, (yTop + 0.02) - box.max.y, winZ - center.z);
   scene.add(jendela);
 });
+
+// Ceruk jendela
+const sillMat = new THREE.MeshStandardMaterial({ color: 0xf7f1e3, roughness: 0.65 });
+const sill = new THREE.Mesh(
+  new THREE.BoxGeometry(tebalDinding + 0.08, 0.06, winW + 0.14),
+  sillMat
+);
+sill.position.set(-tebalDinding / 2 + 0.06, yBottom + 0.03, winZ);
+sill.castShadow = true;
+sill.receiveShadow = true;
+scene.add(sill);
+
+const revealAtas = new THREE.Mesh(
+  new THREE.BoxGeometry(tebalDinding - 0.02, 0.02, winW),
+  sillMat
+);
+revealAtas.position.set(-tebalDinding / 2 + 0.01, yTop - 0.01, winZ);
+revealAtas.receiveShadow = true;
+scene.add(revealAtas);
+
+[-1, 1].forEach((sisi) => {
+  const revealSamping = new THREE.Mesh(
+    new THREE.BoxGeometry(tebalDinding - 0.02, yTop - yBottom, 0.02),
+    sillMat
+  );
+  revealSamping.position.set(-tebalDinding / 2 + 0.01, (yBottom + yTop) / 2, winZ + sisi * (winW / 2 - 0.01));
+  revealSamping.receiveShadow = true;
+  scene.add(revealSamping);
+});
+
+const backSkyMat = new THREE.MeshBasicMaterial({ color: 0xfff8e2 });
+const backPanel = new THREE.Mesh(
+  new THREE.BoxGeometry(0.02, yTop - yBottom, winW),
+  [backSkyMat, wallMat, wallMat, wallMat, wallMat, wallMat]
+);
+backPanel.position.set(-tebalDinding + 0.01, (yBottom + yTop) / 2, winZ);
+backPanel.castShadow = false;
+backPanel.receiveShadow = false;
+scene.add(backPanel);
+
+// SpotLight hangat dari ceruk jendela bagian bawah mengarah turun ke kasur
+const windowLight = new THREE.SpotLight(0xffdca8, 13, 12, Math.PI / 3.2, 0.75, 1.0);
+windowLight.position.set(-0.14, yBottom + 0.35, winZ);
+windowLight.target.position.set(1.5, permukaanLantai2, winZ + 0.1);
+windowLight.castShadow = true;
+windowLight.shadow.mapSize.set(2048, 2048);
+windowLight.shadow.camera.near = 0.03;
+windowLight.shadow.camera.far = 10;
+windowLight.shadow.bias = -0.0005;
+windowLight.shadow.radius = 4;
+scene.add(windowLight);
+scene.add(windowLight.target);
+
+// Berkas sinar lembut dari bukaan bawah jendela
+function buatTeksturSinar() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+
+  const gradY = ctx.createLinearGradient(0, 0, 0, 256);
+  gradY.addColorStop(0.0, 'rgba(255, 242, 210, 0.45)');
+  gradY.addColorStop(0.55, 'rgba(255, 232, 185, 0.14)');
+  gradY.addColorStop(1.0, 'rgba(255, 225, 165, 0.0)');
+  ctx.fillStyle = gradY;
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.globalCompositeOperation = 'destination-in';
+  const gradX = ctx.createLinearGradient(0, 0, 256, 0);
+  gradX.addColorStop(0.0, 'rgba(0,0,0,0)');
+  gradX.addColorStop(0.18, 'rgba(0,0,0,1)');
+  gradX.addColorStop(0.82, 'rgba(0,0,0,1)');
+  gradX.addColorStop(1.0, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gradX;
+  ctx.fillRect(0, 0, 256, 256);
+
+  return new THREE.CanvasTexture(c);
+}
+
+const rayMat = new THREE.MeshBasicMaterial({
+  map: buatTeksturSinar(),
+  transparent: true,
+  opacity: 0.10,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+});
+
+const rayGroup = new THREE.Group();
+rayGroup.position.set(-0.02, yBottom + 0.36, winZ);
+rayGroup.rotation.y = Math.PI / 2;
+
+const panjangSinar = 2.5;
+for (let i = 0; i < 4; i++) {
+  const rayGeo = new THREE.PlaneGeometry(winW - 0.12, panjangSinar);
+  rayGeo.translate(0, -panjangSinar / 2, 0);
+
+  const ray = new THREE.Mesh(rayGeo, rayMat);
+  ray.position.set(0, -0.08 * i, 0.04 * i);
+  ray.rotation.x = -0.98;
+  rayGroup.add(ray);
+}
+scene.add(rayGroup);
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
