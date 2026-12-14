@@ -48,10 +48,10 @@
     controls.update();
 
     // Pencahayaan
-    scene.add(new THREE.AmbientLight(0xffffff, 1.0));
-    scene.add(new THREE.HemisphereLight(0xeef7ff, 0x88aa77, 0.7));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    scene.add(new THREE.HemisphereLight(0xeef7ff, 0x88aa77, 0.55));
 
-    const sun = new THREE.DirectionalLight(0xfff5e4, 2.0);
+    const sun = new THREE.DirectionalLight(0xfff5e4, 1.65);
     sun.position.set(10, 15, 10);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -135,6 +135,54 @@
       placeHouseOnIsland();
     });
 
+    // Remap langsung berdasarkan grid 8x8 tekstur atlas cute_low_poly_house.glb
+    // Dominan biru Bubbles (tembok & atap dua gradasi biru) + aksen kuning & cream
+    function remapHouseTexture(srcTexture) {
+      const img = srcTexture.image;
+      if (!img) return srcTexture;
+
+      const w = img.width || img.naturalWidth;
+      const h = img.height || img.naturalHeight;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      const cellW = w / 8;
+      const cellH = h / 8;
+      const paintCell = (col, row, hex) => {
+        ctx.fillStyle = hex;
+        ctx.fillRect(Math.round(col * cellW), Math.round(row * cellH), Math.ceil(cellW), Math.ceil(cellH));
+      };
+
+      // Kolom 0 (elemen utama rumah) - memakai 6 warna exact dari palette:
+      // #89C7E7, #ADD8E5, #C4EBF1, #FFFFC2, #FFF684, #FFD301
+      paintCell(0, 6, '#89C7E7'); // Tembok utama rumah -> Sky Blue
+      paintCell(0, 7, '#FFF684'); // Atap utama -> Soft Sunny Yellow (beda jelas dari tembok)
+      paintCell(0, 2, '#ADD8E5'); // Badan/bagian sekunder -> Light Blue (tetap dominan biru)
+      paintCell(0, 3, '#FFD301'); // Aksen detail/list -> Golden Yellow
+      paintCell(0, 4, '#FFFFC2'); // Kusen & kayu utama -> Creamy Pastel Yellow
+      paintCell(0, 5, '#C4EBF1'); // Aksen bawah -> Pale Ice Blue
+
+      // Kolom 1 & 2 (jendela, bingkai, detail tambahan)
+      paintCell(1, 0, '#FFFFC2'); // Cream kuning terang
+      paintCell(1, 1, '#FFD301'); // Kaca jendela menyala -> Golden Yellow
+      paintCell(1, 2, '#FFFFC2'); // Bingkai jendela -> Creamy Pastel Yellow
+      paintCell(1, 4, '#FFF684'); // Aksen tambahan -> Soft Sunny Yellow
+      paintCell(1, 5, '#FFFFC2'); // Detail kayu -> Creamy Pastel Yellow
+      paintCell(1, 7, '#FFF684'); // Aksen kuning muda
+      paintCell(2, 7, '#C4EBF1'); // Aksen biru es muda
+
+      const outTex = new THREE.CanvasTexture(c);
+      outTex.flipY = srcTexture.flipY;
+      outTex.colorSpace = THREE.SRGBColorSpace;
+      outTex.magFilter = THREE.NearestFilter;
+      outTex.minFilter = THREE.NearestFilter;
+      outTex.needsUpdate = true;
+      return outTex;
+    }
+
     // Load rumah low-poly
     gltfLoader.load('./cute_low_poly_house.glb', (gltf) => {
       houseModel = gltf.scene;
@@ -148,10 +196,35 @@
       });
       toRemove.forEach((node) => node.removeFromParent());
 
+      const processedMats = new Set();
+      const remappedTextures = new Map();
+
       houseModel.traverse((child) => {
         if (child.isMesh) {
           child.castShadow = true;
           child.receiveShadow = true;
+
+          const mat = child.material;
+          if (mat && !processedMats.has(mat)) {
+            processedMats.add(mat);
+
+            if (mat.map) {
+              if (!remappedTextures.has(mat.map)) {
+                remappedTextures.set(mat.map, remapHouseTexture(mat.map));
+              }
+              mat.map = remappedTextures.get(mat.map);
+            } else {
+              mat.color.setHex(0xFFFFC2);
+            }
+
+            if (mat.name === 'Material.002' || mat.name === 'Material.003') {
+              mat.emissive.setHex(0xFFD301);
+              mat.emissiveIntensity = 0.7;
+            }
+
+            mat.roughness = 0.82;
+            mat.needsUpdate = true;
+          }
         }
       });
 
