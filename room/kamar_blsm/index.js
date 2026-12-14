@@ -1,50 +1,56 @@
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/loaders/GLTFLoader.js';
+import { OBJLoader } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/loaders/OBJLoader.js';
+import { MTLLoader } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/loaders/MTLLoader.js';
+import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/environments/RoomEnvironment.js';
 
-// atur renderer dan aktifkan bayangan
 const canvas = document.getElementById('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 
-// buat scene dan background
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9e9b97);
 
-// tambah pantulan cahaya lingkungan
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
 scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.05;
 
-// atur kamera dan kontrol putar mouse
 const camera = new THREE.PerspectiveCamera(22, window.innerWidth / window.innerHeight, 0.1, 300);
 camera.position.set(25, 20, 25);
 
+// kontrol kamera (putar sudut = klik kiri, geser posisi = klik kanan / Shift + klik kiri, zoom = scroll)
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
+controls.enableRotate = true;         // aktifkan putar kamera (klik kiri + geser)
+controls.enablePan = true;            // aktifkan geser posisi kamera (klik kanan + geser / Shift + klik kiri)
+controls.enableZoom = true;           // aktifkan zoom kamera (scroll mouse)
+controls.screenSpacePanning = true;   // geser kamera sejajar layar (atas, bawah, kiri, kanan)
+controls.panSpeed = 1.0;              // kecepatan geser kamera
+controls.rotateSpeed = 0.8;           // kecepatan putar kamera
+controls.enableDamping = true;        // efek gerak halus saat kamera dilepas
 controls.dampingFactor = 0.07;
-controls.target.set(5, 2.2, 4.5);
+controls.target.set(4, 1.8, 3.8);     // titik fokus awal kamera (disesuaikan untuk ruangan 8x8)
 controls.update();
 
-// atur lampu ruangan
+// cegah menu klik kanan muncul agar klik kanan + geser bisa dipakai untuk menggeser kamera
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
 scene.add(new THREE.AmbientLight(0xfff8f0, 0.55));
 
 const sun = new THREE.DirectionalLight(0xfffaee, 2.4);
 sun.position.set(14, 9, 4);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.near = 1;
-sun.shadow.camera.far = 60;
-sun.shadow.camera.left = -15;
-sun.shadow.camera.right = 15;
-sun.shadow.camera.top = 15;
-sun.shadow.camera.bottom = -15;
-sun.shadow.bias = -0.0005;
-sun.shadow.normalBias = 0.02;
+// matikan bayangan cahaya matahari sementara
+// sun.castShadow = true;
+// sun.shadow.mapSize.set(2048, 2048);
+// sun.shadow.camera.near = 1;
+// sun.shadow.camera.far = 60;
+// sun.shadow.camera.left = -15;
+// sun.shadow.camera.right = 15;
+// sun.shadow.camera.top = 15;
+// sun.shadow.camera.bottom = -15;
+// sun.shadow.bias = -0.0005;
+// sun.shadow.normalBias = 0.02;
 scene.add(sun);
 
 const fill = new THREE.DirectionalLight(0xddeeff, 0.5);
@@ -52,16 +58,16 @@ fill.position.set(-6, 4, -6);
 scene.add(fill);
 
 // ukuran dasar ruangan dan lantai 2 (diperluas)
-const lebar = 12;
-const kedalaman = 10;
-const tinggi = 6.0;
-const tinggiLantai2 = 2.2;
+const lebar = 8;
+const kedalaman = 8;
+const tinggi = 4.0;
+const tinggiLantai2 = 1.7;
 const tebalDinding = 0.18;
 const tebalLantai = 0.15;
 const tebalLantai2 = tinggiLantai2;
 
 // muat tekstur lantai kayu
-const floorTex = new THREE.TextureLoader().load('./template/CozyInteriors_Models/Patterns/CI_Pattern_17.jpg');
+const floorTex = new THREE.TextureLoader().load('../template/CozyInteriors_Models/Patterns/CI_Pattern_17.jpg');
 floorTex.wrapS = THREE.RepeatWrapping;
 floorTex.wrapT = THREE.RepeatWrapping;
 floorTex.repeat.set(lebar / 2);
@@ -141,12 +147,12 @@ alas.castShadow = true;
 alas.receiveShadow = true;
 scene.add(alas);
 
-// buat lantai 2: kiri dan kanan lurus, bagian tengah melengkung lebar namun tidak terlalu maju
-const kedalamanKiriL2 = 3.6;
-const pusatLengkungX = 6.0;
-const radiusLengkungX = 2.3;
-const radiusLengkungZ = 2;
-const lebarTangga = 1.25;
+// buat lantai 2: disesuaikan untuk ruangan 8x8 (lengkungan pas di tengah antara tangga dan dinding kanan)
+const kedalamanKiriL2 = 3.0;
+const pusatLengkungX = 4.6;
+const radiusLengkungX = 1.9;
+const radiusLengkungZ = 1.6;
+const lebarTangga = 1.1;
 
 // profil lantai 2 di bidang XZ: lurus -> elips lebar di tengah -> lurus
 const bentukLantai2 = new THREE.Shape();
@@ -172,9 +178,9 @@ lantai2.castShadow = true;
 lantai2.receiveShadow = true;
 scene.add(lantai2);
 
-// tangga di sisi kiri naik lurus dari depan (Z = 6.4) ke tepi lantai 2 (Z = 3.6)
+// tangga di sisi kiri naik lurus dari depan (Z = 5.4) ke tepi lantai 2 (Z = 3.0)
 const jumlahTangga = 8;
-const panjangTangga = 2.8;
+const panjangTangga = 2.4;
 const tinggiAnak = tinggiLantai2 / jumlahTangga;
 const dalamAnak = panjangTangga / jumlahTangga;
 const tebalPijakan = 0.04;
@@ -304,7 +310,7 @@ buatPagarKurva(jalurPagarTangga, 9, true, false);
 // fungsi untuk muat furnitur GLB dan ubah warnanya
 const gltfLoader = new GLTFLoader();
 function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}, scale = 1) {
-  gltfLoader.load('./template/furniture_pack/models/gltf_format/' + file, (gltf) => {
+  gltfLoader.load('../template/furniture_pack/models/gltf_format/' + file, (gltf) => {
     const model = gltf.scene;
     model.scale.setScalar(scale);
     model.rotation.set(rotX, rotY, 0);
@@ -326,17 +332,17 @@ function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}, scale = 1)
   });
 }
 
-// taruh kasur diperbesar di tengah lantai 2
-loadModel('single_bed.glb', 6.2, tinggiLantai2, 1.5, -Math.PI / 2, 0, {
+// taruh kasur diperbesar di lantai 2 (sejajar dengan karpet di pusatLengkungX = 4.6)
+loadModel('single_bed.glb', pusatLengkungX, tinggiLantai2, 1.15, -Math.PI / 2, 0, {
   'Material.019': 0xff8da1,
   'Material.007': 0xffc2cd,
   'Material.003': 0xffffff,
   'Material.004': 0xffffff,
   'Material.005': 0xf0f0f0,
-}, 1.35);
+}, 1.15);
 
 // muat Drafting_Tables.glb lengkap di lantai 2 bagian tengah-kanan (menghadap ke dalam ruangan)
-gltfLoader.load('./template/Drafting_Tables.glb', (gltf) => {
+gltfLoader.load('../template/Drafting_Tables.glb', (gltf) => {
   const dt = gltf.scene;
   const warnaDT = {
     mat18: 0xffffff, // meja & pinggiran kursi -> putih
@@ -355,61 +361,171 @@ gltfLoader.load('./template/Drafting_Tables.glb', (gltf) => {
     }
   });
 
-  // sesuaikan ukuran model agar proporsional di lantai 2
+  // sesuaikan ukuran model agar proporsional di lantai 2 (8x8)
   const rawBox = new THREE.Box3().setFromObject(dt);
   const rawSize = rawBox.getSize(new THREE.Vector3());
-  const skala = 1.85 / Math.max(rawSize.x, rawSize.z);
+  const skala = 1.55 / Math.max(rawSize.x, rawSize.z);
   dt.scale.setScalar(skala);
   dt.rotation.y = Math.PI;
 
   const box = new THREE.Box3().setFromObject(dt);
   const center = box.getCenter(new THREE.Vector3());
-  dt.position.set(9.8 - center.x, tinggiLantai2 - box.min.y, 1.4 - center.z);
+  dt.position.set(6.55 - center.x, tinggiLantai2 - box.min.y, 0.95 - center.z);
   scene.add(dt);
 });
 
-// taruh frame di dinding belakang atas kasur
-loadModel('frames.glb', 6.2, tinggiLantai2 + 1.5, 0.06, 0, 0, {
-  'Material.012': 0x89cff0,
-});
+// frame di dinding belakang atas kasur dihilangkan sesuai permintaan
 
-// muat lemari pakaian (wardrobe) di dinding belakang sebelah kanan sofa
-const mtlLoader = new MTLLoader();
-mtlLoader.setPath('./template/wardrobe/');
-mtlLoader.load('97.mtl', (materials) => {
-  materials.preload();
-  const objLoader = new OBJLoader();
-  objLoader.setMaterials(materials);
-  objLoader.setPath('./template/wardrobe/');
-  objLoader.load('97.obj', (wardrobe) => {
-    wardrobe.traverse((child) => {
+// fungsi untuk muat file .glb langsung dari folder template/
+function loadTemplateGLB(file, x, y, z, rotY = 0, ukuran = 1.5, warnaBaru = {}, textureBaru = {}) {
+  gltfLoader.load('../template/' + file, (gltf) => {
+    const obj = gltf.scene;
+    obj.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
-        const mapMat = (m) => {
-          if (m.name === 'Chiffonier') return whiteMat;
-          if (m.name === 'Chiffonier_1') return pijakanMat;
-          if (m.name === 'Chiffonier_2') return new THREE.MeshLambertMaterial({ color: 0x89cff0 });
-          return m;
-        };
-        child.material = Array.isArray(child.material)
-          ? child.material.map(mapMat)
-          : mapMat(child.material);
+        if (textureBaru[child.material.name] !== undefined) {
+          child.material.map = textureBaru[child.material.name];
+          child.material.color.setHex(0xffffff);
+          child.material.needsUpdate = true;
+        }
+        if (warnaBaru[child.material.name] !== undefined) {
+          child.material.color.setHex(warnaBaru[child.material.name]);
+        }
       }
     });
 
-    // perkecil ukuran model (aslinya tinggi 68 unit) menjadi tinggi 1.8 meter dan hadapkan ke dalam ruangan
-    const rawBox = new THREE.Box3().setFromObject(wardrobe);
+    const rawBox = new THREE.Box3().setFromObject(obj);
     const rawSize = rawBox.getSize(new THREE.Vector3());
-    const skala = 1.8 / rawSize.y;
-    wardrobe.scale.setScalar(skala);
+    const skala = ukuran / Math.max(rawSize.x, rawSize.y, rawSize.z);
+    obj.scale.setScalar(skala);
+    obj.rotation.y = rotY;
 
-    // taruh lemari baju di lantai 2 sayap kiri menghadap ke depan
-    const box = new THREE.Box3().setFromObject(wardrobe);
+    const box = new THREE.Box3().setFromObject(obj);
     const center = box.getCenter(new THREE.Vector3());
-    wardrobe.position.set(2.9 - center.x, tinggiLantai2 - box.min.y, 0.45 - center.z);
-    scene.add(wardrobe);
+    obj.position.set(x - center.x, y - box.min.y, z - center.z);
+    scene.add(obj);
   });
+}
+
+// 1. Canvas sebelumnya (Canvas.glb) di sebelah kanan drafting table dengan gambar Powerpuff Girls di kertas kanvasnya
+const ppgCanvasTex = new THREE.TextureLoader().load('ppg_canvas.jpg');
+ppgCanvasTex.colorSpace = THREE.SRGBColorSpace;
+ppgCanvasTex.flipY = true;
+gltfLoader.load('../template/Canvas.glb', (gltf) => {
+  const obj = gltf.scene;
+  obj.traverse((child) => {
+    if (!child.isMesh) return;
+    child.castShadow = true;
+    child.receiveShadow = true;
+    if (child.material.name === 'Material.003') {
+      child.material.color.setHex(0xe6d4be); // kayu easel coklat muda
+    }
+    if (child.material.name === 'Material.034') {
+      // buat UV planar agar gambar Powerpuff Girls pas penuh di kertas kanvas
+      const pos = child.geometry.attributes.position;
+      const box = new THREE.Box3().setFromBufferAttribute(pos);
+      const uvs = new Float32Array(pos.count * 2);
+      const spanY = box.max.y - box.min.y || 1;
+      const spanZ = box.max.z - box.min.z || 1;
+      for (let i = 0; i < pos.count; i++) {
+        uvs[i * 2] = 1 - (pos.getY(i) - box.min.y) / spanY;
+        uvs[i * 2 + 1] = (pos.getZ(i) - box.min.z) / spanZ;
+      }
+      child.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      child.material.map = ppgCanvasTex;
+      child.material.color.setHex(0xffffff);
+      child.material.needsUpdate = true;
+    }
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(obj);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  const skala = 1.1 / Math.max(rawSize.x, rawSize.y, rawSize.z);
+  obj.scale.setScalar(skala);
+  obj.rotation.y = 0;
+
+  const box = new THREE.Box3().setFromObject(obj);
+  const center = box.getCenter(new THREE.Vector3());
+  obj.position.set(7.65 - center.x, tinggiLantai2 - box.min.y, 1.75 - center.z);
+  scene.add(obj);
+});
+
+// 4. Meja rias (makeup table) di antara standing mirror dan kasur
+loadTemplateGLB('luxury_makeup__table_design.glb', 2.85, tinggiLantai2, 0.45, 0, 1.4);
+
+// 5. Standing mirror di tengah antara lemari dan makeup table
+loadTemplateGLB('standing_mirror.glb', 1.85, tinggiLantai2, 0.55, 0, 1.35);
+
+// 6. Polaroid di tembok belakang drafting table (ikut geser kanan ke x = 6.55)
+loadTemplateGLB('Polaroids by Jarlan Perez - 6BgcoF0LL6y.glb', 6.55, tinggiLantai2 + 1.0, 0.08, -Math.PI / 2, 0.9);
+
+// 7. Kursi di depan meja rias dengan rangka/besi pink dan bantalan putih
+loadTemplateGLB('Chair by Quaternius - kLViSk9EhX.glb', 2.85, tinggiLantai2, 1.15, Math.PI, 0.75, {
+  Wood: 0xff8da1,
+  Cushing: 0xffffff,
+});
+
+// 2. TV di dinding lengkung depan lantai 1 (dinaikkan lagi ke tvY = 0.80)
+const tvX = pusatLengkungX;
+const tvY = 0.80;
+const tvZ = 4.75;
+loadTemplateGLB('Screen TV.glb', tvX, tvY, tvZ, 0, 1.45);
+
+// 11. 3 kursi ruang tengah (bean bag): kiri & kanan didekatkan sedikit, tetap nyerong menghadap TV
+loadTemplateGLB('Kursi_ruang tengah .glb', 3.35, 0, 6.35, Math.PI - 0.65, 1.1, {
+  Bean_Bag: 0x76c76a,
+});
+loadTemplateGLB('Kursi_ruang tengah .glb', pusatLengkungX, 0, 7.05, Math.PI, 1.1, {
+  Bean_Bag: 0xff8da1,
+});
+loadTemplateGLB('Kursi_ruang tengah .glb', 5.85, 0, 6.35, Math.PI + 0.65, 1.1, {
+  Bean_Bag: 0x62AEEB,
+});
+
+// 12. Kulkas (fridge.glb) di tembok kosong sebelah kanan bawah lantai 2 (z = 3.0) menghadap ke depan
+loadTemplateGLB('fridge.glb', 7.25, 0, 3.45, 0, 1.55);
+
+// 3. Karpet di depan kasur (mengikuti pusatLengkungX agar pas di tengah lengkungan)
+loadTemplateGLB('Carpet.glb', pusatLengkungX, tinggiLantai2 + 0.01, 3.45, 0, 2.0, {
+  carpet: 0xffb6c1,
+  carpetDarker: 0xff8da1,
+});
+
+// 8. Muat lemari pakaian baru (wardrobe.glb) didempetkan ke tembok kiri (tinggi 2.0 agar tidak mendelesek)
+loadTemplateGLB('wardrobe.glb', 0.55, tinggiLantai2, 0.70, Math.PI / 2, 2.0);
+
+// 10. Rak buku (Bookcase with Books.glb) di lantai 1 digeser ke kiri sedikit agar di tengah antara tangga dan lengkungan
+loadTemplateGLB('Bookcase with Books.glb', 1.95, 0, 3.45, 0, 1.5, {
+  Wood1: 0xffffff,
+  Wood2: 0xffffff,
+  DarkWood: 0xffffff,
+});
+
+// 9. Alat lukis dari painting_prop_set.glb (hapus Canvas & EaselMerged, tampilkan kotak cat, palet, tube, & kuas saja)
+gltfLoader.load('../template/painting_prop_set.glb', (gltf) => {
+  const propSet = gltf.scene;
+  const yangDihapus = [];
+  propSet.traverse((child) => {
+    if (child.name === 'Canvas' || child.name === 'EaselMerged') {
+      yangDihapus.push(child);
+    } else if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+  yangDihapus.forEach((node) => node.parent?.remove(node));
+
+  const rawBox = new THREE.Box3().setFromObject(propSet);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  const skala = 1.0 / Math.max(rawSize.x, rawSize.y, rawSize.z);
+  propSet.scale.setScalar(skala);
+  propSet.rotation.y = -0.3 - Math.PI / 2;
+
+  const box = new THREE.Box3().setFromObject(propSet);
+  const center = box.getCenter(new THREE.Vector3());
+  propSet.position.set(7.15 - center.x, tinggiLantai2 - box.min.y, 1.75 - center.z);
+  scene.add(propSet);
 });
 
 // sesuaikan ukuran layar saat window di-resize
