@@ -103,11 +103,11 @@ const leftWallMaterials = [
 ];
 
 // Lantai
-// papan kayu cokelat
+// papan kayu cokelat (disamakan dengan warna papan kayu lantai 2)
 const plankMat = new THREE.MeshStandardMaterial({
-  color: 0x8c6d53,
-  roughness: 0.65,
-  metalness: 0.05,
+  color: 0xd2b086,
+  roughness: 0.6,
+  metalness: 0.04,
 });
 
 // 6 papan
@@ -411,6 +411,270 @@ loadModel('lamp.glb', 3.35, permukaanLantai2 + 0.88, 0.62, 0, 0, {
   'Material.034': 0x6ab089,
 }, 1.6);
 
+// Rak dinding 
+gltfLoader.load('../template/Wall Shelf.glb', (gltf) => {
+  const warnaRak = {
+    Top: 0xd2b086,
+  };
+
+  const rak = gltf.scene;
+  rak.scale.set(0.42, 0.55, 0.72);
+  rak.rotation.y = -Math.PI / 2;
+
+  rak.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      if (warnaRak[child.material.name]) {
+        child.material.color.setHex(warnaRak[child.material.name]);
+        child.material.roughness = 0.6;
+      }
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(rak);
+  const center = box.getCenter(new THREE.Vector3());
+  rak.position.set(6.20 - center.x, 2.45 - box.max.y, 0 - box.min.z);
+  scene.add(rak);
+});
+
+// Hirono
+function loadHirono(file, x, y, z, rotY = 0, targetTinggi = 0.45) {
+  gltfLoader.load('../template/' + file, (gltf) => {
+    const figure = gltf.scene;
+    figure.rotation.y = rotY;
+
+    figure.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    const rawBox = new THREE.Box3().setFromObject(figure);
+    const skala = targetTinggi / rawBox.getSize(new THREE.Vector3()).y;
+    figure.scale.setScalar(skala);
+
+    const box = new THREE.Box3().setFromObject(figure);
+    const center = box.getCenter(new THREE.Vector3());
+    figure.position.set(x - center.x, y - box.min.y, z - center.z);
+    scene.add(figure);
+  });
+}
+
+loadHirono('hirono_cute.glb', 5.82, 2.45, 0.19, 0.12, 0.45);
+loadHirono('hirono_reshape_figure.glb', 6.58, 2.45, 0.19, -0.12, 0.45);
+
+// Helper untuk model CozyInteriors dengan palet CI_Theme_Sage
+const cozyPaletteTex = new THREE.TextureLoader().load('../template/CozyInteriors_Models/Palettes/CI_Theme_Sage.png');
+cozyPaletteTex.flipY = false;
+cozyPaletteTex.colorSpace = THREE.SRGBColorSpace;
+
+function loadCozyModel(subPath, x, y, z, rotY = 0, skala = 1, tintOrTex = 0xffffff) {
+  gltfLoader.load('../template/CozyInteriors_Models/GLB/' + subPath, (gltf) => {
+    const model = gltf.scene;
+    model.scale.setScalar(skala);
+    model.rotation.y = rotY;
+
+    model.traverse((child) => {
+      if (!child.isMesh) return;
+      child.castShadow = true;
+      child.receiveShadow = true;
+      child.material = child.material.clone();
+      child.material.vertexColors = false;
+      if (child.material.name === 'CI_M_Emissive') {
+        child.material.color.setHex(0xfff2cc);
+        child.material.emissive.setHex(0xffd98a);
+        child.material.emissiveIntensity = 0.85;
+      } else if (tintOrTex instanceof THREE.Texture) {
+        child.material.map = tintOrTex;
+        child.material.color.setHex(0xffffff);
+      } else if (tintOrTex !== 0xffffff) {
+        // Lepas map palet agar warna solid custom tidak tercampur coklat palet
+        child.material.map = null;
+        child.material.color.setHex(tintOrTex);
+      } else {
+        child.material.map = cozyPaletteTex;
+        child.material.color.setHex(0xffffff);
+      }
+      child.material.needsUpdate = true;
+    });
+
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    model.position.set(x - center.x, y - box.min.y, z - center.z);
+    scene.add(model);
+  });
+}
+
+// Dekorasi dinding 
+loadCozyModel('Decor/CI_Decor_Frame_Cluster.glb', 1.37, 2.35, 0.02, 0, 1.25);
+loadCozyModel('Decor/CI_Decor_Clock_Round.glb', 7.42, 2.85, 0.02, 0, 1.1);
+loadCozyModel('Office/CI_Office_CorkBoard.glb', 0.02, 1.85, 6.35, Math.PI / 2, 1.15);
+
+// sudut vinyl 
+loadCozyModel('Living/CI_Living_RecordCabinet.glb', 6.20, permukaanLantai2, 0.28, 0, 1.0);
+loadCozyModel('Living/CI_Living_RecordCrate.glb', 5.30, permukaanLantai2, 0.36, 0.22, 1.1);
+
+// rak sepatu + karpet bulet
+loadCozyModel('Decor/CI_Decor_ShoeRack.glb', 0.22, dasarLantai1, 6.20, Math.PI / 2, 1.25);
+
+function buatTeksturKarpet(warnaUtama, warnaList) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = warnaUtama;
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = warnaList;
+  ctx.fillRect(112, 0, 16, 128);
+  const tex = new THREE.CanvasTexture(c);
+  tex.flipY = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  return tex;
+}
+
+const karpetTex = buatTeksturKarpet('#8cc99e', '#3d6e50');
+loadCozyModel('Decor/CI_Decor_Rug_Round.glb', 3.45, dasarLantai1, 6.15, 0, 1.65, karpetTex);
+loadCozyModel('Living/CI_Living_BoardGame_Stack.glb', 3.55, dasarLantai1 + 0.015, 6.05, 0.45, 1.35);
+loadCozyModel('Office/CI_Office_Laptop_Closed.glb', 3.00, dasarLantai1 + 0.015, 6.45, -0.35, 1.35);
+loadCozyModel('Decor/CI_Decor_Book_Stack.glb', 4.10, dasarLantai1 + 0.015, 5.55, 0.85, 1.45);
+
+// meja tv + tv
+gltfLoader.load('../template/meja TV.glb', (gltfMeja) => {
+  const mejaTV = gltfMeja.scene;
+  mejaTV.scale.set(2.1, 1.5, 1.9);
+  mejaTV.rotation.y = Math.PI; 
+
+  mejaTV.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      if (child.material.name === 'wood') {
+        child.material.color.setHex(0xd2b086);
+        child.material.roughness = 0.6;
+      }
+    }
+  });
+
+  const mejaBox = new THREE.Box3().setFromObject(mejaTV);
+  const mejaCenter = mejaBox.getCenter(new THREE.Vector3());
+  mejaTV.position.set(3.45 - mejaCenter.x, dasarLantai1 - mejaBox.min.y, 4.35 - mejaCenter.z);
+  scene.add(mejaTV);
+
+  const mejaTopY = new THREE.Box3().setFromObject(mejaTV).max.y;
+
+  gltfLoader.load('../template/TV.glb', (gltfTV) => {
+    const tv = gltfTV.scene;
+    tv.scale.setScalar(0.50);
+    tv.rotation.y = Math.PI / 2;
+
+    tv.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.material.name === 'mat17') {
+          child.material.emissive.setHex(0x1f4733);
+          child.material.emissiveIntensity = 0.4;
+        }
+      }
+    });
+
+    const tvBox = new THREE.Box3().setFromObject(tv);
+    const tvCenter = tvBox.getCenter(new THREE.Vector3());
+    tv.position.set(3.45 - tvCenter.x, mejaTopY - tvBox.min.y, 4.34 - tvCenter.z);
+    scene.add(tv);
+  });
+});
+
+// fitcheck
+gltfLoader.load('../template/standing miror.glb', (gltf) => {
+  const miror = gltf.scene;
+  miror.rotation.y = Math.PI / 2 - 0.25;
+
+  miror.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(miror);
+  const skala = 1.65 / rawBox.getSize(new THREE.Vector3()).y;
+  miror.scale.setScalar(skala);
+
+  const box = new THREE.Box3().setFromObject(miror);
+  const center = box.getCenter(new THREE.Vector3());
+  miror.position.set(0.38 - center.x, dasarLantai1 - box.min.y, 4.78 - center.z);
+  scene.add(miror);
+});
+
+loadCozyModel('Decor/CI_Decor_Rug_SmallRect.glb', 1.18, dasarLantai1, 5.45, 0, 1.15, 0x3d6e50);
+
+function buatKotakSepatu(x, y, z) {
+  const grup = new THREE.Group();
+  const kotak = [
+    { warna: 0x262928, tutup: 0x1a1c1b, rotY: 0.10, dx: 0, dz: 0, h: 0 },
+    { warna: 0x6ab089, tutup: 0x52936f, rotY: -0.14, dx: 0.01, dz: -0.01, h: 0.145 },
+    { warna: 0xf2ede4, tutup: 0xe2dbd0, rotY: 0.24, dx: -0.01, dz: 0.01, h: 0.29 },
+  ];
+
+  kotak.forEach(({ warna, tutup, rotY, dx, dz, h }) => {
+    const boks = new THREE.Group();
+    const badan = new THREE.Mesh(
+      new RoundedBoxGeometry(0.36, 0.115, 0.24, 2, 0.008),
+      new THREE.MeshStandardMaterial({ color: warna, roughness: 0.6 })
+    );
+    badan.position.y = 0.0575;
+    badan.castShadow = true;
+    badan.receiveShadow = true;
+    boks.add(badan);
+
+    const lid = new THREE.Mesh(
+      new RoundedBoxGeometry(0.375, 0.03, 0.255, 2, 0.006),
+      new THREE.MeshStandardMaterial({ color: tutup, roughness: 0.55 })
+    );
+    lid.position.y = 0.13;
+    lid.castShadow = true;
+    boks.add(lid);
+
+    boks.position.set(dx, h, dz);
+    boks.rotation.y = rotY;
+    grup.add(boks);
+  });
+
+  grup.position.set(x, y, z);
+  scene.add(grup);
+}
+buatKotakSepatu(1.05, dasarLantai1, 4.35);
+
+// Tumpukan bantal
+gltfLoader.load('../template/bantal berantakan.glb', (gltf) => {
+  const bantal = gltf.scene;
+  bantal.rotation.y = 0.35;
+  bantal.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      child.material.color.setHex(0x8cc99e);
+    }
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(bantal);
+  const maxHoriz = Math.max(
+    rawBox.getSize(new THREE.Vector3()).x,
+    rawBox.getSize(new THREE.Vector3()).z
+  );
+  bantal.scale.setScalar(1.50 / maxHoriz);
+
+  const box = new THREE.Box3().setFromObject(bantal);
+  const center = box.getCenter(new THREE.Vector3());
+  bantal.position.set(6.45 - center.x, permukaanLantai2 - box.min.y, 2.15 - center.z);
+  scene.add(bantal);
+});
+
 // Gitar elektrik
 gltfLoader.load('../template/gitar elektrik.glb', (gltf) => {
   const gitar = gltf.scene;
@@ -430,7 +694,7 @@ gltfLoader.load('../template/gitar elektrik.glb', (gltf) => {
   scene.add(gitar);
 });
 
-// Ring basket 
+// Bola basket di atas kasur (tanpa ring basket)
 gltfLoader.load('../template/bola basket net.glb', (gltf) => {
   gltf.scene.traverse((child) => {
     if (child.isMesh) {
@@ -439,22 +703,7 @@ gltfLoader.load('../template/bola basket net.glb', (gltf) => {
     }
   });
 
-  const ringMesh = gltf.scene.getObjectByName('ring');
   const bolaMesh = gltf.scene.getObjectByName('Sphere');
-
-  if (ringMesh) {
-    const grupRing = new THREE.Group();
-    grupRing.add(ringMesh);
-    grupRing.scale.setScalar(0.85);
-
-    const ringBox = new THREE.Box3().setFromObject(grupRing);
-    const ringCenter = ringBox.getCenter(new THREE.Vector3());
-
-    grupRing.position.set(0 - ringBox.min.x, 3.43 - ringBox.max.y, 5.15 - ringCenter.z);
-    scene.add(grupRing);
-  }
-
-  // bola basket
   if (bolaMesh) {
     const grupBola = new THREE.Group();
     grupBola.add(bolaMesh);
