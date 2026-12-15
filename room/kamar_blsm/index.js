@@ -383,7 +383,7 @@ gltfLoader.load('../template/Drafting_Tables.glb', (gltf) => {
 
   const box = new THREE.Box3().setFromObject(dt);
   const center = box.getCenter(new THREE.Vector3());
-  dt.position.set(6.55 - center.x, tinggiLantai2 - box.min.y, 0.95 - center.z);
+  dt.position.set(6.55 - center.x, tinggiLantai2 - box.min.y, 0.8 - center.z);
   scene.add(dt);
 });
 
@@ -471,10 +471,10 @@ gltfLoader.load('../template/Canvas.glb', (gltf) => {
 loadTemplateGLB('luxury_makeup__table_design.glb', 3.05, tinggiLantai2, 0.45, 0, 1.4);
 
 // standing mirror
-loadTemplateGLB('standing_mirror.glb', 2.05, tinggiLantai2, 0.55, 0, 1.35);
+loadTemplateGLB('standing_mirror.glb', 2.25, tinggiLantai2, 0.35, 0, 1.35);
 
 // polaroid
-loadTemplateGLB('Polaroids by Jarlan Perez - 6BgcoF0LL6y.glb', 6.55, tinggiLantai2 + 1.0, 0.08, -Math.PI / 2, 0.9);
+loadTemplateGLB('Polaroids by Jarlan Perez - 6BgcoF0LL6y.glb', 6.55, tinggiLantai2 + 1.0, 0.06, -Math.PI / 2, 0.9);
 
 // Kursi meja rias
 loadTemplateGLB('Chair by Quaternius - kLViSk9EhX.glb', 3.05, tinggiLantai2, 1.15, Math.PI, 0.75, {
@@ -573,13 +573,38 @@ gltfLoader.load('../template/Table Large Circular by CreativeTrio - aG6qYcqcI0.g
 });
 
 // karpet lantai 2
-loadTemplateGLB('Carpet.glb', pusatLengkungX, tinggiLantai2 + 0.01, 3.45, 0, 2.0, {
+loadTemplateGLB('Carpet.glb', pusatLengkungX, tinggiLantai2 + 0.01, 2.8, 0, 2.0, {
   carpet: 0xffb6c1,
   carpetDarker: 0xff8da1,
 });
 
 // lemari lantai 2
-loadTemplateGLB('wardrobe.glb', 0.55, tinggiLantai2, 0.70, Math.PI / 2, 2.0);
+loadTemplateGLB('wardrobe.glb', 0.85, tinggiLantai2, 0.60, Math.PI / 2, 2.0);
+
+//AC
+gltfLoader.load('../template/AC.glb', (gltf) => {
+  const ac = gltf.scene;
+  ac.traverse((child) => {
+    if (!child.isMesh) return;
+    child.castShadow = true;
+    child.receiveShadow = true;
+    child.material = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      metalness: 0.05,
+      roughness: 0.4,
+    });
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(ac);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  ac.scale.setScalar(1.7 / Math.max(rawSize.x, rawSize.y, rawSize.z));
+  ac.rotation.y = Math.PI / 2;
+
+  const box = new THREE.Box3().setFromObject(ac);
+  const center = box.getCenter(new THREE.Vector3());
+  ac.position.set(0.18 - center.x, tinggiLantai2 + 1.3 - box.min.y, 6 - center.z);
+  scene.add(ac);
+});
 
 // rak buku
 loadTemplateGLB('Bookcase with Books.glb', 1.95, 0, 3.15, 0, 1.5, {
