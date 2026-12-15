@@ -542,6 +542,76 @@ loadCozyModel('Living/CI_Living_BoardGame_Stack.glb', 3.55, dasarLantai1 + 0.015
 loadCozyModel('Office/CI_Office_Laptop_Closed.glb', 3.00, dasarLantai1 + 0.015, 6.45, -0.35, 1.35);
 loadCozyModel('Decor/CI_Decor_Book_Stack.glb', 4.10, dasarLantai1 + 0.015, 5.55, 0.85, 1.45);
 
+// Sudut workout
+loadCozyModel('Decor/CI_Decor_Rug_SmallRect.glb', 1.55, dasarLantai1, 5.0, 0, 1.15, 0x3d6e50);
+
+const dumbbellMetalMat = new THREE.MeshStandardMaterial({ color: 0x252a28, metalness: 0.68, roughness: 0.32 });
+const dumbbellGripMat = new THREE.MeshStandardMaterial({ color: 0x8cc99e, metalness: 0.25, roughness: 0.5 });
+const dumbbellHeadGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.09, 16);
+const dumbbellGripGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.28, 12);
+
+function buatDumbbell(x, z) {
+  const dumbbell = new THREE.Group();
+  const grip = new THREE.Mesh(dumbbellGripGeo, dumbbellGripMat);
+  grip.rotation.z = Math.PI / 2;
+  grip.position.y = dasarLantai1 + 0.1;
+  dumbbell.add(grip);
+
+  [-0.19, 0.19].forEach((xOffset) => {
+    const head = new THREE.Mesh(dumbbellHeadGeo, dumbbellMetalMat);
+    head.rotation.z = Math.PI / 2;
+    head.position.set(xOffset, dasarLantai1 + 0.1, 0);
+    head.castShadow = true;
+    dumbbell.add(head);
+  });
+
+  dumbbell.position.set(x, 0, z);
+  dumbbell.traverse((part) => {
+    if (part.isMesh) part.castShadow = true;
+  });
+  scene.add(dumbbell);
+}
+
+buatDumbbell(1.55, 4.7);
+buatDumbbell(1.55, 5.3);
+
+const workoutAnimations = [];
+gltfLoader.load('../template/punching_bag.glb', (gltf) => {
+  const punchingBag = gltf.scene;
+  const initialBox = new THREE.Box3().setFromObject(punchingBag);
+  const initialSize = initialBox.getSize(new THREE.Vector3());
+  punchingBag.rotation.order = 'YXZ';
+  if (initialSize.z > initialSize.y) punchingBag.rotation.x = Math.PI / 2;
+  punchingBag.rotation.y = Math.PI / 2 + Math.PI / 6;
+
+  const orientedBox = new THREE.Box3().setFromObject(punchingBag);
+  const height = orientedBox.getSize(new THREE.Vector3()).y;
+  punchingBag.scale.setScalar(2.1 / height);
+
+  punchingBag.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  const box = new THREE.Box3().setFromObject(punchingBag);
+  const center = box.getCenter(new THREE.Vector3());
+  punchingBag.position.set(0.05 - box.min.x, dasarLantai1 - box.min.y, 5.15 - center.z);
+  scene.add(punchingBag);
+
+  const movement = gltf.animations.find((clip) => clip.name === 'ChainAction.001') || gltf.animations[0];
+  if (movement) {
+    const mixer = new THREE.AnimationMixer(punchingBag);
+    mixer.clipAction(movement).play();
+    workoutAnimations.push(mixer);
+  } else {
+    console.error('Punching bag GLB tidak memiliki animasi.');
+  }
+}, undefined, (error) => {
+  console.error('Gagal memuat punching bag:', error);
+});
+
 // meja tv + tv
 gltfLoader.load('../template/meja TV.glb', (gltfMeja) => {
   const mejaTV = gltfMeja.scene;
@@ -592,7 +662,7 @@ gltfLoader.load('../template/meja TV.glb', (gltfMeja) => {
 // fitcheck
 gltfLoader.load('../template/standing miror.glb', (gltf) => {
   const miror = gltf.scene;
-  miror.rotation.y = Math.PI / 2 - 0.25;
+  miror.rotation.y = 0;
 
   miror.traverse((child) => {
     if (child.isMesh) {
@@ -607,11 +677,9 @@ gltfLoader.load('../template/standing miror.glb', (gltf) => {
 
   const box = new THREE.Box3().setFromObject(miror);
   const center = box.getCenter(new THREE.Vector3());
-  miror.position.set(0.38 - center.x, dasarLantai1 - box.min.y, 4.78 - center.z);
+  miror.position.set(7.2 - center.x, permukaanLantai2 - box.min.y, 0.55 - center.z);
   scene.add(miror);
 });
-
-loadCozyModel('Decor/CI_Decor_Rug_SmallRect.glb', 1.18, dasarLantai1, 5.45, 0, 1.15, 0x3d6e50);
 
 function buatKotakSepatu(x, y, z) {
   const grup = new THREE.Group();
@@ -692,6 +760,58 @@ gltfLoader.load('../template/gitar elektrik.glb', (gltf) => {
   const center = box.getCenter(new THREE.Vector3());
   gitar.position.set(4.40 - center.x, permukaanLantai2 - box.min.y, 0.03 - box.min.z);
   scene.add(gitar);
+});
+
+function loadBeanBag(x, y, z, rotY, color) {
+  gltfLoader.load('../template/Kursi_ruang tengah .glb', (gltf) => {
+    const beanBag = gltf.scene;
+    beanBag.rotation.y = rotY;
+    beanBag.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.material.name === 'Bean_Bag') {
+          child.material.color.setHex(color);
+        }
+      }
+    });
+
+    const rawBox = new THREE.Box3().setFromObject(beanBag);
+    const rawSize = rawBox.getSize(new THREE.Vector3());
+    beanBag.scale.setScalar(1.1 / Math.max(rawSize.x, rawSize.y, rawSize.z));
+
+    const box = new THREE.Box3().setFromObject(beanBag);
+    const center = box.getCenter(new THREE.Vector3());
+    beanBag.position.set(x - center.x, y - box.min.y, z - center.z);
+    scene.add(beanBag);
+  }, undefined, (error) => {
+    console.error('Gagal memuat bean bag:', error);
+  });
+}
+
+loadBeanBag(2.4, dasarLantai1, 7.2, Math.PI - 0.6, 0x76c76a);
+loadBeanBag(3.5, dasarLantai1, 7.2, Math.PI, 0xff8da1);
+loadBeanBag(4.6, dasarLantai1, 7.2, Math.PI + 0.6, 0x62AEEB);
+
+// Mainan Lego di area kosong lantai dua
+gltfLoader.load('../template/toys.glb', (gltf) => {
+  const toys = gltf.scene;
+  toys.traverse((child) => {
+    if (!child.isMesh) return;
+    child.castShadow = true;
+    child.receiveShadow = true;
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(toys);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  toys.scale.setScalar(1.4 / Math.max(rawSize.x, rawSize.y, rawSize.z));
+
+  const box = new THREE.Box3().setFromObject(toys);
+  const center = box.getCenter(new THREE.Vector3());
+  toys.position.set(4.3 - center.x, permukaanLantai2 - box.min.y, 2.65 - center.z);
+  scene.add(toys);
+}, undefined, (error) => {
+  console.error('Gagal memuat toys.glb:', error);
 });
 
 // Bola basket di atas kasur (tanpa ring basket)
@@ -852,7 +972,10 @@ window.addEventListener('resize', () => {
 
 function animate() {
   requestAnimationFrame(animate);
+  const delta = clock.getDelta();
+  workoutAnimations.forEach((mixer) => mixer.update(delta));
   controls.update();
   renderer.render(scene, camera);
 }
+const clock = new THREE.Clock();
 animate();
