@@ -1,0 +1,1108 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const canvas = document.getElementById('canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xACC4F1);
+
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.08;
+
+const camera = new THREE.PerspectiveCamera(28, window.innerWidth / window.innerHeight, 0.1, 400);
+camera.position.set(44, 30, 44);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.target.set(9.5, 4.5, 9.5);
+controls.update();
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+
+const sun = new THREE.DirectionalLight(0xfffaf0, 1.8);
+sun.position.set(32, 28, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 120;
+sun.shadow.camera.left = -26;
+sun.shadow.camera.right = 26;
+sun.shadow.camera.top = 26;
+sun.shadow.camera.bottom = -26;
+scene.add(sun);
+
+const fill = new THREE.DirectionalLight(0xdbe7ff, 0.70);
+fill.position.set(-18, 14, -14);
+scene.add(fill);
+
+const lebar = 20;
+const kedalaman = 20;
+const tinggi = 13.0;
+const tebalDinding = 0.35;
+const tebalLantai = 0.25;
+const tinggiAlas = 2.0;
+const celah = 0.03;
+
+// Tekstur wallpaper aesthetic teenage (pastel stripe lembut tanpa bintang)
+function buatWallpaperBubbles() {
+  const size = 512;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+
+  // Latar biru pastel bersih dengan garis vertikal lebar yang chic
+  ctx.fillStyle = '#D8E7FF';
+  ctx.fillRect(0, 0, size, size);
+
+  ctx.fillStyle = '#E6F0FF';
+  const stripeW = size / 6;
+  for (let i = 0; i < 6; i += 2) {
+    ctx.fillRect(i * stripeW, 0, stripeW, size);
+  }
+
+  // Garis tipis cream halus di tepi stripe
+  ctx.fillStyle = 'rgba(255, 247, 236, 0.55)';
+  for (let i = 0; i < 6; i++) {
+    ctx.fillRect(i * stripeW, 0, 3, size);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 2.2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const wallInnerMat = new THREE.MeshStandardMaterial({
+  color: 0xffffff,
+  map: buatWallpaperBubbles(),
+  roughness: 0.88,
+});
+const wallOuterMat = new THREE.MeshStandardMaterial({
+  color: 0x9BB4E3,
+  roughness: 0.85,
+});
+const wallTrimMat = new THREE.MeshStandardMaterial({
+  color: 0xE4BEAE,
+  roughness: 0.72,
+});
+const plankMat = new THREE.MeshStandardMaterial({
+  color: 0xF3D7CC,
+  roughness: 0.72,
+});
+const railMat = new THREE.MeshStandardMaterial({
+  color: 0xE4BEAE,
+  roughness: 0.72,
+});
+const baseMat = new THREE.MeshStandardMaterial({
+  color: 0xE4BEAE,
+  roughness: 0.85,
+});
+
+const backWallMaterials = [
+  wallOuterMat,
+  wallOuterMat,
+  wallOuterMat,
+  wallOuterMat,
+  wallInnerMat,
+  wallOuterMat,
+];
+
+const leftWallMaterials = [
+  wallInnerMat,
+  wallOuterMat,
+  wallOuterMat,
+  wallOuterMat,
+  wallOuterMat,
+  wallOuterMat,
+];
+
+// Dinding belakang
+const dindingBelakangGeo = new THREE.BoxGeometry(lebar + tebalDinding, tinggi + tinggiAlas, tebalDinding);
+const dindingBelakang = new THREE.Mesh(dindingBelakangGeo, backWallMaterials);
+dindingBelakang.position.set(lebar / 2 - tebalDinding / 2, (tinggi - tinggiAlas) / 2, -tebalDinding / 2);
+dindingBelakang.castShadow = true;
+dindingBelakang.receiveShadow = true;
+scene.add(dindingBelakang);
+
+// Dinding kiri
+const dindingKiriGeo = new THREE.BoxGeometry(tebalDinding, tinggi + tinggiAlas, kedalaman);
+const dindingKiri = new THREE.Mesh(dindingKiriGeo, leftWallMaterials);
+dindingKiri.position.set(-tebalDinding / 2, (tinggi - tinggiAlas) / 2, kedalaman / 2);
+dindingKiri.castShadow = true;
+dindingKiri.receiveShadow = true;
+scene.add(dindingKiri);
+
+const tinggiList = 0.32;
+const lebarList = tebalDinding + 0.16;
+
+const listBelakangGeo = new RoundedBoxGeometry(lebar + lebarList + 0.08, tinggiList, lebarList, 3, 0.08);
+const listBelakang = new THREE.Mesh(listBelakangGeo, wallTrimMat);
+listBelakang.position.set(lebar / 2 - tebalDinding / 2, tinggi + tinggiList / 2 - 0.03, -tebalDinding / 2);
+listBelakang.castShadow = true;
+listBelakang.receiveShadow = true;
+scene.add(listBelakang);
+
+const listKiriGeo = new RoundedBoxGeometry(lebarList, tinggiList, kedalaman + lebarList / 2, 3, 0.08);
+const listKiri = new THREE.Mesh(listKiriGeo, wallTrimMat);
+listKiri.position.set(-tebalDinding / 2, tinggi + tinggiList / 2 - 0.03, kedalaman / 2 - lebarList / 4 + 0.08);
+listKiri.castShadow = true;
+listKiri.receiveShadow = true;
+scene.add(listKiri);
+
+const lebarLoft = lebar;
+const dalamPanggung = 7.6;
+const tinggiPanggung = 5.2;
+
+// Lantai papan kayu lantai bawah (hanya di depan loft agar tidak bertumpuk di sisi samping)
+const jumlahPapanLantai = 12;
+const lebarPapan = (lebar - celah * (jumlahPapanLantai - 1)) / jumlahPapanLantai;
+const dalamLantaiBawah = kedalaman - dalamPanggung + 0.10;
+const plankGeo = new RoundedBoxGeometry(lebarPapan, tebalLantai, dalamLantaiBawah, 3, 0.06);
+
+for (let i = 0; i < jumlahPapanLantai; i++) {
+  const papan = new THREE.Mesh(plankGeo, plankMat);
+  const posX = lebarPapan / 2 + i * (lebarPapan + celah);
+  papan.position.set(posX, -tebalLantai / 2, dalamPanggung + dalamLantaiBawah / 2);
+  papan.castShadow = true;
+  papan.receiveShadow = true;
+  scene.add(papan);
+}
+
+// Plinth alas bawah
+const tinggiPlinth = tinggiAlas - tebalLantai;
+const plinthY = -tebalLantai - tinggiPlinth / 2;
+const plinthStartZ = dalamPanggung - 0.08;
+const plinthDepth = (kedalaman - 0.10) - plinthStartZ;
+
+const plinthDepanGeo = new THREE.BoxGeometry(lebar - 0.10, tinggiPlinth, plinthDepth);
+const plinthDepan = new THREE.Mesh(plinthDepanGeo, baseMat);
+plinthDepan.position.set((lebar - 0.10) / 2, plinthY, plinthStartZ + plinthDepth / 2);
+plinthDepan.castShadow = true;
+plinthDepan.receiveShadow = true;
+scene.add(plinthDepan);
+
+// Mezzanine / Loft full setembok + tangga menyamping dengan bordes lebar + lemari built-in
+const panggungGroup = new THREE.Group();
+const matPutihLoft = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.82 });
+const matHandle    = new THREE.MeshStandardMaterial({ color: 0x9BB4E3, roughness: 0.35, metalness: 0.3 });
+
+// Badan bawah loft (menyatu dari -tinggiAlas sampai bawah lantai loft, rata dengan plinth kanan)
+const tinggiBadanLoft = tinggiAlas + tinggiPanggung - tebalLantai;
+const badanLoftGeo = new THREE.BoxGeometry(lebarLoft - 0.10, tinggiBadanLoft, dalamPanggung - 0.08);
+const badanLoft = new THREE.Mesh(badanLoftGeo, matPutihLoft);
+badanLoft.position.set((lebarLoft - 0.10) / 2, -tinggiAlas + tinggiBadanLoft / 2, (dalamPanggung - 0.08) / 2);
+badanLoft.castShadow = true;
+badanLoft.receiveShadow = true;
+panggungGroup.add(badanLoft);
+
+// Pilar sudut kanan loft
+const pilarLoft = new THREE.Mesh(
+  new RoundedBoxGeometry(0.36, tinggiPanggung, 0.36, 2, 0.05),
+  matPutihLoft
+);
+pilarLoft.position.set(lebarLoft - 0.24, tinggiPanggung / 2, dalamPanggung - 0.18);
+pilarLoft.castShadow = true;
+pilarLoft.receiveShadow = true;
+panggungGroup.add(pilarLoft);
+
+// Papan lantai kayu di atas loft (full setembok)
+const jumlahPapanLoft = 5;
+const dalamPapanLoft = (dalamPanggung - celah * (jumlahPapanLoft - 1)) / jumlahPapanLoft;
+const papanLoftGeo = new RoundedBoxGeometry(lebarLoft, tebalLantai, dalamPapanLoft, 3, 0.06);
+
+for (let i = 0; i < jumlahPapanLoft; i++) {
+  const papan = new THREE.Mesh(papanLoftGeo, plankMat);
+  const posZ = dalamPapanLoft / 2 + i * (dalamPapanLoft + celah);
+  papan.position.set(lebarLoft / 2, tinggiPanggung - tebalLantai / 2, posZ);
+  papan.castShadow = true;
+  papan.receiveShadow = true;
+  panggungGroup.add(papan);
+}
+
+// Tangga menyamping dempet ke dinding kiri dengan step/bordes atas lebih lebar (x = 0..3.6)
+const tanggaStartX = 10.2;
+const tanggaEndX = 3.6;
+const jumlahStep = 7;
+const lebarStepX = (tanggaStartX - tanggaEndX) / jumlahStep;
+const dalamStepZ = 1.95;
+const tanggaZ = dalamPanggung + dalamStepZ / 2;
+const tinggiStepY = tinggiPanggung / (jumlahStep + 1);
+
+// Bordes atas tangga lebar menempel dinding kiri (x = 0..3.6)
+const bordesRiser = new THREE.Mesh(
+  new THREE.BoxGeometry(tanggaEndX, tinggiPanggung - tebalLantai, dalamStepZ - 0.10),
+  matPutihLoft
+);
+bordesRiser.position.set(tanggaEndX / 2, (tinggiPanggung - tebalLantai) / 2, tanggaZ - 0.05);
+bordesRiser.castShadow = true;
+bordesRiser.receiveShadow = true;
+panggungGroup.add(bordesRiser);
+
+const bordesTread = new THREE.Mesh(
+  new RoundedBoxGeometry(tanggaEndX + 0.04, tebalLantai, dalamStepZ, 3, 0.05),
+  plankMat
+);
+bordesTread.position.set(tanggaEndX / 2, tinggiPanggung - tebalLantai / 2, tanggaZ);
+bordesTread.castShadow = true;
+bordesTread.receiveShadow = true;
+panggungGroup.add(bordesTread);
+
+for (let s = 0; s < jumlahStep; s++) {
+  const stepTopY = (s + 1) * tinggiStepY;
+  const stepX = tanggaStartX - lebarStepX / 2 - s * lebarStepX;
+  const riserH = stepTopY - tebalLantai;
+
+  const riser = new THREE.Mesh(
+    new THREE.BoxGeometry(lebarStepX - 0.04, riserH, dalamStepZ - 0.10),
+    matPutihLoft
+  );
+  riser.position.set(stepX, riserH / 2, tanggaZ - 0.05);
+  riser.castShadow = true;
+  riser.receiveShadow = true;
+  panggungGroup.add(riser);
+
+  const tread = new THREE.Mesh(
+    new RoundedBoxGeometry(lebarStepX + 0.06, tebalLantai, dalamStepZ, 3, 0.05),
+    plankMat
+  );
+  tread.position.set(stepX, stepTopY - tebalLantai / 2, tanggaZ);
+  tread.castShadow = true;
+  tread.receiveShadow = true;
+  panggungGroup.add(tread);
+}
+
+// Pegangan miring tangga + pegangan bordes atas lebar
+const railTanggaZ = dalamPanggung + dalamStepZ - 0.12;
+const pAtas = new THREE.Vector3(tanggaEndX, tinggiPanggung + 1.35, railTanggaZ);
+const pBawah = new THREE.Vector3(tanggaStartX, 1.35, railTanggaZ);
+const panjangHandrail = pAtas.distanceTo(pBawah);
+
+const handrail = new THREE.Mesh(
+  new RoundedBoxGeometry(panjangHandrail, 0.16, 0.16, 2, 0.04),
+  railMat
+);
+handrail.position.copy(pAtas).add(pBawah).multiplyScalar(0.5);
+handrail.rotation.z = Math.atan2(pBawah.y - pAtas.y, pBawah.x - pAtas.x);
+handrail.castShadow = true;
+panggungGroup.add(handrail);
+
+const handrailBordes = new THREE.Mesh(
+  new RoundedBoxGeometry(tanggaEndX, 0.16, 0.16, 2, 0.04),
+  railMat
+);
+handrailBordes.position.set(tanggaEndX / 2, tinggiPanggung + 1.35, railTanggaZ);
+handrailBordes.castShadow = true;
+panggungGroup.add(handrailBordes);
+
+for (const tiangX of [0.25, tanggaEndX, (tanggaEndX + tanggaStartX) / 2, tanggaStartX]) {
+  const baseY = tiangX <= tanggaEndX
+    ? tinggiPanggung
+    : ((tiangX - tanggaStartX) / (tanggaEndX - tanggaStartX)) * tinggiPanggung;
+  const hTiang = 1.35;
+  const tiang = new THREE.Mesh(new RoundedBoxGeometry(0.14, hTiang, 0.14, 2, 0.03), railMat);
+  tiang.position.set(tiangX, baseY + hTiang / 2, railTanggaZ);
+  tiang.castShadow = true;
+  panggungGroup.add(tiang);
+}
+
+// Pagar kayu di tepi depan loft (dari bukaan bordes x = 3.8 sampai ujung kanan loft x = 20)
+const pagarPanggungGroup = new THREE.Group();
+const pagarPanggungZ = dalamPanggung - 0.20;
+const pagarStartX = tanggaEndX + 0.20;
+const panjangPalang = lebarLoft - pagarStartX;
+
+const tiangSudut = new THREE.Mesh(new RoundedBoxGeometry(0.28, 1.65, 0.28, 3, 0.05), railMat);
+tiangSudut.position.set(pagarStartX, tinggiPanggung + 0.825, pagarPanggungZ);
+tiangSudut.castShadow = true;
+pagarPanggungGroup.add(tiangSudut);
+
+const tiangKanan = new THREE.Mesh(new RoundedBoxGeometry(0.28, 1.65, 0.28, 3, 0.05), railMat);
+tiangKanan.position.set(lebarLoft - 0.14, tinggiPanggung + 0.825, pagarPanggungZ);
+tiangKanan.castShadow = true;
+pagarPanggungGroup.add(tiangKanan);
+
+const palangGeo = new RoundedBoxGeometry(panjangPalang, 0.18, 0.18, 3, 0.04);
+const palangAtas = new THREE.Mesh(palangGeo, railMat);
+palangAtas.position.set(pagarStartX + panjangPalang / 2, tinggiPanggung + 1.35, pagarPanggungZ);
+palangAtas.castShadow = true;
+pagarPanggungGroup.add(palangAtas);
+
+const palangBawah = new THREE.Mesh(palangGeo, railMat);
+palangBawah.position.set(pagarStartX + panjangPalang / 2, tinggiPanggung + 0.28, pagarPanggungZ);
+palangBawah.castShadow = true;
+pagarPanggungGroup.add(palangBawah);
+
+const jumlahTiang = 11;
+const tiangKecilGeo = new RoundedBoxGeometry(0.16, 1.35, 0.16, 3, 0.04);
+const jarakTiang = (panjangPalang - 1.6) / (jumlahTiang - 1);
+for (let i = 0; i < jumlahTiang; i++) {
+  const tiang = new THREE.Mesh(tiangKecilGeo, railMat);
+  const posX = pagarStartX + 0.80 + i * jarakTiang;
+  tiang.position.set(posX, tinggiPanggung + 0.675, pagarPanggungZ);
+  tiang.castShadow = true;
+  pagarPanggungGroup.add(tiang);
+}
+
+panggungGroup.add(pagarPanggungGroup);
+
+scene.add(panggungGroup);
+
+function buatGeometriBintang(radiusLuar, radiusDalam, tebal) {
+  const shape = new THREE.Shape();
+  const sudutAwal = Math.PI / 2;
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? radiusLuar : radiusDalam;
+    const a = sudutAwal + (i * Math.PI) / 5;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) shape.moveTo(x, y);
+    else shape.lineTo(x, y);
+  }
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: tebal,
+    bevelEnabled: true,
+    bevelThickness: 0.08,
+    bevelSize: 0.07,
+    bevelSegments: 4,
+  });
+  geo.center();
+  return geo;
+}
+
+function buatKasurAwan() {
+  const kasur = new THREE.Group();
+
+  const matDipan       = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.80 });
+  const matKasur       = new THREE.MeshStandardMaterial({ color: 0xF2F9FF, roughness: 0.88 });
+  const matSelimut     = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.85 });
+  const matBiruMuda    = new THREE.MeshStandardMaterial({ color: 0xC4EBF1, roughness: 0.84 });
+  const matKuningSoft  = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.85 });
+  const matKuningCerah = new THREE.MeshStandardMaterial({ color: 0xFFD94A, roughness: 0.72 });
+  const matMata        = new THREE.MeshStandardMaterial({ color: 0x2B253A, roughness: 0.30 });
+  const matPutih       = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.25 });
+  const matPipi        = new THREE.MeshStandardMaterial({ color: 0xFFACC7, roughness: 0.82 });
+
+  const kakiGeo = new THREE.SphereGeometry(0.32, 20, 16);
+  const posisiKaki = [
+    [-3.15, 0.22, -2.05],
+    [ 3.15, 0.22, -2.05],
+    [-3.15, 0.22,  2.05],
+    [ 3.15, 0.22,  2.05],
+  ];
+  for (const [kx, ky, kz] of posisiKaki) {
+    const kaki = new THREE.Mesh(kakiGeo, matDipan);
+    kaki.scale.set(1.0, 0.72, 1.0);
+    kaki.position.set(kx, ky, kz);
+    kasur.add(kaki);
+  }
+
+  const dipan = new THREE.Mesh(new RoundedBoxGeometry(7.5, 0.65, 5.1, 4, 0.24), matDipan);
+  dipan.position.set(0, 0.62, 0);
+  kasur.add(dipan);
+
+  const papanHeadboard = new THREE.Mesh(new RoundedBoxGeometry(0.65, 1.85, 5.1, 4, 0.24), matDipan);
+  papanHeadboard.position.set(-3.42, 1.40, 0);
+  kasur.add(papanHeadboard);
+
+  const gumpalanAwan = [
+    { r: 1.22, y: 2.72, z:  0.00 },
+    { r: 0.96, y: 2.50, z: -1.25 },
+    { r: 0.96, y: 2.50, z:  1.25 },
+    { r: 0.76, y: 2.12, z: -2.08 },
+    { r: 0.76, y: 2.12, z:  2.08 },
+  ];
+  for (const g of gumpalanAwan) {
+    const awan = new THREE.Mesh(new THREE.SphereGeometry(g.r, 28, 22), matDipan);
+    awan.scale.set(0.46, 1.0, 1.0);
+    awan.position.set(-3.42, g.y, g.z);
+    kasur.add(awan);
+  }
+
+  const papanFootboard = new THREE.Mesh(new RoundedBoxGeometry(0.48, 0.92, 5.1, 4, 0.20), matDipan);
+  papanFootboard.position.set(3.52, 0.96, 0);
+  kasur.add(papanFootboard);
+
+  const lekukFoot = [
+    { r: 0.48, y: 1.38, z:  0.00 },
+    { r: 0.38, y: 1.30, z: -1.35 },
+    { r: 0.38, y: 1.30, z:  1.35 },
+  ];
+  for (const f of lekukFoot) {
+    const bump = new THREE.Mesh(new THREE.SphereGeometry(f.r, 20, 16), matDipan);
+    bump.scale.set(0.55, 0.75, 1.2);
+    bump.position.set(3.52, f.y, f.z);
+    kasur.add(bump);
+  }
+
+  const mataGeo = new THREE.SphereGeometry(0.21, 20, 20);
+  const kilauBesarGeo = new THREE.SphereGeometry(0.075, 14, 14);
+  const kilauKecilGeo = new THREE.SphereGeometry(0.038, 12, 12);
+  const pipiGeo = new THREE.SphereGeometry(0.20, 16, 16);
+
+  for (const sisi of [-1, 1]) {
+    const mata = new THREE.Mesh(mataGeo, matMata);
+    mata.scale.set(0.45, 1.12, 0.95);
+    mata.position.set(-2.90, 2.58, sisi * 0.68);
+    kasur.add(mata);
+
+    const kilau1 = new THREE.Mesh(kilauBesarGeo, matPutih);
+    kilau1.position.set(-2.80, 2.66, sisi * 0.63);
+    kasur.add(kilau1);
+
+    const kilau2 = new THREE.Mesh(kilauKecilGeo, matPutih);
+    kilau2.position.set(-2.81, 2.52, sisi * 0.74);
+    kasur.add(kilau2);
+
+    const pipi = new THREE.Mesh(pipiGeo, matPipi);
+    pipi.scale.set(0.32, 0.62, 1.0);
+    pipi.position.set(-2.92, 2.28, sisi * 1.02);
+    kasur.add(pipi);
+  }
+
+  const senyum = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.038, 10, 20, Math.PI), matMata);
+  senyum.rotation.y = Math.PI / 2;
+  senyum.rotation.z = Math.PI;
+  senyum.position.set(-2.89, 2.34, 0);
+  kasur.add(senyum);
+
+  const bintangKecilGeo = buatGeometriBintang(0.46, 0.23, 0.14);
+  const bintangAtasKiri = new THREE.Mesh(bintangKecilGeo, matKuningCerah);
+  bintangAtasKiri.rotation.y = Math.PI / 2;
+  bintangAtasKiri.rotation.x = 0.25;
+  bintangAtasKiri.position.set(-3.16, 3.18, -1.62);
+  kasur.add(bintangAtasKiri);
+
+  const bintangAtasKanan = new THREE.Mesh(bintangKecilGeo, matKuningCerah);
+  bintangAtasKanan.scale.setScalar(0.80);
+  bintangAtasKanan.rotation.y = Math.PI / 2;
+  bintangAtasKanan.rotation.x = -0.32;
+  bintangAtasKanan.position.set(-3.16, 2.94, 1.80);
+  kasur.add(bintangAtasKanan);
+
+  const sprei = new THREE.Mesh(new RoundedBoxGeometry(6.55, 0.55, 4.55, 4, 0.20), matKasur);
+  sprei.position.set(0.05, 1.12, 0);
+  kasur.add(sprei);
+
+  const selimut = new THREE.Mesh(new RoundedBoxGeometry(4.55, 0.64, 4.72, 5, 0.26), matSelimut);
+  selimut.position.set(1.05, 1.20, 0);
+  kasur.add(selimut);
+
+  const lipatan = new THREE.Mesh(new RoundedBoxGeometry(0.82, 0.68, 4.76, 5, 0.24), matKuningSoft);
+  lipatan.position.set(-1.05, 1.22, 0);
+  kasur.add(lipatan);
+
+  const gelembungList = [
+    { x: 0.35, z: -1.25, r: 0.30, mat: matBiruMuda },
+    { x: 1.45, z: -0.55, r: 0.24, mat: matKuningSoft },
+    { x: 2.25, z:  1.15, r: 0.32, mat: matBiruMuda },
+    { x: 0.70, z:  1.40, r: 0.22, mat: matKuningSoft },
+    { x: 2.35, z: -1.35, r: 0.20, mat: matBiruMuda },
+    { x: 1.55, z:  0.65, r: 0.18, mat: matPutih },
+  ];
+  for (const b of gelembungList) {
+    const bubble = new THREE.Mesh(new THREE.SphereGeometry(b.r, 18, 14), b.mat);
+    bubble.scale.set(1.0, 0.22, 1.0);
+    bubble.position.set(b.x, 1.52, b.z);
+    kasur.add(bubble);
+  }
+
+  const bantalGeo = new RoundedBoxGeometry(1.32, 0.38, 1.82, 4, 0.17);
+  const bantalKiri = new THREE.Mesh(bantalGeo, matBiruMuda);
+  bantalKiri.position.set(-2.38, 1.56, -1.12);
+  bantalKiri.rotation.z = -0.22;
+  kasur.add(bantalKiri);
+
+  const bantalKanan = new THREE.Mesh(bantalGeo, matKuningSoft);
+  bantalKanan.position.set(-2.38, 1.56, 1.12);
+  bantalKanan.rotation.z = -0.22;
+  kasur.add(bantalKanan);
+
+  const bantalBintang = new THREE.Mesh(buatGeometriBintang(0.74, 0.38, 0.24), matKuningCerah);
+  bantalBintang.rotation.y = Math.PI / 2;
+  bantalBintang.rotation.z = -0.22;
+  bantalBintang.position.set(-1.92, 1.72, 0);
+  kasur.add(bantalBintang);
+
+  kasur.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  return kasur;
+}
+
+const kasurAwan = buatKasurAwan();
+kasurAwan.scale.setScalar(0.86);
+kasurAwan.rotation.y = Math.PI;
+kasurAwan.position.set(16.25, tinggiPanggung, 3.60);
+panggungGroup.add(kasurAwan);
+
+// Karpet awan empuk di lantai utama
+function buatKarpetAwan() {
+  const karpet = new THREE.Group();
+
+  const matLuar   = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.92 });
+  const matDalam  = new THREE.MeshStandardMaterial({ color: 0xC4EBF1, roughness: 0.92 });
+  const matAksen  = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.90 });
+
+  // Lapisan dasar karpet berbentuk awan (gabungan silinder pipih lembut)
+  const gumpalan = [
+    { x:  0.0, z:  0.0, r: 3.1 },
+    { x: -2.4, z:  0.2, r: 2.2 },
+    { x:  2.4, z:  0.2, r: 2.2 },
+    { x: -1.4, z: -1.5, r: 2.0 },
+    { x:  1.4, z: -1.5, r: 2.0 },
+    { x: -1.3, z:  1.6, r: 1.9 },
+    { x:  1.3, z:  1.6, r: 1.9 },
+  ];
+
+  for (const g of gumpalan) {
+    const luar = new THREE.Mesh(new THREE.CylinderGeometry(g.r, g.r + 0.06, 0.08, 32), matLuar);
+    luar.position.set(g.x, 0.04, g.z);
+    karpet.add(luar);
+
+    const dalam = new THREE.Mesh(new THREE.CylinderGeometry(g.r * 0.80, g.r * 0.80, 0.04, 32), matDalam);
+    dalam.position.set(g.x, 0.085, g.z);
+    karpet.add(dalam);
+  }
+
+  // Aksen bintang kuning kecil di tengah karpet
+  const bintangKarpet = new THREE.Mesh(buatGeometriBintang(0.75, 0.38, 0.04), matAksen);
+  bintangKarpet.rotation.x = Math.PI / 2;
+  bintangKarpet.position.set(0, 0.11, 0);
+  karpet.add(bintangKarpet);
+
+  karpet.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  return karpet;
+}
+
+const karpetAwan = buatKarpetAwan();
+karpetAwan.scale.set(0.78, 1.0, 0.82);
+karpetAwan.position.set(12.95, tinggiPanggung, 3.65);
+panggungGroup.add(karpetAwan);
+
+// Muat wardrobe & cermin di sudut kiri-belakang loft (seberang kasur)
+const gltfLoader = new GLTFLoader();
+
+function muatModelLoft(file, targetHeight, rotY, alignFn) {
+  gltfLoader.load(file, (gltf) => {
+    const model = gltf.scene;
+    model.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    const rawBox = new THREE.Box3().setFromObject(model);
+    const rawSize = rawBox.getSize(new THREE.Vector3());
+    const scale = targetHeight / (rawSize.y || 1);
+    model.scale.setScalar(scale);
+    model.rotation.y = rotY;
+    model.updateMatrixWorld(true);
+
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    alignFn(model, box, center);
+    panggungGroup.add(model);
+  });
+}
+
+// 1. Children's Wardrobe di dinding kiri (seberang kasur, warna-warni pastel tiap elemen)
+const warnaChildrenWardrobe = {
+  vray_shelf:               0xFFF7EC, // rak utama rumah-rumahan -> krem-putih (sama dengan first_wardrobe)
+  'vray_18_-_Default345':   0xFFF7EC, // badan & laci bawah -> krem-putih (sama dengan first_wardrobe)
+  'vray_02_-_Default345':   0xFFF7EC, // detail badan lemari -> krem-putih
+  'vray_04_-_Default5467':  0xFFF7EC, // kaki/hanger -> krem-putih
+  'vray_17_-_Default':      0xFFF39C, // aksen kuning pastel
+  vray_Material_167:        0xADD8E5, // kotak/keranjang -> biru muda
+  vray_Material_167_0:      0xFFF39C, // kotak/keranjang -> kuning pastel
+  vray_Material_2143575057: 0xC4EBF1, // aksen biru es
+  Line001__0:               0xE4BEAE, // gantungan/tiang
+  vray_Farb:                0x89C7E7, // mainan/aksen biru Bubbles
+  vray_Farb254:             0xFFD94A, // mainan/aksen kuning cerah
+  vray_dress1:              0x89C7E7, // dress gantung -> biru Bubbles
+  vray_Fabric4173287:       0xFFF39C, // baju gantung -> kuning pastel
+  vray_Fabric4241:          0xADD8E5, // baju gantung -> biru muda
+  vray_Fabric256:           0xF7C6D4, // baju gantung -> pink pastel lembut
+  vray_Fabric417:           0xC4EBF1, // baju/kain -> biru es
+  vray_Fabric41732:         0xFFD94A, // aksen kain -> kuning cerah
+  vray_Fabric4242:          0x89C7E7, // kain -> biru Bubbles
+  vray_Fabric4242665:       0xFFF39C, // kain -> kuning pastel
+  vray_Fabric2:             0xADD8E5, // kain -> biru muda
+  vray_Fabric2_0:           0xF7C6D4, // kain -> pink pastel
+  vray_Fabric22:            0xC4EBF1, // kain -> biru es
+  vray_Fabric2222:          0xFFF7EC, // kain -> krem putih
+  vray_Fabric25634:         0x89C7E7, // kain -> biru Bubbles
+  vray_Fabric259:           0xFFF39C, // kain -> kuning pastel
+  vray_Fabric259_0:         0xADD8E5, // kain -> biru muda
+  vray_linens:              0xFFF7EC, // lipatan baju -> krem putih
+  vray_linens_0:            0xC4EBF1, // lipatan baju -> biru es
+  vray_linens5:             0xFFF39C, // lipatan baju -> kuning pastel
+  vray_vray_White_bottom:   0xFFFBF2, // bagian bawah putih hangat
+  vray_vray_White_fabric:   0xFFFFFF, // kain putih bersih
+  vray_vray_Black_fabric:   0x5A7EA8, // kain biru tua lembut
+  vray_vray_Fibers:         0xE4BEAE, // keranjang anyaman krem kayu
+  vray_vray_Plastic:        0xFFD94A, // aksen plastik kuning cerah
+  Kedi2_Slot_4:             0x2B253A, // mata boneka kucing
+  Kedi2_Slot_4_0:           0x2B253A, // detail boneka kucing
+  vray__null:               0xFFF7EC,
+};
+
+muatModelLoft('./childrens_wardrobe.glb', 4.6, Math.PI / 2, (model, box, center) => {
+  model.traverse((child) => {
+    if (child.isMesh && child.material) {
+      const hex = warnaChildrenWardrobe[child.material.name];
+      if (hex !== undefined) {
+        child.material.color.setHex(hex);
+        child.material.roughness = 0.80;
+      }
+    }
+  });
+  model.position.set(0.25 - box.min.x, tinggiPanggung - box.min.y, 5.05 - center.z);
+});
+
+// 2. First Wardrobe di dinding belakang sebelah kanannya (diwarnai per bagian via vertex colors)
+muatModelLoft('./first_wardrobe.glb', 4.0, 0, (model, box, center) => {
+  model.position.set(6.35 - center.x, tinggiPanggung - box.min.y, 0.25 - box.min.z);
+  model.updateMatrixWorld(true);
+
+  const worldBox = new THREE.Box3().setFromObject(model);
+  const worldSize = worldBox.getSize(new THREE.Vector3());
+  const tmpPos = new THREE.Vector3();
+  const tmpCol = new THREE.Color();
+
+  model.traverse((child) => {
+    if (child.isMesh && child.geometry) {
+      const geo = child.geometry.clone();
+      const posAttr = geo.attributes.position;
+      const colors = new Float32Array(posAttr.count * 3);
+
+      for (let i = 0; i < posAttr.count; i++) {
+        tmpPos.fromBufferAttribute(posAttr, i).applyMatrix4(child.matrixWorld);
+        const nx = (tmpPos.x - worldBox.min.x) / (worldSize.x || 1);
+        const ny = (tmpPos.y - worldBox.min.y) / (worldSize.y || 1);
+        const nz = (tmpPos.z - worldBox.min.z) / (worldSize.z || 1);
+
+        let hex;
+        if (ny > 0.91 || ny < 0.05 || nx < 0.045 || nx > 0.955 || nz < 0.14) {
+          // Rangka luar lemari -> krem-putih bersih
+          hex = 0xFFF7EC;
+        } else if (nz > 0.72 && (nx < 0.34 || nx > 0.56)) {
+          // Pintu geser kiri & kanan -> biru langit Bubbles
+          hex = 0x89C7E7;
+        } else if (ny > 0.74) {
+          // Lipatan baju & rak atas -> kuning pastel & krem kayu
+          hex = ny > 0.80 ? 0xFFF39C : 0xE4BEAE;
+        } else if (ny > 0.30) {
+          // Baju gantung di tengah -> warna-warni pastel berbeda tiap baju
+          if (nx < 0.39) hex = 0xFFD94A;
+          else if (nx < 0.48) hex = 0xF7C6D4;
+          else hex = 0xC4EBF1;
+        } else {
+          // Kotak penyimpanan bawah -> krem kayu & kuning pastel
+          hex = nx < 0.45 ? 0xE4BEAE : 0xFFF39C;
+        }
+
+        tmpCol.setHex(hex);
+        colors[i * 3]     = tmpCol.r;
+        colors[i * 3 + 1] = tmpCol.g;
+        colors[i * 3 + 2] = tmpCol.b;
+      }
+
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      child.geometry = geo;
+      child.material = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        vertexColors: true,
+        roughness: 0.78,
+      });
+    }
+  });
+});
+
+// 3. Full Length Mirror di sudut kiri-belakang antara kedua wardrobe (lebih maju & jelas terlihat, warna tema Bubbles)
+muatModelLoft('./mirror.glb', 4.8, Math.PI / 4, (model, box, center) => {
+  model.traverse((child) => {
+    if (child.isMesh && child.material) {
+      if (child.material.name === 'Base') {
+        child.material.color.setHex(0xFFF7EC); // bingkai krem-putih sama dengan kedua wardrobe
+        child.material.roughness = 0.72;
+      } else if (child.material.name === 'Espejo') {
+        child.material.color.setHex(0xE8F4FF); // kaca cermin biru es cerah mengilap
+        child.material.metalness = 0.25;
+        child.material.roughness = 0.15;
+        child.material.side = THREE.DoubleSide;
+      }
+    }
+  });
+  model.position.set(2.15 - center.x, tinggiPanggung - box.min.y, 2.05 - center.z);
+});
+
+// Helper muat furnitur di lantai bawah (y = 0)
+function muatModelLantaiBawah(file, targetHeight, rotY, alignFn) {
+  gltfLoader.load(file, (gltf) => {
+    const model = gltf.scene;
+    model.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    const rawBox = new THREE.Box3().setFromObject(model);
+    const rawSize = rawBox.getSize(new THREE.Vector3());
+    const scale = targetHeight / (rawSize.y || 1);
+    model.scale.setScalar(scale);
+    model.rotation.y = rotY;
+    model.updateMatrixWorld(true);
+
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    alignFn(model, box, center);
+    scene.add(model);
+  });
+}
+
+// 4. Curved Sofa Set di sisi kiri lantai bawah (warna disamakan persis dengan vibes kasur awan)
+const warnaSofaMesh = {
+  LagreCouch_Couch_0: 0x89C7E7, // sofa utama -> biru langit cerah (sama dengan selimut kasur)
+  'Couch-1_Couch_0':  0xFFF7EC, // kursi samping -> krem-putih awan (sama dengan dipan kasur)
+  'Couch-2_Couch_0':  0xFFF39C, // pouf 1 -> kuning pastel lembut (sama dengan lipatan/bantal)
+  'Couch-3_Couch_0':  0xC4EBF1, // pouf 2 -> biru es muda (sama dengan bantal kiri)
+  table_plastic_0:    0xFFF7EC, // kaki meja -> krem-putih awan
+  table_marble_0:     0xF2F9FF, // permukaan meja -> putih-biru bersih (sama dengan sprei)
+};
+
+muatModelLantaiBawah('./curved_sofa.glb', 2.15, Math.PI, (model, box, center) => {
+  model.traverse((child) => {
+    if (child.isMesh && child.material) {
+      child.material = child.material.clone();
+      const hex = warnaSofaMesh[child.name];
+      if (hex !== undefined) {
+        child.material.map = null; // lepas tekstur gelap bawaan agar warna pastel cerah keluar
+        child.material.color.setHex(hex);
+        child.material.roughness = child.name === 'table_marble_0' ? 0.35 : 0.85;
+        child.material.needsUpdate = true;
+      }
+    }
+  });
+  model.position.set(12.6 - center.x, 0 - box.min.y, 14.8 - center.z);
+});
+
+// 4b. Corner Art Studio di sudut kiri lantai bawah (tanpa tembok & lantai bawaan, warna tema Bubbles)
+function remapArtStudioTexture(srcTexture) {
+  const img = srcTexture?.image;
+  if (!img) return srcTexture;
+
+  const c = document.createElement('canvas');
+  c.width = img.width || img.naturalWidth;
+  c.height = img.height || img.naturalHeight;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+
+  const imgData = ctx.getImageData(0, 0, c.width, c.height);
+  const d = imgData.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const sat = max === min ? 0 : (l > 0.5 ? (max - min) / (2 - max - min) : (max - min) / (max + min));
+
+    let tr, tg, tb;
+    if (b > r + 0.05) {
+      // Aksen biru -> biru langit Bubbles
+      tr = 0x89; tg = 0xC7; tb = 0xE7;
+    } else if (r > g + 0.06 && g > b + 0.04 && l > 0.38) {
+      // Aksen kuning/oranye -> kuning pastel lembut
+      tr = 0xFF; tg = 0xF3; tb = 0x9C;
+    } else if (l > 0.58) {
+      // Kanvas & kertas -> putih-krem bersih
+      tr = 0xFF; tg = 0xFB; tb = 0xF4;
+    } else if (l < 0.24) {
+      // Pot/kuas/aksen gelap -> biru langit Bubbles
+      tr = 0x89; tg = 0xC7; tb = 0xE7;
+    } else {
+      // Kayu easel, bangku, & meja -> krem-putih cerah senada lemari & cermin
+      tr = 0xFF; tg = 0xF7; tb = 0xEC;
+    }
+
+    const shade = 0.94 + 0.10 * (l - 0.5);
+    d[i]     = Math.min(255, Math.max(0, Math.round(tr * shade)));
+    d[i + 1] = Math.min(255, Math.max(0, Math.round(tg * shade)));
+    d[i + 2] = Math.min(255, Math.max(0, Math.round(tb * shade)));
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  const outTex = new THREE.CanvasTexture(c);
+  outTex.flipY = srcTexture.flipY;
+  outTex.colorSpace = THREE.SRGBColorSpace;
+  outTex.needsUpdate = true;
+  return outTex;
+}
+
+gltfLoader.load('./art_studio.glb', (gltf) => {
+  const studio = gltf.scene;
+  const keptBoxLocal = new THREE.Box3();
+
+  studio.traverse((child) => {
+    if (child.isMesh && child.geometry) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+
+      if (child.material) {
+        child.material = child.material.clone();
+        if (child.material.map) {
+          child.material.map = remapArtStudioTexture(child.material.map);
+        }
+        child.material.roughnessMap = null;
+        child.material.metalnessMap = null;
+        child.material.metalness = 0.04;
+        child.material.roughness = 0.82;
+        child.material.needsUpdate = true;
+      }
+
+      const geo = child.geometry.clone();
+      const pos = geo.attributes.position;
+      const idx = geo.index;
+
+      if (idx) {
+        const kept = [];
+        const vTmp = new THREE.Vector3();
+        for (let i = 0; i < idx.count; i += 3) {
+          const a = idx.getX(i);
+          const b = idx.getX(i + 1);
+          const c = idx.getX(i + 2);
+
+          const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
+          const cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
+          const cz = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
+
+          // Buang segitiga penyusun lantai bawah & kedua dinding luar diorama
+          if (cy < -0.335 || cx < -0.378 || cz < -0.378) continue;
+          kept.push(a, b, c);
+
+          for (const vi of [a, b, c]) {
+            vTmp.fromBufferAttribute(pos, vi);
+            keptBoxLocal.expandByPoint(vTmp);
+          }
+        }
+        geo.setIndex(kept);
+        geo.boundingBox = keptBoxLocal.clone();
+      }
+
+      child.geometry = geo;
+    }
+  });
+
+  const rawSize = keptBoxLocal.getSize(new THREE.Vector3());
+  const scale = 6.2 / Math.max(rawSize.x, rawSize.z, 0.01);
+  studio.scale.setScalar(scale);
+  studio.updateMatrixWorld(true);
+
+  const minWorldY = keptBoxLocal.min.y * scale;
+  const minWorldX = keptBoxLocal.min.x * scale;
+  const centerWorldZ = ((keptBoxLocal.min.z + keptBoxLocal.max.z) * 0.5) * scale;
+
+  studio.position.set(0.45 - minWorldX, 0 - minWorldY, 14.6 - centerWorldZ);
+  scene.add(studio);
+});
+
+// 5. Deretan Cube Shelf di tepi kanan lantai bawah (menghadap ke kiri -X ke arah sofa)
+gltfLoader.load('./cube_shelf.glb', (gltf) => {
+  const baseModel = gltf.scene;
+  baseModel.traverse((child) => {
+    if (child.isMesh && child.material) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      child.material = child.material.clone();
+      child.material.color.setHex(0xFFF7EC); // krem-putih sama persis dengan first_wardrobe
+      child.material.roughness = 0.78;
+    }
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(baseModel);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  const scale = 4.4 / (rawSize.y || 1);
+  baseModel.scale.setScalar(scale);
+  baseModel.rotation.y = -Math.PI / 2;
+  baseModel.updateMatrixWorld(true);
+
+  const box = new THREE.Box3().setFromObject(baseModel);
+  const size = box.getSize(new THREE.Vector3());
+  const jumlahRak = 2;
+  const totalPanjangZ = size.z * jumlahRak;
+  const startZ = dalamPanggung + 0.5 + ((kedalaman - dalamPanggung - 0.8) - totalPanjangZ) / 2;
+
+  for (let i = 0; i < jumlahRak; i++) {
+    const rak = i === 0 ? baseModel : baseModel.clone(true);
+    rak.position.set(
+      lebar - 0.25 - box.max.x,
+      0 - box.min.y,
+      startZ + i * size.z - box.min.z
+    );
+    scene.add(rak);
+  }
+
+  // 5b. Meja TV horizontal dari cube_shelf (ditidurin/memanjang di depan dinding bawah loft)
+  const tvTable = baseModel.clone(true);
+  tvTable.position.set(0, 0, 0);
+  tvTable.rotation.set(0, 0, 0);
+  tvTable.scale.set(0.014, 0.0036, 0.012);
+  tvTable.updateMatrixWorld(true);
+
+  const tvBox = new THREE.Box3().setFromObject(tvTable);
+  const tvCenter = tvBox.getCenter(new THREE.Vector3());
+  const tvTableTopY = tvBox.max.y - tvBox.min.y;
+  tvTable.position.set(14.3 - tvCenter.x, 0 - tvBox.min.y, dalamPanggung + 0.06 - tvBox.min.z);
+  scene.add(tvTable);
+
+  // 6. TV (tele.glb) di atas meja TV
+  gltfLoader.load('./tele.glb', (tvGltf) => {
+    const tv = tvGltf.scene;
+    tv.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    const rawTvBox = new THREE.Box3().setFromObject(tv);
+    const rawTvSize = rawTvBox.getSize(new THREE.Vector3());
+    const tvScale = 2.4 / (rawTvSize.y || 1);
+    tv.scale.setScalar(tvScale);
+    tv.updateMatrixWorld(true);
+
+    const scaledTvBox = new THREE.Box3().setFromObject(tv);
+    const scaledTvCenter = scaledTvBox.getCenter(new THREE.Vector3());
+    tv.position.set(
+      14.3 - scaledTvCenter.x,
+      tvTableTopY - scaledTvBox.min.y,
+      dalamPanggung + 0.65 - scaledTvCenter.z
+    );
+    scene.add(tv);
+  });
+});
+
+// Wall panel 3D (menyesuaikan area loft kiri-belakang dan area double-height kanan)
+function buatWallPanel() {
+  const panelGroup = new THREE.Group();
+  const matLis = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.78 });
+  const matIsi = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.85 });
+
+  const tinggiRailLoftY = tinggiPanggung + 2.55;
+  const tinggiRailBawahY = 3.25;
+
+  function tambahPanelBelakang(startX, width, baseY, railY, count) {
+    const backingH = railY - baseY;
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(width, backingH, 0.025), matLis);
+    backing.position.set(startX + width / 2, baseY + backingH / 2, 0.0125);
+    panelGroup.add(backing);
+
+    const rail = new THREE.Mesh(new RoundedBoxGeometry(width, 0.15, 0.14, 2, 0.03), matLis);
+    rail.position.set(startX + width / 2, railY, 0.05);
+    panelGroup.add(rail);
+
+    const base = new THREE.Mesh(new RoundedBoxGeometry(width, 0.22, 0.12, 2, 0.03), matLis);
+    base.position.set(startX + width / 2, baseY + 0.11, 0.04);
+    panelGroup.add(base);
+
+    const slotW = width / count;
+    const panelH = (railY - 0.20) - (baseY + 0.34);
+    const centerY = (baseY + 0.34) + panelH / 2;
+
+    for (let i = 0; i < count; i++) {
+      const cx = startX + slotW * (i + 0.5);
+      const pw = slotW - 0.55;
+      const bingkai = new THREE.Mesh(new RoundedBoxGeometry(pw, panelH, 0.06, 2, 0.025), matLis);
+      bingkai.position.set(cx, centerY, 0.032);
+      panelGroup.add(bingkai);
+
+      const isi = new THREE.Mesh(new RoundedBoxGeometry(pw - 0.24, panelH - 0.24, 0.07, 2, 0.02), matIsi);
+      isi.position.set(cx, centerY, 0.038);
+      panelGroup.add(isi);
+    }
+  }
+
+  function tambahPanelKiri(startZ, depth, baseY, railY, count) {
+    const backingH = railY - baseY;
+    const backing = new THREE.Mesh(new THREE.BoxGeometry(0.025, backingH, depth), matLis);
+    backing.position.set(0.0125, baseY + backingH / 2, startZ + depth / 2);
+    panelGroup.add(backing);
+
+    const rail = new THREE.Mesh(new RoundedBoxGeometry(0.14, 0.15, depth, 2, 0.03), matLis);
+    rail.position.set(0.05, railY, startZ + depth / 2);
+    panelGroup.add(rail);
+
+    const base = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.22, depth, 2, 0.03), matLis);
+    base.position.set(0.04, baseY + 0.11, startZ + depth / 2);
+    panelGroup.add(base);
+
+    const slotD = depth / count;
+    const panelH = (railY - 0.20) - (baseY + 0.34);
+    const centerY = (baseY + 0.34) + panelH / 2;
+
+    for (let i = 0; i < count; i++) {
+      const cz = startZ + slotD * (i + 0.5);
+      const pd = slotD - 0.55;
+      const bingkai = new THREE.Mesh(new RoundedBoxGeometry(0.06, panelH, pd, 2, 0.025), matLis);
+      bingkai.position.set(0.032, centerY, cz);
+      panelGroup.add(bingkai);
+
+      const isi = new THREE.Mesh(new RoundedBoxGeometry(0.07, panelH - 0.24, pd - 0.24, 2, 0.02), matIsi);
+      isi.position.set(0.038, centerY, cz);
+      panelGroup.add(isi);
+    }
+  }
+
+  // Wall panel hanya di lantai bawah (sisi dinding kiri di depan loft)
+  tambahPanelKiri(dalamPanggung, kedalaman - dalamPanggung, 0, tinggiRailBawahY, 4);
+
+  panelGroup.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+
+  return panelGroup;
+}
+
+scene.add(buatWallPanel());
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();

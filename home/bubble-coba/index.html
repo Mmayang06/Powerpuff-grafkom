@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Floating Island & Cute House</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    // Renderer
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    document.body.appendChild(renderer.domElement);
+
+    // Scene
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdbe9f4);
+
+    // Kamera & OrbitControls (bisa diputar bebas dengan mouse)
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(8, 5.5, 10);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 0.5, 0);
+    controls.update();
+
+    // Pencahayaan
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    scene.add(new THREE.HemisphereLight(0xeef7ff, 0x88aa77, 0.55));
+
+    const sun = new THREE.DirectionalLight(0xfff5e4, 1.65);
+    sun.position.set(10, 15, 10);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    scene.add(sun);
+
+    // Grup utama agar pulau & rumah mengambang dan berputar bersama
+    const floatingGroup = new THREE.Group();
+    scene.add(floatingGroup);
+
+    const gltfLoader = new GLTFLoader();
+    let islandModel = null;
+    let houseModel = null;
+
+    function placeHouseOnIsland() {
+      if (!islandModel || !houseModel) return;
+
+      islandModel.updateMatrixWorld(true);
+      const islandBox = new THREE.Box3().setFromObject(islandModel);
+
+      // Cari tinggi permukaan rumput di tengah pulau dengan raycaster ke bawah
+      const raycaster = new THREE.Raycaster(
+        new THREE.Vector3(0, islandBox.max.y + 5, 0),
+        new THREE.Vector3(0, -1, 0)
+      );
+      const hits = raycaster.intersectObject(islandModel, true);
+      const surfaceY = hits.length > 0 ? hits[0].point.y : islandBox.max.y * 0.5;
+
+      // Sesuaikan ukuran rumah agar pas di atas pulau
+      const rawBox = new THREE.Box3().setFromObject(houseModel);
+      const rawSize = rawBox.getSize(new THREE.Vector3());
+      const maxFootprint = Math.max(rawSize.x, rawSize.z);
+      const targetFootprint = 3.8;
+      const scale = targetFootprint / maxFootprint;
+      houseModel.scale.setScalar(scale);
+
+      houseModel.updateMatrixWorld(true);
+      const scaledBox = new THREE.Box3().setFromObject(houseModel);
+      const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+
+      // Tengahkan rumah di X & Z, dan tempelkan alasnya ke permukaan pulau
+      houseModel.position.x -= scaledCenter.x;
+      houseModel.position.z -= scaledCenter.z;
+      houseModel.position.y += surfaceY - scaledBox.min.y - 0.04;
+    }
+
+    // Load pulau melayang
+    gltfLoader.load('./little_floating_island.glb', (gltf) => {
+      islandModel = gltf.scene;
+
+      // Hapus rumah bawaan island (dinding, pilar, atap merah, pintu, alas ungu)
+      const builtInHouseNames = new Set([
+        'Cube.001_1', 'Cube.002_2', 'Cube.003_3', 'Cube.004_4',
+        'Object_7', 'Object_8', 'Object_10', 'Object_12', 'Object_14'
+      ]);
+      const toRemove = [];
+      islandModel.traverse((child) => {
+        if (builtInHouseNames.has(child.name)) {
+          toRemove.push(child);
+        }
+      });
+      toRemove.forEach((node) => node.removeFromParent());
+
+      const box = new THREE.Box3().setFromObject(islandModel);
+      const size = box.getSize(new THREE.Vector3());
+      const scale = 7.0 / Math.max(size.x, size.z);
+      islandModel.scale.setScalar(scale);
+
+      islandModel.updateMatrixWorld(true);
+      const scaledBox = new THREE.Box3().setFromObject(islandModel);
+      const center = scaledBox.getCenter(new THREE.Vector3());
+      islandModel.position.sub(center);
+
+      islandModel.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      floatingGroup.add(islandModel);
+      placeHouseOnIsland();
+    });
+
+    // Remap langsung berdasarkan grid 8x8 tekstur atlas cute_low_poly_house.glb
+    // Dominan biru Bubbles (tembok & atap dua gradasi biru) + aksen kuning & cream
+    function remapHouseTexture(srcTexture) {
+      const img = srcTexture.image;
+      if (!img) return srcTexture;
+
+      const w = img.width || img.naturalWidth;
+      const h = img.height || img.naturalHeight;
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+
+      const cellW = w / 8;
+      const cellH = h / 8;
+      const paintCell = (col, row, hex) => {
+        ctx.fillStyle = hex;
+        ctx.fillRect(Math.round(col * cellW), Math.round(row * cellH), Math.ceil(cellW), Math.ceil(cellH));
+      };
+
+      // Kolom 0 (elemen utama rumah) - memakai 6 warna exact dari palette:
+      // #89C7E7, #ADD8E5, #C4EBF1, #FFFFC2, #FFF684, #FFD301
+      paintCell(0, 6, '#89C7E7'); // Tembok utama rumah -> Sky Blue
+      paintCell(0, 7, '#FFF684'); // Atap utama -> Soft Sunny Yellow (beda jelas dari tembok)
+      paintCell(0, 2, '#ADD8E5'); // Badan/bagian sekunder -> Light Blue (tetap dominan biru)
+      paintCell(0, 3, '#FFD301'); // Aksen detail/list -> Golden Yellow
+      paintCell(0, 4, '#FFFFC2'); // Kusen & kayu utama -> Creamy Pastel Yellow
+      paintCell(0, 5, '#C4EBF1'); // Aksen bawah -> Pale Ice Blue
+
+      // Kolom 1 & 2 (jendela, bingkai, detail tambahan)
+      paintCell(1, 0, '#FFFFC2'); // Cream kuning terang
+      paintCell(1, 1, '#FFD301'); // Kaca jendela menyala -> Golden Yellow
+      paintCell(1, 2, '#FFFFC2'); // Bingkai jendela -> Creamy Pastel Yellow
+      paintCell(1, 4, '#FFF684'); // Aksen tambahan -> Soft Sunny Yellow
+      paintCell(1, 5, '#FFFFC2'); // Detail kayu -> Creamy Pastel Yellow
+      paintCell(1, 7, '#FFF684'); // Aksen kuning muda
+      paintCell(2, 7, '#C4EBF1'); // Aksen biru es muda
+
+      const outTex = new THREE.CanvasTexture(c);
+      outTex.flipY = srcTexture.flipY;
+      outTex.colorSpace = THREE.SRGBColorSpace;
+      outTex.magFilter = THREE.NearestFilter;
+      outTex.minFilter = THREE.NearestFilter;
+      outTex.needsUpdate = true;
+      return outTex;
+    }
+
+    // Load rumah low-poly
+    gltfLoader.load('./cute_low_poly_house.glb', (gltf) => {
+      houseModel = gltf.scene;
+
+      // Hapus alas lingkaran coklat bawaan rumah
+      const toRemove = [];
+      houseModel.traverse((child) => {
+        if (child.name === 'Circle' || child.name === 'Circle_Material.001_0') {
+          toRemove.push(child);
+        }
+      });
+      toRemove.forEach((node) => node.removeFromParent());
+
+      const processedMats = new Set();
+      const remappedTextures = new Map();
+
+      houseModel.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+
+          const mat = child.material;
+          if (mat && !processedMats.has(mat)) {
+            processedMats.add(mat);
+
+            if (mat.map) {
+              if (!remappedTextures.has(mat.map)) {
+                remappedTextures.set(mat.map, remapHouseTexture(mat.map));
+              }
+              mat.map = remappedTextures.get(mat.map);
+            } else {
+              mat.color.setHex(0xFFFFC2);
+            }
+
+            if (mat.name === 'Material.002' || mat.name === 'Material.003') {
+              mat.emissive.setHex(0xFFD301);
+              mat.emissiveIntensity = 0.7;
+            }
+
+            mat.roughness = 0.82;
+            mat.needsUpdate = true;
+          }
+        }
+      });
+
+      floatingGroup.add(houseModel);
+      placeHouseOnIsland();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Efek floating (naik-turun halus) & berputar perlahan
+      floatingGroup.position.y = Math.sin(elapsed * 1.5) * 0.25;
+      floatingGroup.rotation.y += 0.004;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
