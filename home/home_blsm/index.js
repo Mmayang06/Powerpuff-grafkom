@@ -104,7 +104,7 @@ function makePinkDoorTexture(tex) {
 }
 
 function loadHomeModel(file, x = 0, y = 0, z = 0, rotY = 0, pinkWall = false, scale = 1) {
-  gltfLoader.load('./Home_Pack/Assets/gltf/' + file, (gltf) => {
+  gltfLoader.load('../Home_Pack/Assets/gltf/' + file, (gltf) => {
     const model = gltf.scene;
     model.position.set(x, y, z);
     model.rotation.y = rotY;
@@ -136,7 +136,7 @@ loadHomeModel('house.gltf', 0, 0, -0.6, 0, true);
 
 // Memuat elemen batu dari Taman_Pack di depan teras rumah
 function loadTamanModel(file, x = 0, y = 0, z = 0, rotY = 0, scale = 1) {
-  gltfLoader.load('./Taman_Pack/Assets/gltf/' + file, (gltf) => {
+  gltfLoader.load('../Taman_Pack/Assets/gltf/' + file, (gltf) => {
     const model = gltf.scene;
     model.rotation.y = rotY;
     model.scale.setScalar(scale);
