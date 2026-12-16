@@ -40,7 +40,7 @@
 
     // Kamera & OrbitControls (bisa diputar bebas dengan mouse)
     const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
-    camera.position.set(8, 5.5, 10);
+    camera.position.set(14, 9.5, 16);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -64,40 +64,94 @@
     const gltfLoader = new GLTFLoader();
     let islandModel = null;
     let houseModel = null;
+    let pondModel = null;
+    let swingModel = null;
+    let blanketModel = null;
+    let dessertModel = null;
 
-    function placeHouseOnIsland() {
-      if (!islandModel || !houseModel) return;
-
+    function getIslandSurfaceY(x, z) {
       islandModel.updateMatrixWorld(true);
       const islandBox = new THREE.Box3().setFromObject(islandModel);
-
-      // Cari tinggi permukaan rumput di tengah pulau dengan raycaster ke bawah
       const raycaster = new THREE.Raycaster(
-        new THREE.Vector3(0, islandBox.max.y + 5, 0),
+        new THREE.Vector3(x, islandBox.max.y + 5, z),
         new THREE.Vector3(0, -1, 0)
       );
       const hits = raycaster.intersectObject(islandModel, true);
-      const surfaceY = hits.length > 0 ? hits[0].point.y : islandBox.max.y * 0.5;
-
-      // Sesuaikan ukuran rumah agar pas di atas pulau
-      const rawBox = new THREE.Box3().setFromObject(houseModel);
-      const rawSize = rawBox.getSize(new THREE.Vector3());
-      const maxFootprint = Math.max(rawSize.x, rawSize.z);
-      const targetFootprint = 3.8;
-      const scale = targetFootprint / maxFootprint;
-      houseModel.scale.setScalar(scale);
-
-      houseModel.updateMatrixWorld(true);
-      const scaledBox = new THREE.Box3().setFromObject(houseModel);
-      const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
-
-      // Tengahkan rumah di X & Z, dan tempelkan alasnya ke permukaan pulau
-      houseModel.position.x -= scaledCenter.x;
-      houseModel.position.z -= scaledCenter.z;
-      houseModel.position.y += surfaceY - scaledBox.min.y - 0.04;
+      return hits.length > 0 ? hits[0].point.y : islandBox.max.y * 0.5;
     }
 
-    // Load pulau melayang
+    function placeOnIsland(model, targetSize, isHeight, x, z, rotY = 0, yOffset = -0.02) {
+      if (!islandModel || !model) return null;
+      model.position.set(0, 0, 0);
+      model.rotation.set(0, rotY, 0);
+      model.scale.setScalar(1);
+      model.updateMatrixWorld(true);
+
+      const rawBox = new THREE.Box3().setFromObject(model);
+      const rawSize = rawBox.getSize(new THREE.Vector3());
+      const refDim = isHeight ? rawSize.y : Math.max(rawSize.x, rawSize.z);
+      model.scale.setScalar(targetSize / (refDim || 1));
+      model.updateMatrixWorld(true);
+
+      const scaledBox = new THREE.Box3().setFromObject(model);
+      const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+      const surfaceY = getIslandSurfaceY(x, z);
+
+      model.position.set(
+        x - scaledCenter.x,
+        surfaceY - scaledBox.min.y + yOffset,
+        z - scaledCenter.z
+      );
+      model.updateMatrixWorld(true);
+      return new THREE.Box3().setFromObject(model);
+    }
+
+    function placeAllProps() {
+      if (!islandModel) return;
+
+      // Rumah digeser sedikit ke belakang agar halaman depan lebih lega
+      placeOnIsland(houseModel, 4.6, false, 0, -1.7, 0, -0.05);
+
+      // Kolam ikan di sisi kiri halaman depan
+      placeOnIsland(pondModel, 3.2, false, -3.1, 2.0, 0.3, -0.08);
+
+      // Ayunan kayu di sisi kanan halaman
+      placeOnIsland(swingModel, 2.2, true, 3.3, 1.4, -Math.PI / 5, -0.03);
+
+      // Karpet piknik di halaman depan rumah + dessert tepat di atas permukaan karpetnya
+      placeOnIsland(blanketModel, 2.5, false, 0.2, 2.7, 0.2, 0.025);
+      if (blanketModel && dessertModel) {
+        dessertModel.position.set(0, 0, 0);
+        dessertModel.rotation.set(0, 0.4, 0);
+        dessertModel.scale.setScalar(1);
+        dessertModel.updateMatrixWorld(true);
+
+        const rawBox = new THREE.Box3().setFromObject(dessertModel);
+        const rawSize = rawBox.getSize(new THREE.Vector3());
+        dessertModel.scale.setScalar(1.15 / (Math.max(rawSize.x, rawSize.z) || 1));
+        dessertModel.updateMatrixWorld(true);
+
+        const dBox = new THREE.Box3().setFromObject(dessertModel);
+        const dCenter = dBox.getCenter(new THREE.Vector3());
+
+        // Raycast tepat di tengah karpet untuk dapat tinggi permukaan datar karpet
+        const bBox = new THREE.Box3().setFromObject(blanketModel);
+        const ray = new THREE.Raycaster(
+          new THREE.Vector3(0.2, bBox.max.y + 2, 2.7),
+          new THREE.Vector3(0, -1, 0)
+        );
+        const hits = ray.intersectObjects([blanketModel, islandModel], true);
+        const targetY = hits.length > 0 ? hits[0].point.y : getIslandSurfaceY(0.2, 2.7) + 0.02;
+
+        dessertModel.position.set(
+          0.2 - dCenter.x,
+          targetY - dBox.min.y - 0.01,
+          2.7 - dCenter.z
+        );
+      }
+    }
+
+    // Load pulau melayang (diperbesar menjadi 13.0)
     gltfLoader.load('./little_floating_island.glb', (gltf) => {
       islandModel = gltf.scene;
 
@@ -116,7 +170,7 @@
 
       const box = new THREE.Box3().setFromObject(islandModel);
       const size = box.getSize(new THREE.Vector3());
-      const scale = 7.0 / Math.max(size.x, size.z);
+      const scale = 13.0 / Math.max(size.x, size.z);
       islandModel.scale.setScalar(scale);
 
       islandModel.updateMatrixWorld(true);
@@ -132,7 +186,7 @@
       });
 
       floatingGroup.add(islandModel);
-      placeHouseOnIsland();
+      placeAllProps();
     });
 
     // Remap langsung berdasarkan grid 8x8 tekstur atlas cute_low_poly_house.glb
@@ -229,7 +283,66 @@
       });
 
       floatingGroup.add(houseModel);
-      placeHouseOnIsland();
+      placeAllProps();
+    });
+
+    function loadYardProp(file, onLoaded) {
+      gltfLoader.load(file, (gltf) => {
+        const model = gltf.scene;
+        model.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+        floatingGroup.add(model);
+        onLoaded(model);
+        placeAllProps();
+      });
+    }
+
+    loadYardProp('./little_pond__fish.glb', (m) => { pondModel = m; });
+    loadYardProp('./wooden_bench_swing.glb', (m) => { swingModel = m; });
+    loadYardProp('./picnic_blanket.glb', (m) => { blanketModel = m; });
+    const warnaDessert = {
+      pancake1:       0xF2BA72,
+      pancake2:       0xFCE2A6,
+      Honey:          0xF7B825,
+      honey:          0xF7B825,
+      'honey-2':      0xFFCA4B,
+      'honey-3':      0xF0A51A,
+      strawberry:     0xE84A5F,
+      seeds:          0xFFE8A3,
+      leave:          0x68B862,
+      lemon_skin:     0xFFD93D,
+      lemon:          0xFFF49C,
+      glass:          0xE6F4FF,
+      glass_cupplate: 0xF2F9FF,
+      wood:           0xD8A882,
+      'wood-dark':    0x9E6F4E,
+      cloth:          0x89C7E7,
+      'rope.':        0xE5CBA8,
+      cap__0:         0xADD8E5,
+      flower:         0xFFB3C6,
+      golden_spoon:   0xFFD24C,
+      material:       0xFFF7EC,
+    };
+
+    loadYardProp('./picnic_dessert.glb', (m) => {
+      m.traverse((child) => {
+        if (child.isMesh && child.material) {
+          child.material = child.material.clone();
+          const name = child.material.name;
+          const hex = warnaDessert[name];
+          if (hex !== undefined) {
+            child.material.color.setHex(hex);
+          }
+          child.material.metalness = name === 'golden_spoon' ? 0.55 : 0.05;
+          child.material.roughness = (name === 'glass' || name === 'glass_cupplate' || name === 'golden_spoon') ? 0.25 : 0.78;
+          child.material.needsUpdate = true;
+        }
+      });
+      dessertModel = m;
     });
 
     window.addEventListener('resize', () => {
