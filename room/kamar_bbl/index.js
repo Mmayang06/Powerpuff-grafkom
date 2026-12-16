@@ -52,7 +52,6 @@ const tebalLantai = 0.25;
 const tinggiAlas = 2.0;
 const celah = 0.03;
 
-// Tekstur wallpaper aesthetic teenage (pastel stripe lembut tanpa bintang)
 function buatWallpaperBubbles() {
   const size = 512;
   const c = document.createElement('canvas');
@@ -60,7 +59,6 @@ function buatWallpaperBubbles() {
   c.height = size;
   const ctx = c.getContext('2d');
 
-  // Latar biru pastel bersih dengan garis vertikal lebar yang chic
   ctx.fillStyle = '#D8E7FF';
   ctx.fillRect(0, 0, size, size);
 
@@ -70,7 +68,6 @@ function buatWallpaperBubbles() {
     ctx.fillRect(i * stripeW, 0, stripeW, size);
   }
 
-  // Garis tipis cream halus di tepi stripe
   ctx.fillStyle = 'rgba(255, 247, 236, 0.55)';
   for (let i = 0; i < 6; i++) {
     ctx.fillRect(i * stripeW, 0, 3, size);
@@ -110,38 +107,66 @@ const baseMat = new THREE.MeshStandardMaterial({
   roughness: 0.85,
 });
 
-const backWallMaterials = [
-  wallOuterMat,
-  wallOuterMat,
-  wallOuterMat,
-  wallOuterMat,
-  wallInnerMat,
-  wallOuterMat,
-];
+// Helper membuat dinding berlubang jendela dengan UV wallpaper yang selaras
+function buatDindingBerlubang(W, H, tebal, hx1, hx2, hy1, hy2) {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(W, 0);
+  shape.lineTo(W, H);
+  shape.lineTo(0, H);
+  shape.closePath();
 
-const leftWallMaterials = [
-  wallInnerMat,
-  wallOuterMat,
-  wallOuterMat,
-  wallOuterMat,
-  wallOuterMat,
-  wallOuterMat,
-];
+  const hole = new THREE.Path();
+  hole.moveTo(hx1, hy1);
+  hole.lineTo(hx2, hy1);
+  hole.lineTo(hx2, hy2);
+  hole.lineTo(hx1, hy2);
+  hole.closePath();
+  shape.holes.push(hole);
 
-// Dinding belakang
-const dindingBelakangGeo = new THREE.BoxGeometry(lebar + tebalDinding, tinggi + tinggiAlas, tebalDinding);
-const dindingBelakang = new THREE.Mesh(dindingBelakangGeo, backWallMaterials);
-dindingBelakang.position.set(lebar / 2 - tebalDinding / 2, (tinggi - tinggiAlas) / 2, -tebalDinding / 2);
-dindingBelakang.castShadow = true;
-dindingBelakang.receiveShadow = true;
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: tebal, bevelEnabled: false });
+  const pos = geo.attributes.position;
+  const norm = geo.attributes.normal;
+  const uv = geo.attributes.uv;
+
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, pos.getX(i) / W, pos.getY(i) / H);
+  }
+  uv.needsUpdate = true;
+
+  // Pisahkan grup material: sisi depan dalam (+Z) pakai wallInnerMat, belakang & tepi lubang pakai wallOuterMat
+  geo.clearGroups();
+  const triCount = pos.count / 3;
+  for (let t = 0; t < triCount; t++) {
+    const nz = norm.getZ(t * 3);
+    geo.addGroup(t * 3, 3, nz > 0.9 ? 0 : 1);
+  }
+
+  const mesh = new THREE.Mesh(geo, [wallInnerMat, wallOuterMat]);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+// Dinding belakang (berlubang di x = 10.9 untuk window_frame + blind)
+const W_belakang = lebar + tebalDinding;
+const H_dinding = tinggi + tinggiAlas;
+const dindingBelakang = buatDindingBerlubang(
+  W_belakang, H_dinding, tebalDinding,
+  15.6 + tebalDinding - 1.15, 15.6 + tebalDinding + 1.15,
+  6.75 + tinggiAlas, 10.65 + tinggiAlas
+);
+dindingBelakang.position.set(-tebalDinding, -tinggiAlas, -tebalDinding);
 scene.add(dindingBelakang);
 
-// Dinding kiri
-const dindingKiriGeo = new THREE.BoxGeometry(tebalDinding, tinggi + tinggiAlas, kedalaman);
-const dindingKiri = new THREE.Mesh(dindingKiriGeo, leftWallMaterials);
-dindingKiri.position.set(-tebalDinding / 2, (tinggi - tinggiAlas) / 2, kedalaman / 2);
-dindingKiri.castShadow = true;
-dindingKiri.receiveShadow = true;
+// Dinding kiri (berlubang di z = 14.5 untuk window tirai di area art corner)
+const dindingKiri = buatDindingBerlubang(
+  kedalaman, H_dinding, tebalDinding,
+  kedalaman - 16.2, kedalaman - 12.8,
+  4.85 + tinggiAlas, 9.15 + tinggiAlas
+);
+dindingKiri.rotation.y = Math.PI / 2;
+dindingKiri.position.set(-tebalDinding, -tinggiAlas, kedalaman);
 scene.add(dindingKiri);
 
 const tinggiList = 0.32;
@@ -165,7 +190,6 @@ const lebarLoft = lebar;
 const dalamPanggung = 7.6;
 const tinggiPanggung = 5.2;
 
-// Lantai papan kayu lantai bawah (hanya di depan loft agar tidak bertumpuk di sisi samping)
 const jumlahPapanLantai = 12;
 const lebarPapan = (lebar - celah * (jumlahPapanLantai - 1)) / jumlahPapanLantai;
 const dalamLantaiBawah = kedalaman - dalamPanggung + 0.10;
@@ -180,7 +204,6 @@ for (let i = 0; i < jumlahPapanLantai; i++) {
   scene.add(papan);
 }
 
-// Plinth alas bawah
 const tinggiPlinth = tinggiAlas - tebalLantai;
 const plinthY = -tebalLantai - tinggiPlinth / 2;
 const plinthStartZ = dalamPanggung - 0.08;
@@ -630,7 +653,7 @@ function muatModelLoft(file, targetHeight, rotY, alignFn) {
   });
 }
 
-// 1. Children's Wardrobe di dinding kiri (seberang kasur, warna-warni pastel tiap elemen)
+// wardrobe 1
 const warnaChildrenWardrobe = {
   vray_shelf:               0xFFF7EC, // rak utama rumah-rumahan -> krem-putih (sama dengan first_wardrobe)
   'vray_18_-_Default345':   0xFFF7EC, // badan & laci bawah -> krem-putih (sama dengan first_wardrobe)
@@ -684,7 +707,7 @@ muatModelLoft('./childrens_wardrobe.glb', 4.6, Math.PI / 2, (model, box, center)
   model.position.set(0.25 - box.min.x, tinggiPanggung - box.min.y, 5.05 - center.z);
 });
 
-// 2. First Wardrobe di dinding belakang sebelah kanannya (diwarnai per bagian via vertex colors)
+// wardrobe 2
 muatModelLoft('./first_wardrobe.glb', 4.0, 0, (model, box, center) => {
   model.position.set(6.35 - center.x, tinggiPanggung - box.min.y, 0.25 - box.min.z);
   model.updateMatrixWorld(true);
@@ -743,7 +766,7 @@ muatModelLoft('./first_wardrobe.glb', 4.0, 0, (model, box, center) => {
   });
 });
 
-// 3. Full Length Mirror di sudut kiri-belakang antara kedua wardrobe (lebih maju & jelas terlihat, warna tema Bubbles)
+// kaca
 muatModelLoft('./mirror.glb', 4.8, Math.PI / 4, (model, box, center) => {
   model.traverse((child) => {
     if (child.isMesh && child.material) {
@@ -758,7 +781,7 @@ muatModelLoft('./mirror.glb', 4.8, Math.PI / 4, (model, box, center) => {
       }
     }
   });
-  model.position.set(2.15 - center.x, tinggiPanggung - box.min.y, 2.05 - center.z);
+  model.position.set(2.05 - center.x, tinggiPanggung - box.min.y, 2.5 - center.z);
 });
 
 // Helper muat furnitur di lantai bawah (y = 0)
@@ -786,25 +809,28 @@ function muatModelLantaiBawah(file, targetHeight, rotY, alignFn) {
   });
 }
 
-// 4. Curved Sofa Set di sisi kiri lantai bawah (warna disamakan persis dengan vibes kasur awan)
-const warnaSofaMesh = {
-  LagreCouch_Couch_0: 0x89C7E7, // sofa utama -> biru langit cerah (sama dengan selimut kasur)
-  'Couch-1_Couch_0':  0xFFF7EC, // kursi samping -> krem-putih awan (sama dengan dipan kasur)
-  'Couch-2_Couch_0':  0xFFF39C, // pouf 1 -> kuning pastel lembut (sama dengan lipatan/bantal)
-  'Couch-3_Couch_0':  0xC4EBF1, // pouf 2 -> biru es muda (sama dengan bantal kiri)
-  table_plastic_0:    0xFFF7EC, // kaki meja -> krem-putih awan
-  table_marble_0:     0xF2F9FF, // permukaan meja -> putih-biru bersih (sama dengan sprei)
+// 4. Sofa 2-Seater (denver_sofa_2_seat.glb) di area tengah-kanan lantai bawah
+const warnaDenverSofa = {
+  Denver_Sofa_3_Fabric_1: 0x89C7E7, // badan sofa -> biru langit Bubbles
+  Denver_Sofa_2_Fabric_2: 0xFFF7EC, // bantal/sandaran -> krem putih
+  Denver_Sofa_2_Fabric_3: 0xFFF39C, // bantal -> kuning pastel
+  Denver_Sofa_2_Fabric_4: 0xC4EBF1, // bantal -> biru es muda
+  Denver_Sofa_2_Fabric_5: 0xFFF7EC, // bantal -> krem putih
+  Denver_Sofa_3_Fabric_6: 0xFFD94A, // bantal aksen -> kuning cerah
+  Denver_Sofa_2_Fabric_7: 0xF7C6D4, // bantal kecil -> pink pastel
+  Denver_Sofa_2_m1:       0xE4BEAE, // detail kayu/list -> krem kayu
+  Denver_Sofa_2_m2:       0xE4BEAE, // kaki/detail -> krem kayu
 };
 
-muatModelLantaiBawah('./curved_sofa.glb', 2.15, Math.PI, (model, box, center) => {
+muatModelLantaiBawah('./denver_sofa_2_seat.glb', 2.5, Math.PI, (model, box, center) => {
   model.traverse((child) => {
     if (child.isMesh && child.material) {
       child.material = child.material.clone();
-      const hex = warnaSofaMesh[child.name];
+      const hex = warnaDenverSofa[child.material.name];
       if (hex !== undefined) {
-        child.material.map = null; // lepas tekstur gelap bawaan agar warna pastel cerah keluar
+        child.material.map = null;
         child.material.color.setHex(hex);
-        child.material.roughness = child.name === 'table_marble_0' ? 0.35 : 0.85;
+        child.material.roughness = 0.85;
         child.material.needsUpdate = true;
       }
     }
@@ -812,127 +838,147 @@ muatModelLantaiBawah('./curved_sofa.glb', 2.15, Math.PI, (model, box, center) =>
   model.position.set(12.6 - center.x, 0 - box.min.y, 14.8 - center.z);
 });
 
-// 4b. Corner Art Studio di sudut kiri lantai bawah (tanpa tembok & lantai bawaan, warna tema Bubbles)
-function remapArtStudioTexture(srcTexture) {
-  const img = srcTexture?.image;
-  if (!img) return srcTexture;
+// 4b. Corner Art (painter_tools.glb) di sudut kiri lantai bawah
+muatModelLantaiBawah('./painter_tools.glb', 4.2, Math.PI / 2, (model, box, center) => {
+  const paletArt = [0x89C7E7, 0xFFF39C, 0xFFF7EC, 0xF7C6D4, 0xADD8E5];
+  let idx = 0;
+  model.traverse((child) => {
+    if (child.isMesh && child.material) {
+      child.material = child.material.clone();
+      const n = child.name.toLowerCase();
+      let hex;
+      if (n.startsWith('desk')) hex = 0xFFF7EC;
+      else if (n.startsWith('cloth')) hex = 0x89C7E7;
+      else if (n.startsWith('pic')) hex = 0xFFF39C;
+      else if (n.startsWith('frame')) hex = 0xE4BEAE;
+      else if (n.startsWith('paper')) hex = 0xFFFFFF;
+      else if (n.includes('board')) hex = 0xADD8E5;
+      else if (n.startsWith('can:')) hex = 0xFFD94A;
+      else hex = paletArt[idx++ % paletArt.length];
 
-  const c = document.createElement('canvas');
-  c.width = img.width || img.naturalWidth;
-  c.height = img.height || img.naturalHeight;
-  const ctx = c.getContext('2d');
-  ctx.drawImage(img, 0, 0);
-
-  const imgData = ctx.getImageData(0, 0, c.width, c.height);
-  const d = imgData.data;
-
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] === 0) continue;
-    const r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    const l = (max + min) / 2;
-    const sat = max === min ? 0 : (l > 0.5 ? (max - min) / (2 - max - min) : (max - min) / (max + min));
-
-    let tr, tg, tb;
-    if (b > r + 0.05) {
-      // Aksen biru -> biru langit Bubbles
-      tr = 0x89; tg = 0xC7; tb = 0xE7;
-    } else if (r > g + 0.06 && g > b + 0.04 && l > 0.38) {
-      // Aksen kuning/oranye -> kuning pastel lembut
-      tr = 0xFF; tg = 0xF3; tb = 0x9C;
-    } else if (l > 0.58) {
-      // Kanvas & kertas -> putih-krem bersih
-      tr = 0xFF; tg = 0xFB; tb = 0xF4;
-    } else if (l < 0.24) {
-      // Pot/kuas/aksen gelap -> biru langit Bubbles
-      tr = 0x89; tg = 0xC7; tb = 0xE7;
-    } else {
-      // Kayu easel, bangku, & meja -> krem-putih cerah senada lemari & cermin
-      tr = 0xFF; tg = 0xF7; tb = 0xEC;
+      child.material.color.setHex(hex);
+      child.material.roughness = 0.80;
+      child.material.needsUpdate = true;
     }
+  });
+  model.position.set(0.55 - box.min.x, 0 - box.min.y, 14.5 - center.z);
+});
 
-    const shade = 0.94 + 0.10 * (l - 0.5);
-    d[i]     = Math.min(255, Math.max(0, Math.round(tr * shade)));
-    d[i + 1] = Math.min(255, Math.max(0, Math.round(tg * shade)));
-    d[i + 2] = Math.min(255, Math.max(0, Math.round(tb * shade)));
-  }
-
-  ctx.putImageData(imgData, 0, 0);
-  const outTex = new THREE.CanvasTexture(c);
-  outTex.flipY = srcTexture.flipY;
-  outTex.colorSpace = THREE.SRGBColorSpace;
-  outTex.needsUpdate = true;
-  return outTex;
-}
-
-gltfLoader.load('./art_studio.glb', (gltf) => {
-  const studio = gltf.scene;
-  const keptBoxLocal = new THREE.Box3();
-
-  studio.traverse((child) => {
-    if (child.isMesh && child.geometry) {
+// 4c. Jendela bertirai di dinding kiri bagian art corner (window.glb)
+gltfLoader.load('./window.glb', (gltf) => {
+  const win = gltf.scene;
+  const warnaWin = {
+    lambert2: 0xE4BEAE, // batang gorden -> krem kayu
+    lambert3: 0x89C7E7, // gorden -> biru langit Bubbles
+    lambert7: 0xFFF7EC, // kusen dalam -> krem putih
+    blinn1:   0xFFFFFF, // kusen luar -> putih bersih
+  };
+  win.traverse((child) => {
+    if (child.isMesh && child.material) {
       child.castShadow = true;
       child.receiveShadow = true;
-
-      if (child.material) {
-        child.material = child.material.clone();
-        if (child.material.map) {
-          child.material.map = remapArtStudioTexture(child.material.map);
-        }
-        child.material.roughnessMap = null;
-        child.material.metalnessMap = null;
-        child.material.metalness = 0.04;
-        child.material.roughness = 0.82;
-        child.material.needsUpdate = true;
+      child.material = child.material.clone();
+      const hex = warnaWin[child.material.name];
+      if (hex !== undefined) {
+        child.material.color.setHex(hex);
+        child.material.roughness = 0.78;
       }
-
-      const geo = child.geometry.clone();
-      const pos = geo.attributes.position;
-      const idx = geo.index;
-
-      if (idx) {
-        const kept = [];
-        const vTmp = new THREE.Vector3();
-        for (let i = 0; i < idx.count; i += 3) {
-          const a = idx.getX(i);
-          const b = idx.getX(i + 1);
-          const c = idx.getX(i + 2);
-
-          const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
-          const cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
-          const cz = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
-
-          // Buang segitiga penyusun lantai bawah & kedua dinding luar diorama
-          if (cy < -0.335 || cx < -0.378 || cz < -0.378) continue;
-          kept.push(a, b, c);
-
-          for (const vi of [a, b, c]) {
-            vTmp.fromBufferAttribute(pos, vi);
-            keptBoxLocal.expandByPoint(vTmp);
-          }
-        }
-        geo.setIndex(kept);
-        geo.boundingBox = keptBoxLocal.clone();
-      }
-
-      child.geometry = geo;
     }
   });
 
-  const rawSize = keptBoxLocal.getSize(new THREE.Vector3());
-  const scale = 6.2 / Math.max(rawSize.x, rawSize.z, 0.01);
-  studio.scale.setScalar(scale);
-  studio.updateMatrixWorld(true);
+  const rawBox = new THREE.Box3().setFromObject(win);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  win.scale.setScalar(5.1 / (rawSize.y || 1));
+  win.updateMatrixWorld(true);
 
-  const minWorldY = keptBoxLocal.min.y * scale;
-  const minWorldX = keptBoxLocal.min.x * scale;
-  const centerWorldZ = ((keptBoxLocal.min.z + keptBoxLocal.max.z) * 0.5) * scale;
-
-  studio.position.set(0.45 - minWorldX, 0 - minWorldY, 14.6 - centerWorldZ);
-  scene.add(studio);
+  const box = new THREE.Box3().setFromObject(win);
+  const center = box.getCenter(new THREE.Vector3());
+  win.position.set(-0.08 - box.min.x, 4.4 - box.min.y, 14.5 - center.z);
+  scene.add(win);
 });
 
-// 5. Deretan Cube Shelf di tepi kanan lantai bawah (menghadap ke kiri -X ke arah sofa)
+// 4d. Window frame + blind di sebelah kasur pada dinding belakang loft (window_frame.glb + window_blind_-_3mb.glb)
+const jendelaLoftX = 15.6;
+gltfLoader.load('./window_frame.glb', (gltf) => {
+  const winFrame = gltf.scene;
+  winFrame.traverse((child) => {
+    if (child.isMesh && child.material) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      child.material = child.material.clone();
+      const isGlass = child.name.includes('1121');
+      if (isGlass) {
+        child.material.color.setHex(0xDFF2FF);
+        child.material.transparent = true;
+        child.material.opacity = 0.22;
+        child.material.roughness = 0.1;
+      } else {
+        child.material.color.setHex(0xFFF7EC);
+        child.material.roughness = 0.78;
+      }
+    }
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(winFrame);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  winFrame.scale.setScalar(4.4 / (rawSize.y || 1));
+  winFrame.updateMatrixWorld(true);
+
+  const box = new THREE.Box3().setFromObject(winFrame);
+  const center = box.getCenter(new THREE.Vector3());
+  winFrame.position.set(jendelaLoftX - center.x, 6.5 - box.min.y, -0.06 - box.min.z);
+  panggungGroup.add(winFrame);
+});
+
+gltfLoader.load('./window_blind_-_3mb.glb', (gltf) => {
+  const blind = gltf.scene;
+  blind.traverse((child) => {
+    if (child.isMesh && child.material) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      child.material = child.material.clone();
+      child.material.color.setHex(0xFFFDF7);
+      child.material.roughness = 0.82;
+    }
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(blind);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  blind.scale.setScalar(3.5 / (rawSize.y || 1));
+  blind.updateMatrixWorld(true);
+
+  const box = new THREE.Box3().setFromObject(blind);
+  const center = box.getCenter(new THREE.Vector3());
+  blind.position.set(jendelaLoftX - center.x, 7.15 - box.min.y, 0.18 - box.min.z);
+  panggungGroup.add(blind);
+});
+
+// 4e. Stuffed animals tersebar di kamar
+// Gajah di karpet awan dekat kasur (loft)
+muatModelLoft('./elephant_stuffed_toy.glb', 1.5, 0.4, (model, box, center) => {
+  model.position.set(12.6 - center.x, tinggiPanggung + 0.11 - box.min.y, 3.8 - center.z);
+});
+
+// Domba di lantai bawah dekat sofa
+muatModelLantaiBawah('./stuffed_sheep.glb', 1.4, -0.5, (model, box, center) => {
+  model.traverse((child) => {
+    if (child.isMesh && child.material) {
+      child.material = child.material.clone();
+      if (child.material.name === 'Material') child.material.color.setHex(0xFFF7EC);
+      else if (child.material.name === 'Ribbon') child.material.color.setHex(0x89C7E7);
+      else if (child.material.name === 'Face') child.material.color.setHex(0x2B253A);
+      child.material.roughness = 0.85;
+    }
+  });
+  model.position.set(7.4 - center.x, 0 - box.min.y, 16.8 - center.z);
+});
+
+// Boneka merah di pojok depan area art
+muatModelLantaiBawah('./handmade_stuffed_toy_red.glb', 1.35, 0.6, (model, box, center) => {
+  model.position.set(4.8 - center.x, 0 - box.min.y, 17.6 - center.z);
+});
+
+// cube shelf
 gltfLoader.load('./cube_shelf.glb', (gltf) => {
   const baseModel = gltf.scene;
   baseModel.traverse((child) => {
@@ -968,7 +1014,7 @@ gltfLoader.load('./cube_shelf.glb', (gltf) => {
     scene.add(rak);
   }
 
-  // 5b. Meja TV horizontal dari cube_shelf (ditidurin/memanjang di depan dinding bawah loft)
+  // meja tv
   const tvTable = baseModel.clone(true);
   tvTable.position.set(0, 0, 0);
   tvTable.rotation.set(0, 0, 0);
@@ -981,7 +1027,7 @@ gltfLoader.load('./cube_shelf.glb', (gltf) => {
   tvTable.position.set(14.3 - tvCenter.x, 0 - tvBox.min.y, dalamPanggung + 0.06 - tvBox.min.z);
   scene.add(tvTable);
 
-  // 6. TV (tele.glb) di atas meja TV
+  // tv
   gltfLoader.load('./tele.glb', (tvGltf) => {
     const tv = tvGltf.scene;
     tv.traverse((child) => {
@@ -1005,6 +1051,11 @@ gltfLoader.load('./cube_shelf.glb', (gltf) => {
       dalamPanggung + 0.65 - scaledTvCenter.z
     );
     scene.add(tv);
+
+    // Dinosaurus duduk di sebelah TV di atas meja TV
+    muatModelLantaiBawah('./stuffed_animal_dinosaur.glb', 1.15, -0.35, (dino, dBox, dCenter) => {
+      dino.position.set(11.9 - dCenter.x, tvTableTopY - dBox.min.y, dalamPanggung + 0.65 - dCenter.z);
+    });
   });
 });
 
