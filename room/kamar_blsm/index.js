@@ -1,6 +1,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js';
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/environments/RoomEnvironment.js';
 
 const canvas = document.getElementById('canvas');
@@ -62,31 +63,20 @@ const tebalDinding = 0.18;
 const tebalLantai = 0.15;
 const tebalLantai2 = tinggiLantai2;
 
-// tekstur lantai kayu
-const floorTex = new THREE.TextureLoader().load('../template/CozyInteriors_Models/Patterns/CI_Pattern_17.jpg');
-floorTex.wrapS = THREE.RepeatWrapping;
-floorTex.wrapT = THREE.RepeatWrapping;
-floorTex.repeat.set(lebar / 2);
+// papan lantai kayu polos tanpa tekstur (disamakan gaya room bbl dengan warna #FBF4EB)
+const jumlahPapan = 8;
+const celah = 0.03;
+const lebarPapan = (kedalaman - celah * (jumlahPapan - 1)) / jumlahPapan;
+const tinggiPapan = 0.16;
 
-// material dasar
-const floorMat = new THREE.MeshStandardMaterial({
-  color: 0xffffff,
-  map: floorTex,
-  roughness: 0.5,
+// material dasar (lantai 1, lantai 2, & tangga memakai warna #FBF4EB)
+const plankMat = new THREE.MeshStandardMaterial({
+  color: 0xFBF4EB,
+  roughness: 0.72,
 });
 const wallMat = new THREE.MeshLambertMaterial({ color: 0xFFD1DC });
 const baseMat = new THREE.MeshLambertMaterial({ color: 0xd8c3aa });
 const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-
-// sisi lantai dan dinding
-const floorMaterials = [
-  baseMat,
-  baseMat,
-  floorMat,
-  baseMat,
-  baseMat,
-  baseMat,
-];
 
 const backWallMaterials = [
   wallMat,
@@ -106,13 +96,16 @@ const leftWallMaterials = [
   wallMat,
 ];
 
-// lantai utama
-const lantaiGeo = new THREE.BoxGeometry(lebar, tebalLantai, kedalaman);
-const lantai = new THREE.Mesh(lantaiGeo, floorMaterials);
-lantai.position.set(lebar / 2, -tebalLantai / 2 + 0.015, kedalaman / 2);
-lantai.castShadow = true;
-lantai.receiveShadow = true;
-scene.add(lantai);
+// lantai utama (papan kayu berjajar warna polos)
+const plankGeo = new RoundedBoxGeometry(lebar, tinggiPapan, lebarPapan, 3, 0.06);
+for (let i = 0; i < jumlahPapan; i++) {
+  const papan = new THREE.Mesh(plankGeo, plankMat);
+  const posZ = lebarPapan / 2 + i * (lebarPapan + celah);
+  papan.position.set(lebar / 2, -tinggiPapan / 2 + 0.015, posZ);
+  papan.castShadow = true;
+  papan.receiveShadow = true;
+  scene.add(papan);
+}
 
 // dinding belakang
 const dindingBelakangGeo = new THREE.BoxGeometry(lebar + tebalDinding, tinggi, tebalDinding);
@@ -122,10 +115,26 @@ dindingBelakang.castShadow = true;
 dindingBelakang.receiveShadow = true;
 scene.add(dindingBelakang);
 
-// dinding kiri
-const dindingKiriGeo = new THREE.BoxGeometry(tebalDinding, tinggi, kedalaman);
-const dindingKiri = new THREE.Mesh(dindingKiriGeo, leftWallMaterials);
-dindingKiri.position.set(-tebalDinding / 2, tinggi / 2, kedalaman / 2);
+// dinding kiri (berlubang di z = 6 untuk jendela di bawah AC)
+const shapeDindingKiri = new THREE.Shape();
+shapeDindingKiri.moveTo(0, 0);
+shapeDindingKiri.lineTo(kedalaman, 0);
+shapeDindingKiri.lineTo(kedalaman, tinggi);
+shapeDindingKiri.lineTo(0, tinggi);
+shapeDindingKiri.closePath();
+
+const lubangJendela = new THREE.Path();
+lubangJendela.moveTo(kedalaman - 6.68, 0.90);
+lubangJendela.lineTo(kedalaman - 5.32, 0.90);
+lubangJendela.lineTo(kedalaman - 5.32, 2.63);
+lubangJendela.lineTo(kedalaman - 6.68, 2.63);
+lubangJendela.closePath();
+shapeDindingKiri.holes.push(lubangJendela);
+
+const dindingKiriGeo = new THREE.ExtrudeGeometry(shapeDindingKiri, { depth: tebalDinding, bevelEnabled: false });
+const dindingKiri = new THREE.Mesh(dindingKiriGeo, wallMat);
+dindingKiri.rotation.y = Math.PI / 2;
+dindingKiri.position.set(-tebalDinding, 0, kedalaman);
 dindingKiri.castShadow = true;
 dindingKiri.receiveShadow = true;
 scene.add(dindingKiri);
@@ -158,19 +167,74 @@ bentukLantai2.absellipse(pusatLengkungX, kedalamanKiriL2, radiusLengkungX, radiu
 bentukLantai2.lineTo(0, kedalamanKiriL2);
 bentukLantai2.closePath();
 
+const tebalPapanL2 = 0.08;
 const lantai2Geo = new THREE.ExtrudeGeometry(bentukLantai2, {
-  depth: tebalLantai2,
+  depth: tebalLantai2 - tebalPapanL2,
   bevelEnabled: false,
   curveSegments: 32,
 });
 lantai2Geo.rotateX(Math.PI / 2);
 
-// tekstur dan bentuk lantai 2
-const lantai2 = new THREE.Mesh(lantai2Geo, [floorMat, wallMat]);
-lantai2.position.y = tinggiLantai2;
+// badan dinding pink lantai 2
+const lantai2 = new THREE.Mesh(lantai2Geo, wallMat);
+lantai2.position.y = tinggiLantai2 - tebalPapanL2;
 lantai2.castShadow = true;
 lantai2.receiveShadow = true;
 scene.add(lantai2);
+
+// papan kayu lantai 2 disamakan ukuran, celah, & teksturnya dengan lantai 1
+function batasXLantai2(z) {
+  if (z <= kedalamanKiriL2) return [0, lebar];
+  const t = Math.min(1, (z - kedalamanKiriL2) / radiusLengkungZ);
+  const dx = radiusLengkungX * Math.sqrt(Math.max(0, 1 - t * t));
+  return [pusatLengkungX - dx, pusatLengkungX + dx];
+}
+
+const zMaksL2 = kedalamanKiriL2 + radiusLengkungZ;
+for (let i = 0; i < jumlahPapan; i++) {
+  const zA = i * (lebarPapan + celah);
+  const zB = zA + lebarPapan;
+  if (zA >= zMaksL2) break;
+
+  if (zB <= kedalamanKiriL2) {
+    const pGeo = new RoundedBoxGeometry(lebar, tebalPapanL2, lebarPapan, 3, 0.04);
+    const papanL2 = new THREE.Mesh(pGeo, plankMat);
+    papanL2.position.set(lebar / 2, tinggiLantai2 - tebalPapanL2 / 2, (zA + zB) / 2);
+    papanL2.castShadow = true;
+    papanL2.receiveShadow = true;
+    scene.add(papanL2);
+  } else {
+    const zEnd = Math.min(zB, zMaksL2);
+    const zSamples = [zA];
+    if (zA < kedalamanKiriL2 && zEnd > kedalamanKiriL2) {
+      zSamples.push(kedalamanKiriL2, kedalamanKiriL2 + 0.0001);
+    }
+    const stepStart = Math.max(zA, kedalamanKiriL2);
+    for (let s = 1; s <= 24; s++) {
+      zSamples.push(stepStart + ((zEnd - stepStart) * s) / 24);
+    }
+
+    const pShape = new THREE.Shape();
+    const [xL0] = batasXLantai2(zSamples[0]);
+    pShape.moveTo(xL0, -zSamples[0]);
+    for (let s = 1; s < zSamples.length; s++) {
+      pShape.lineTo(batasXLantai2(zSamples[s])[0], -zSamples[s]);
+    }
+    for (let s = zSamples.length - 1; s >= 0; s--) {
+      pShape.lineTo(batasXLantai2(zSamples[s])[1], -zSamples[s]);
+    }
+    pShape.closePath();
+
+    const pGeo = new THREE.ExtrudeGeometry(pShape, { depth: tebalPapanL2, bevelEnabled: false });
+    pGeo.rotateX(-Math.PI / 2);
+
+    const papanL2 = new THREE.Mesh(pGeo, plankMat);
+    papanL2.position.y = tinggiLantai2 - tebalPapanL2;
+    papanL2.castShadow = true;
+    papanL2.receiveShadow = true;
+    scene.add(papanL2);
+  }
+}
 
 // tangga
 const jumlahTangga = 8;
@@ -203,7 +267,7 @@ scene.add(badanTangga);
 for (let i = 0; i < jumlahTangga; i++) {
   const h = (i + 1) * tinggiAnak;
   const pz = kedalamanKiriL2 + panjangTangga - (i + 0.5) * dalamAnak;
-  const pijakan = new THREE.Mesh(new THREE.BoxGeometry(lebarTangga + 0.02, tebalPijakan, dalamAnak + 0.03), floorMat);
+  const pijakan = new THREE.Mesh(new THREE.BoxGeometry(lebarTangga + 0.02, tebalPijakan, dalamAnak + 0.03), plankMat);
   pijakan.position.set(xTangga, h - tebalPijakan / 2, pz + 0.015);
   pijakan.castShadow = true;
   pijakan.receiveShadow = true;
@@ -303,88 +367,105 @@ buatPagarKurva(jalurPagarTangga, 9, true, false);
 
 const gltfLoader = new GLTFLoader();
 
-// princess bed
-gltfLoader.load('../template/princess_bed.glb', (gltf) => {
+// manggil template kids_bedroom dengan warna disesuaikan tema kamar Blossom (putih & pink pastel), matte
+gltfLoader.load('../template/kids_bedroom.glb', (gltf) => {
   const bed = gltf.scene;
-  let matratzeMesh = null;
+  const warnaKidsBed = {
+    M_7____c: 0xffffff, // rangka & headboard putih
+    M_7_Mat3d66_1155616_29_8705: 0xffffff, // bantal belakang putih
+    M_7_Mat3d66_1155616_33_920: 0xffd1dc, // bantal tengah pink muda
+    M_7_Mat3d66_1155616_108_8725: 0xff8da1, // bantal kecil depan pink cerah
+    M_7_Mat3d66_1155616_28_8405: 0xfffaf3, // sprei kasur krem putih
+    M_7_Mat3d66_1155616_31_6027: 0xff82af, // selimut utama pink cerah
+    M_7_Mat3d66_1155616_31_6027_1: 0xffb6c1, // lipatan selimut pink pastel
+  };
+
   bed.traverse((child) => {
-    if (!child.isMesh) return;
+    if (!child.isMesh || !child.material) return;
     child.castShadow = true;
     child.receiveShadow = true;
-    if (child.material.name === 'Matratze') {
-      matratzeMesh = child;
+    const matName = child.material.name;
+    let hexBaru = warnaKidsBed[matName];
+
+    // warna bantal dibuat bervariasi: biru, butter yellow, putih, & pink
+    if (child.name.includes('Mesh3')) hexBaru = 0x89c7e7;      // bantal tinggi belakang -> biru
+    else if (child.name.includes('Mesh4')) hexBaru = 0xfff2a6; // bantal baris tengah -> butter yellow
+    else if (child.name.includes('Mesh5')) hexBaru = 0xffffff; // bantal datar bawah -> putih
+    else if (child.name.includes('Mesh8')) hexBaru = 0xffc2d1; // bantal depan -> pink pastel
+    else if (child.name.includes('Mesh9')) hexBaru = 0xfff099; // bantal kecil tengah -> butter yellow
+
+    if (hexBaru !== undefined) {
+      // telinga headboard (Mesh2 & Mesh7) diberi pink pastel agar senada dengan ruangan
+      const isEar = matName === 'M_7____c' && (child.name.includes('Mesh2') || child.name.includes('Mesh7'));
+      child.material = new THREE.MeshStandardMaterial({
+        color: isEar ? 0xffb6c1 : hexBaru,
+        metalness: 0,
+        roughness: 0.92,
+        envMapIntensity: 0,
+        side: THREE.DoubleSide,
+      });
+    } else {
+      child.material = child.material.clone();
+      child.material.metalness = 0;
+      child.material.roughness = 0.92;
+      child.material.envMapIntensity = 0;
+      child.material.needsUpdate = true;
     }
   });
 
   const rawBox = new THREE.Box3().setFromObject(bed);
   const rawSize = rawBox.getSize(new THREE.Vector3());
-  const skala = 2.15 / Math.max(rawSize.x, rawSize.z);
+  const skala = 2.15 / Math.max(rawSize.x, rawSize.y, rawSize.z);
   bed.scale.setScalar(skala);
 
   const box = new THREE.Box3().setFromObject(bed);
   const center = box.getCenter(new THREE.Vector3());
   bed.position.set(pusatLengkungX - center.x, tinggiLantai2 - box.min.y, 1.15 - center.z);
   scene.add(bed);
-  bed.updateMatrixWorld(true);
-
-  const mattressBox = new THREE.Box3().setFromObject(matratzeMesh || bed);
-  const mattressSize = mattressBox.getSize(new THREE.Vector3());
-  const mattressCenter = mattressBox.getCenter(new THREE.Vector3());
-  const mattressTopY = mattressBox.max.y;
-
-  // pillow
-  gltfLoader.load('../template/pillows.glb', (gPillow) => {
-    const pillow = gPillow.scene;
-    pillow.traverse((child) => {
-      if (child.isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-      }
-    });
-
-    const pRawBox = new THREE.Box3().setFromObject(pillow);
-    const pRawSize = pRawBox.getSize(new THREE.Vector3());
-    pillow.scale.setScalar((mattressSize.x * 0.65) / pRawSize.x);
-
-    const pBox = new THREE.Box3().setFromObject(pillow);
-    const pCenter = pBox.getCenter(new THREE.Vector3());
-    const pDepth = pBox.max.z - pBox.min.z;
-    const targetZ = mattressBox.min.z + pDepth * 0.55;
-    pillow.position.set(mattressCenter.x - pCenter.x, mattressTopY - pBox.min.y, targetZ - pCenter.z);
-    scene.add(pillow);
-  });
 });
 
-// Drafting table
-gltfLoader.load('../template/Drafting_Tables.glb', (gltf) => {
-  const dt = gltf.scene;
-  const warnaDT = {
-    mat18: 0xffffff, 
-    mat19: 0xffb6c1, 
-    mat20: 0xe6d4be, 
-    mat5:  0xff8da1, 
-    mat3:  0xffb6c1, 
+// manggil template desktop_design_cute warna pink (hilangkan bagian ungu) mepet tembok belakang
+gltfLoader.load('../template/desktop_design_cute.glb', (gltf) => {
+  const desk = gltf.scene;
+  const warnaPinkDesk = {
+    Material_76: 0xffc2cd, // meja
+    Material_72: 0xffd1dc, // laci
+    Material_65: 0xff8da1, // aksen & rak
+    Material_66: 0xff8da1, // kursi
+    Material_59: 0xff8da1, // keyboard
+    Material_60: 0xffb6c1, // tombol keyboard ungu -> pink
+    Material_64: 0xffb6c1,
+    Material_80: 0xff8da1,
+    Material_58: 0xffd1dc,
+    Material_83: 0xffc2cd,
+    Material_88: 0xff8da1,
+    Material_63: 0xff8da1,
+    Str001__0: 0xffb6c1,
   };
-
-  dt.traverse((child) => {
+  desk.traverse((child) => {
     if (!child.isMesh) return;
     child.castShadow = true;
     child.receiveShadow = true;
-    if (warnaDT[child.material.name] !== undefined) {
-      child.material.color.setHex(warnaDT[child.material.name]);
+    const matName = child.material.name;
+    if (warnaPinkDesk[matName] !== undefined) {
+      if (matName === 'Material_76' || matName === 'Material_72') {
+        child.material.map = null;
+      }
+      child.material.color.setHex(warnaPinkDesk[matName]);
+      child.material.needsUpdate = true;
     }
   });
 
-  const rawBox = new THREE.Box3().setFromObject(dt);
+  const rawBox = new THREE.Box3().setFromObject(desk);
   const rawSize = rawBox.getSize(new THREE.Vector3());
-  const skala = 1.55 / Math.max(rawSize.x, rawSize.z);
-  dt.scale.setScalar(skala);
-  dt.rotation.y = Math.PI;
+  const skala = 1.55 / Math.max(rawSize.x, rawSize.y, rawSize.z);
+  desk.scale.setScalar(skala);
+  desk.rotation.y = 0;
 
-  const box = new THREE.Box3().setFromObject(dt);
+  const box = new THREE.Box3().setFromObject(desk);
   const center = box.getCenter(new THREE.Vector3());
-  dt.position.set(6.55 - center.x, tinggiLantai2 - box.min.y, 0.8 - center.z);
-  scene.add(dt);
+  desk.position.set(6.55 - center.x, tinggiLantai2 - box.min.y, 0.68 - center.z);
+  scene.add(desk);
 });
 
 // fungsi untuk muat file .glb langsung dari folder template/
@@ -467,29 +548,11 @@ gltfLoader.load('../template/Canvas.glb', (gltf) => {
   scene.add(obj);
 });
 
-// meja rias
-loadTemplateGLB('luxury_makeup__table_design.glb', 3.05, tinggiLantai2, 0.45, 0, 1.4);
+// manggil template standing mirror di sebelah baby girl closet
+loadTemplateGLB('standing_mirror.glb', 3.15, tinggiLantai2, 0.35, 0, 1.35);
 
-// standing mirror
-loadTemplateGLB('standing_mirror.glb', 2.25, tinggiLantai2, 0.35, 0, 1.35);
-
-// polaroid
-loadTemplateGLB('Polaroids by Jarlan Perez - 6BgcoF0LL6y.glb', 6.55, tinggiLantai2 + 1.0, 0.06, -Math.PI / 2, 0.9);
-
-// Kursi meja rias
-loadTemplateGLB('Chair by Quaternius - kLViSk9EhX.glb', 3.05, tinggiLantai2, 1.15, Math.PI, 0.75, {
-  Wood: 0xff8da1,
-  Cushing: 0xffffff,
-});
-
-// kursi depan kasur
-loadTemplateGLB('kursi kamar.glb', pusatLengkungX, tinggiLantai2, 2.55, 0, 1.35, {
-  root_0: 0xffffff,
-  root_1: 0xffffff,
-  root_2: 0xffffff,
-  root_3: 0xffffff,
-  root_4: 0xffffff,
-});
+// polaroid dikeataskan di dinding belakang
+loadTemplateGLB('Polaroids by Jarlan Perez - 6BgcoF0LL6y.glb', 6.55, tinggiLantai2 + 1.35, 0.06, -Math.PI / 2, 0.9);
 
 // TV
 const tvX = pusatLengkungX;
@@ -508,8 +571,60 @@ loadTemplateGLB('Kursi_ruang tengah .glb', 5.60, 0, 6.95, Math.PI + 0.55, 1.1, {
   Bean_Bag: 0x62AEEB,
 });
 
-// kulkas
-loadTemplateGLB('fridge.glb', 7.25, 0, 3.45, 0, 1.55);
+// ubah warna kuning pada tekstur little_yellow_fridge menjadi butter yellow (rak & detail dalam tetap asli)
+function makeButterYellowFridgeTexture(tex) {
+  const img = tex.image;
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+
+  const imgData = ctx.getImageData(0, 0, c.width, c.height);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    if (r > 140 && g > 110 && b < 100 && r - b > 50) {
+      const shade = 0.78 + 0.24 * (Math.max(r, g, b) / 255);
+      d[i] = Math.min(255, Math.round(255 * shade));
+      d[i + 1] = Math.min(255, Math.round(240 * shade));
+      d[i + 2] = Math.min(255, Math.round(170 * shade));
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  const newTex = new THREE.CanvasTexture(c);
+  newTex.flipY = tex.flipY;
+  newTex.colorSpace = THREE.SRGBColorSpace;
+  return newTex;
+}
+
+// kulkas little_yellow_fridge diubah menjadi warna butter yellow
+gltfLoader.load('../template/little_yellow_fridge.glb', (gltf) => {
+  const fridge = gltf.scene;
+  fridge.traverse((child) => {
+    if (!child.isMesh) return;
+    child.castShadow = true;
+    child.receiveShadow = true;
+    if (child.material?.map) {
+      child.material = child.material.clone();
+      child.material.map = makeButterYellowFridgeTexture(child.material.map);
+      child.material.color.setHex(0xffffff);
+      child.material.needsUpdate = true;
+    }
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(fridge);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  const skala = 1.55 / Math.max(rawSize.x, rawSize.y, rawSize.z);
+  fridge.scale.setScalar(skala);
+  fridge.rotation.y = 0;
+
+  const box = new THREE.Box3().setFromObject(fridge);
+  const center = box.getCenter(new THREE.Vector3());
+  fridge.position.set(7.25 - center.x, 0 - box.min.y, 3.55 - center.z);
+  scene.add(fridge);
+});
 
 // karpet lantai 1
 gltfLoader.load('../template/rugs_pack.glb', (gltf) => {
@@ -578,8 +693,8 @@ loadTemplateGLB('Carpet.glb', pusatLengkungX, tinggiLantai2 + 0.01, 2.8, 0, 2.0,
   carpetDarker: 0xff8da1,
 });
 
-// lemari lantai 2
-loadTemplateGLB('wardrobe.glb', 0.85, tinggiLantai2, 0.60, Math.PI / 2, 2.0);
+// lemari lantai 2 baby_girl_closet di sebelah standing mirror
+loadTemplateGLB('baby_girl_closet.glb', 2.08, tinggiLantai2, 0.35, 0, 2.05);
 
 //AC
 gltfLoader.load('../template/AC.glb', (gltf) => {
@@ -606,11 +721,134 @@ gltfLoader.load('../template/AC.glb', (gltf) => {
   scene.add(ac);
 });
 
-// rak buku
-loadTemplateGLB('Bookcase with Books.glb', 1.95, 0, 3.15, 0, 1.5, {
-  Wood1: 0xffffff,
-  Wood2: 0xffffff,
-  DarkWood: 0xffffff,
+// jendela bertirai di bawah AC (kusen & batang putih, gorden pink senada selimut kasur)
+gltfLoader.load('../kamar_bbl/window.glb', (gltf) => {
+  const win = gltf.scene;
+  const warnaWin = {
+    lambert2: 0xFFFFFF, // batang gorden -> putih
+    lambert3: 0xFF82AF, // gorden -> pink cerah sama kayak selimut kasur
+    lambert7: 0xFFFFFF, // kusen dalam -> putih
+    blinn1:   0xFFFFFF, // kusen luar -> putih
+  };
+  win.traverse((child) => {
+    if (child.isMesh && child.material) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      const hex = warnaWin[child.material.name];
+      if (hex !== undefined) {
+        child.material = new THREE.MeshStandardMaterial({
+          color: hex,
+          metalness: 0.05,
+          roughness: 0.55,
+          side: THREE.DoubleSide,
+        });
+      }
+    }
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(win);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  win.scale.setScalar(2.05 / (rawSize.y || 1));
+  win.updateMatrixWorld(true);
+
+  const box = new THREE.Box3().setFromObject(win);
+  const center = box.getCenter(new THREE.Vector3());
+  win.position.set(-0.03 - box.min.x, 0.72 - box.min.y, 6 - center.z);
+  scene.add(win);
+});
+
+// warnai setiap buku terpisah di dalam satu mesh dengan palet warna ruangan
+function warnaiBukuPerPulau(geo, palet) {
+  const idx = geo.index;
+  const pos = geo.attributes.position;
+  if (!idx || !pos) return;
+
+  const vertCount = pos.count;
+  const parent = Array.from({ length: vertCount }, (_, i) => i);
+  const find = (x) => {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  };
+  const union = (a, b) => {
+    const ra = find(a), rb = find(b);
+    if (ra !== rb) parent[ra] = rb;
+  };
+
+  // satukan vertex berdasarkan posisi sama dan segitiga yang terhubung
+  const posMap = new Map();
+  for (let i = 0; i < vertCount; i++) {
+    const k = `${Math.round(pos.getX(i) * 100)},${Math.round(pos.getY(i) * 100)},${Math.round(pos.getZ(i) * 100)}`;
+    if (posMap.has(k)) union(i, posMap.get(k));
+    else posMap.set(k, i);
+  }
+  for (let i = 0; i < idx.count; i += 3) {
+    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
+    union(a, b);
+    union(b, c);
+  }
+
+  const rootColor = new Map();
+  const colors = new Float32Array(vertCount * 3);
+  const tmpColor = new THREE.Color();
+  let nextSlot = 0;
+  for (let i = 0; i < vertCount; i++) {
+    const r = find(i);
+    if (!rootColor.has(r)) {
+      rootColor.set(r, palet[nextSlot++ % palet.length]);
+    }
+    tmpColor.setHex(rootColor.get(r));
+    colors[i * 3] = tmpColor.r;
+    colors[i * 3 + 1] = tmpColor.g;
+    colors[i * 3 + 2] = tmpColor.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
+// rak buku bookcase_with_books dengan warna disesuaikan tema kamar
+gltfLoader.load('../template/bookcase_with_books.glb', (gltf) => {
+  const rak = gltf.scene;
+  const paletBuku = [0xff82af, 0x89c7e7, 0xfff099, 0xffb6c1, 0xfffaf3];
+
+  rak.traverse((child) => {
+    if (!child.isMesh) return;
+    child.castShadow = true;
+    child.receiveShadow = true;
+
+    const n = child.name;
+    if (n.includes('livros') || n.includes('Livros')) {
+      warnaiBukuPerPulau(child.geometry, paletBuku);
+      child.material = new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        metalness: 0,
+        roughness: 0.80,
+      });
+    } else {
+      let hex = 0xffffff;
+      if (n.includes('polySurface6')) hex = 0xffd1dc; // panel belakang dalam rak -> pink muda
+      else if (n.includes('polySurface2')) hex = 0x89c7e7; // lis mahkota atas -> biru pastel
+      else if (n.includes('pCylinder11')) hex = 0xffffff; // bagian kabinet bawah -> putih
+      else if (n.includes('pCylinder1')) hex = 0xffe885; // pegangan kecil -> butter yellow
+
+      child.material = new THREE.MeshStandardMaterial({
+        color: hex,
+        metalness: 0,
+        roughness: 0.72,
+      });
+    }
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(rak);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  rak.scale.setScalar(1.5 / Math.max(rawSize.x, rawSize.y, rawSize.z));
+  rak.rotation.y = -Math.PI / 2;
+
+  const box = new THREE.Box3().setFromObject(rak);
+  const center = box.getCenter(new THREE.Vector3());
+  rak.position.set(1.95 - center.x, 0 - box.min.y, 3.20 - center.z);
+  scene.add(rak);
 });
 
 // step stool 
