@@ -149,7 +149,7 @@ function loadHomeModel(file, x = 0, z = 0, rotY = 0, pinkWall = false, scale = 1
 }
 
 // Alas pulau melayang disamakan dengan home lain (little_floating_island.glb)
-gltfLoader.load('../buttercup/little_floating_island.glb', (gltf) => {
+gltfLoader.load('./little_floating_island.glb', (gltf) => {
   const islandModel = gltf.scene;
   const builtInToRemove = new Set([
     'Cube.001_1', 'Cube.002_2', 'Cube.003_3', 'Cube.004_4',
