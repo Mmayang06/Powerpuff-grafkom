@@ -1,7 +1,8 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js';
-import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/controls/OrbitControls.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/loaders/GLTFLoader.js';
-import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/geometries/RoundedBoxGeometry.js';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createButtercup } from '../../characters/buttercup.js';
 
 // Renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -46,8 +47,9 @@ scene.add(floatingGroup);
 function prepShadows(obj) {
   obj.traverse((child) => {
     if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
+      const isBackOutline = child.material?.side === THREE.BackSide;
+      child.castShadow = !isBackOutline;
+      child.receiveShadow = !isBackOutline;
     }
   });
 }
@@ -824,7 +826,7 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
   const yard = new THREE.Group();
   parentGroup.add(yard);
 
-  function placeModel(model, { x, yOffset = -0.015, z, rotY = 0, scale = 1, alignToSlope = false }) {
+  function placeModel(model, { x, yOffset = -0.015, z, rotY = 0, scale = 1, alignToSlope = false, groundHalf = null }) {
     model.scale.setScalar(scale);
     if (alignToSlope) {
       const yL = getGroundY(x - 0.35, z);
@@ -843,7 +845,9 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
     const box = new THREE.Box3().setFromObject(model);
     const center = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
-    const groundY = alignToSlope ? getGroundY(x, z) : getGroundY(x, z, size.x * 0.4, size.z * 0.4);
+    const hw = groundHalf !== null ? groundHalf : size.x * 0.4;
+    const hd = groundHalf !== null ? groundHalf : size.z * 0.4;
+    const groundY = alignToSlope ? getGroundY(x, z) : getGroundY(x, z, hw, hd);
     model.position.set(x - center.x, groundY + yOffset - box.min.y, z - center.z);
     yard.add(model);
   }
@@ -1029,6 +1033,46 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
     }
   });
 
+  // Buttercup
+  const buttercup = createButtercup();
+  placeModel(buttercup, { x: 2.22, z: 1.92, rotY: 0.25, scale: 0.29, yOffset: 0.008, groundHalf: 0 });
+  const buttercupBaseRotY = buttercup.rotation.y;
+
+  const smooth01 = (t) => {
+    const c = THREE.MathUtils.clamp(t, 0, 1);
+    return c * c * (3 - 2 * c);
+  };
+
+  yard.userData.update = (elapsed) => {
+    const head = buttercup.userData.head;
+
+    // Transisi sidakep
+    const poseCycle = elapsed % 6.0;
+    let pose = 0;
+    if (poseCycle >= 1.6 && poseCycle < 2.3) {
+      pose = smooth01((poseCycle - 1.6) / 0.7);
+    } else if (poseCycle >= 2.3 && poseCycle < 4.7) {
+      pose = 1;
+    } else if (poseCycle >= 4.7 && poseCycle < 5.4) {
+      pose = 1 - smooth01((poseCycle - 4.7) / 0.7);
+    }
+
+    buttercup.userData.setPose?.(pose);
+    buttercup.rotation.y = buttercupBaseRotY + Math.sin(elapsed * 1.35) * 0.14;
+
+    if (head) {
+      head.position.y = Math.sin(elapsed * 2.6) * 0.018;
+      head.rotation.y = Math.sin(elapsed * 1.25) * 0.22;
+      head.rotation.z = Math.sin(elapsed * 1.9 + 0.5) * 0.09 + pose * 0.04;
+      head.rotation.x = Math.sin(elapsed * 2.8) * 0.05 + pose * 0.05;
+    }
+
+    // Kedip mata
+    const blinkCycle = elapsed % 4.0;
+    const isBlink = (blinkCycle > 3.55 && blinkCycle < 3.66) || (blinkCycle > 3.76 && blinkCycle < 3.87);
+    buttercup.userData.setBlink?.(isBlink);
+  };
+
   return yard;
 }
 
@@ -1046,6 +1090,7 @@ gltfLoader.load('./little_floating_island.glb', (gltf) => {
     'Cube.001_1', 'Cube.002_2', 'Cube.003_3', 'Cube.004_4',
     'Object_7', 'Object_8', 'Object_10', 'Object_12', 'Object_14',
     'Cube.008_8', 'Cube.007_7', 'Object_21', 'Object_23', 'Object_24',
+    'Cube.006_6', 'Object_16', 'Cube.005_5', 'Object_18', 'Object_19',
   ]);
   const toRemove = [];
   islandModel.traverse((child) => {
