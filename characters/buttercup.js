@@ -14,6 +14,8 @@ export function createButtercup() {
     const mat_rambut = new THREE.MeshLambertMaterial({color: 0x111111,side: THREE.DoubleSide});
 
     const buttercup = new THREE.Group();
+    const kepalaGroup = new THREE.Group();
+    buttercup.add(kepalaGroup);
 
     // kepala buttercup
     function buatKepala() {
@@ -22,7 +24,7 @@ export function createButtercup() {
         kepala_mesh.scale.set(1.15, 0.95, 0.96);
         return kepala_mesh;
     }
-    buttercup.add(buatKepala());
+    kepalaGroup.add(buatKepala());
 
     // rambut buttercup
     function buatRambut() {
@@ -94,7 +96,7 @@ export function createButtercup() {
         return grup_rambut;
     }
 
-    buttercup.add(buatRambut());
+    kepalaGroup.add(buatRambut());
 
     // mata buttercup
     const grup_mata = new THREE.Group();
@@ -129,6 +131,15 @@ export function createButtercup() {
     geo_garis_kelopak.rotateX(Math.PI / 2);
     geo_garis_kelopak.rotateX(-0.15);
 
+    const geo_kedip_tutup = new THREE.SphereGeometry(1.022, 36, 20, 0, Math.PI * 2, 0, 0.415);
+    geo_kedip_tutup.rotateX(Math.PI / 2);
+    const geo_kedip_garis = new THREE.TorusGeometry(1.024, 0.012, 10, 32, 0.72);
+    geo_kedip_garis.rotateZ(Math.PI / 2 - 0.36);
+    geo_kedip_garis.rotateX(Math.PI / 2);
+
+    const lidList = [];
+    const kedipList = [];
+
         function buatMata(sisi) {
         const mata = new THREE.Group();
         mata.rotation.set(0.04, sisi * 0.43, 0, 'YXZ');
@@ -145,14 +156,25 @@ export function createButtercup() {
         const highlight = new THREE.Mesh(geo_putih_dalem, material_mata_putih);
         highlight.rotation.set(-0.07, -sisi * 0.06, 0);
 
-        // kelopak garis  miring
+        // kelopak garis miring
+        const lidGroup = new THREE.Group();
         const kelopak = new THREE.Mesh(geo_kelopak, material_kulit);
         kelopak.rotation.z = sisi * 0.35;
 
         const garis_kelopak = new THREE.Mesh(geo_garis_kelopak, material_mata_hitam);
         garis_kelopak.rotation.z = sisi * 0.35;
+        lidGroup.add(kelopak, garis_kelopak);
+        lidList.push({ lidGroup, kelopak, garis_kelopak, sisi });
 
-        mata.add(outline, sklera, iris, pupil, highlight, kelopak, garis_kelopak);
+        const kedipGroup = new THREE.Group();
+        kedipGroup.add(
+            new THREE.Mesh(geo_kedip_tutup, material_kulit),
+            new THREE.Mesh(geo_kedip_garis, material_mata_hitam)
+        );
+        kedipGroup.visible = false;
+        kedipList.push(kedipGroup);
+
+        mata.add(outline, sklera, iris, pupil, highlight, lidGroup, kedipGroup);
         return mata;
     }
 
@@ -164,23 +186,28 @@ export function createButtercup() {
         mulut.position.set(0, -0.46, 1.075);
         mulut.rotation.z = Math.PI;
         mulut.rotation.x = 0.38;
-        buttercup.add(mulut);
+        kepalaGroup.add(mulut);
 
     grup_mata.add(mata_kiri, mata_kanan);
-    buttercup.add(grup_mata);
+    kepalaGroup.add(grup_mata);
+
+    buttercup.userData.head = kepalaGroup;
+    buttercup.userData.setBlink = (closed) => {
+        kedipList.forEach((k) => { k.visible = closed; });
+    };
 
     // baju buttercup
     function baju() {
         const grup_badan = new THREE.Group();
 
-        const gaun_atas = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.26, 32), mat_baju_hijau);
-        gaun_atas.position.set(0, -1.18, -0.04);
+        const gaun_atas = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.37, 0.32, 32), mat_baju_hijau);
+        gaun_atas.position.set(0, -1.21, -0.04);
 
-        const gaun_sabuk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.22, 32), mat_baju_hitam);
-        gaun_sabuk.position.set(0, -1.42, -0.04);
+        const gaun_sabuk = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.46, 0.32, 32), mat_baju_hitam);
+        gaun_sabuk.position.set(0, -1.53, -0.04);
 
-        const gaun_bawah = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.41, 0.13, 32), mat_baju_hijau);
-        gaun_bawah.position.set(0, -1.595, -0.04);
+        const gaun_bawah = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.55, 0.30, 32), mat_baju_hijau);
+        gaun_bawah.position.set(0, -1.84, -0.04);
 
         grup_badan.add(gaun_atas, gaun_sabuk, gaun_bawah);
         return grup_badan;
@@ -188,73 +215,104 @@ export function createButtercup() {
 
     buttercup.add(baju());
 
-    // tangan sidakep buttercup
-    function buatTangan(sisi, diDepan = false) {
-        const tangan = new THREE.Group();
-        // 1. Lengan atas
-        const geo_lengan_atas = new THREE.CapsuleGeometry(0.105, 0.16, 12, 20);
-        geo_lengan_atas.rotateX(Math.PI / 2);
-        const lengan_atas = new THREE.Mesh(geo_lengan_atas, material_kulit);
-        lengan_atas.position.set(sisi * 0.24, -1.17, 0.10);
-        lengan_atas.rotation.set(0.32, sisi * 0.15, 0);
-        tangan.add(lengan_atas);
+    // tangan buttercup
+    const armPoses = [];
 
-        // bayangan lengan atas
-        const geo_bayangan_atas = new THREE.CapsuleGeometry(0.115, 0.16, 12, 20);
-        geo_bayangan_atas.rotateX(Math.PI / 2);
+    function buatTangan(sisi, diDepan = false) {
+        const bahu = new THREE.Group();
+        bahu.position.set(sisi * 0.32, -1.18, 0.04);
+
+        const geo_lengan_atas = new THREE.CapsuleGeometry(0.105, 0.14, 12, 20);
+        const lengan_atas = new THREE.Mesh(geo_lengan_atas, material_kulit);
+        lengan_atas.position.set(0, -0.09, 0);
+        bahu.add(lengan_atas);
+
+        const geo_bayangan_atas = new THREE.CapsuleGeometry(0.115, 0.14, 12, 20);
         const bayangan_atas = new THREE.Mesh(geo_bayangan_atas, material_bayangan_kulit);
         bayangan_atas.position.copy(lengan_atas.position);
-        bayangan_atas.rotation.copy(lengan_atas.rotation);
-        tangan.add(bayangan_atas);
+        bahu.add(bayangan_atas);
 
-        // 2. Lengan bawah
-        const geo_lengan_depan = new THREE.CapsuleGeometry(0.125, 0.18, 16, 24);
-        geo_lengan_depan.rotateZ(Math.PI / 2); 
+        const elbow = new THREE.Group();
+        elbow.position.set(0, -0.18, 0);
+        bahu.add(elbow);
+
+        const geo_lengan_depan = new THREE.CapsuleGeometry(0.118, 0.16, 16, 24);
         const lengan_depan = new THREE.Mesh(geo_lengan_depan, material_kulit);
-        const zDepan = diDepan ? 0.305 : 0.235; 
-        lengan_depan.position.set(sisi * 0.215, -1.21, zDepan);
-        lengan_depan.rotation.y = sisi * 0.42;   // melengkung masuk
-        lengan_depan.rotation.z = -sisi * 0.15;  // miring 
-        tangan.add(lengan_depan);
+        lengan_depan.position.set(0, -0.12, 0);
+        elbow.add(lengan_depan);
 
-        // bayangan lengan bawah
-        const geo_bayangan_depan = new THREE.CapsuleGeometry(0.137, 0.18, 16, 24);
-        geo_bayangan_depan.rotateZ(Math.PI / 2);
+        const geo_bayangan_depan = new THREE.CapsuleGeometry(0.130, 0.16, 16, 24);
         const bayangan_depan = new THREE.Mesh(geo_bayangan_depan, material_bayangan_kulit);
         bayangan_depan.position.copy(lengan_depan.position);
-        bayangan_depan.rotation.copy(lengan_depan.rotation);
-        tangan.add(bayangan_depan);
+        elbow.add(bayangan_depan);
 
-        return tangan;
+        const qBahuIdle = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, sisi * 0.42));
+        const qElbowIdle = new THREE.Quaternion();
+
+        const qBahuSidakep = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.30, -sisi * 0.18, -sisi * 0.12));
+        bahu.quaternion.copy(qBahuSidakep);
+        bahu.updateMatrixWorld(true);
+        const elbowWorld = new THREE.Vector3(0, -0.18, 0).applyMatrix4(bahu.matrixWorld);
+        const targetWrist = new THREE.Vector3(-sisi * 0.06, -1.29, diDepan ? 0.38 : 0.29);
+        const dirLocal = targetWrist.sub(elbowWorld).normalize().applyQuaternion(qBahuSidakep.clone().invert());
+        const qElbowSidakep = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dirLocal);
+
+        armPoses.push({ bahu, elbow, qBahuIdle, qElbowIdle, qBahuSidakep, qElbowSidakep });
+        return bahu;
     }
-    buttercup.add(buatTangan(-1, true));  // Tangan kiri
-    buttercup.add(buatTangan(1, false));  // Tangan kanan
+    const armL = buatTangan(-1, true);
+    const armR = buatTangan(1, false);
+    buttercup.add(armL, armR);
 
     function buatKaki(sisi) {
         const kaki = new THREE.Group();
 
         const geo_kaus = new THREE.CylinderGeometry(0.145, 0.135, 0.50, 24);
         const kaus = new THREE.Mesh(geo_kaus, mat_putih);
-        kaus.position.set(0, -1.36, 0);
+        kaus.position.set(0, -0.25, 0);
         kaki.add(kaus);
 
         const geo_sepatu = new THREE.SphereGeometry(0.17, 24, 24);
         const sepatu = new THREE.Mesh(geo_sepatu, mat_hitam);
         sepatu.scale.set(0.95, 0.75, 1.32);
-        sepatu.position.set(0, -1.65, 0.05);
+        sepatu.position.set(0, -0.54, 0.05);
         kaki.add(sepatu);
 
         const geo_detail = new THREE.SphereGeometry(0.09, 16, 16);
         const detail = new THREE.Mesh(geo_detail, mat_putih);
         detail.scale.set(0.95, 0.42, 0.85);
-        detail.position.set(0, -1.545, 0.07);
+        detail.position.set(0, -0.435, 0.07);
         kaki.add(detail);
 
-        kaki.position.set(sisi * 0.21, -0.35, -0.02);
+        kaki.position.set(sisi * 0.21, -1.96, -0.02);
         return kaki;
     }
-    buttercup.add(buatKaki(-1)); // Kaki kiri
-    buttercup.add(buatKaki(1));  // Kaki kanan
+    const legL = buatKaki(-1);
+    const legR = buatKaki(1);
+    buttercup.add(legL, legR);
+
+    buttercup.userData.arms = [armL, armR];
+    buttercup.userData.legs = [legL, legR];
+    buttercup.userData.setPose = (t = 1) => {
+        const p = THREE.MathUtils.clamp(t, 0, 1);
+        armPoses.forEach(({ bahu, elbow, qBahuIdle, qElbowIdle, qBahuSidakep, qElbowSidakep }) => {
+            bahu.quaternion.slerpQuaternions(qBahuIdle, qBahuSidakep, p);
+            elbow.quaternion.slerpQuaternions(qElbowIdle, qElbowSidakep, p);
+        });
+        lidList.forEach(({ lidGroup, kelopak, garis_kelopak, sisi }) => {
+            lidGroup.rotation.x = THREE.MathUtils.lerp(-0.27, 0, p);
+            const zAng = THREE.MathUtils.lerp(0, sisi * 0.35, p);
+            kelopak.rotation.z = zAng;
+            garis_kelopak.rotation.z = zAng;
+        });
+        mulut.scale.set(
+            THREE.MathUtils.lerp(1.12, 0.94, p),
+            THREE.MathUtils.lerp(1.22, 0.80, p),
+            1
+        );
+        mulut.rotation.z = Math.PI - THREE.MathUtils.lerp(0, 0.10, p);
+    };
+    buttercup.userData.setPose(1);
 
     return buttercup;
 }
