@@ -18,7 +18,7 @@ scene.background = new THREE.Color(0xdcf2e4);
 
 // Kamera
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
-camera.position.set(8.8, 5.8, 11.2);
+camera.position.set(10.0, 6.4, 12.6);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -33,6 +33,10 @@ const sun = new THREE.DirectionalLight(0xfff5e4, 1.65);
 sun.position.set(10, 15, 10);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -6.2;
+sun.shadow.camera.right = 6.2;
+sun.shadow.camera.top = 6.2;
+sun.shadow.camera.bottom = -6.2;
 scene.add(sun);
 
 // Grup utama pulau & rumah
@@ -52,21 +56,80 @@ function prepShadows(obj) {
 function createButtercupHouse() {
   const house = new THREE.Group();
 
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf3efe4, roughness: 0.78 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f2, roughness: 0.55 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x4b5e40, roughness: 0.72 });
-  const greenMat = new THREE.MeshStandardMaterial({ color: 0x6b8259, roughness: 0.62 });
-  const deepGreenMat = new THREE.MeshStandardMaterial({ color: 0x435438, roughness: 0.68 });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x969186, roughness: 0.88 });
-  const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0x7c776c, roughness: 0.9 });
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0x6b4d38, roughness: 0.55 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xe4bf6a, metalness: 0.65, roughness: 0.3 });
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x826348, roughness: 0.75 });
+  function createSidingTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#FFFDF8';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 32) {
+      ctx.fillStyle = 'rgba(210, 202, 188, 0.36)';
+      ctx.fillRect(0, y, 256, 3);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+      ctx.fillRect(0, y + 3, 256, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2.5);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  function createShingleTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#6DB884';
+    ctx.fillRect(0, 0, 256, 256);
+    const rows = 8;
+    const cols = 6;
+    const rowH = 256 / rows;
+    const colW = 256 / cols;
+    for (let r = 0; r < rows; r++) {
+      const y = r * rowH;
+      const offset = (r % 2) * (colW / 2);
+      for (let col = -1; col <= cols; col++) {
+        const x = col * colW + offset;
+        ctx.fillStyle = (r + col) % 2 === 0 ? 'rgba(255, 255, 255, 0.08)' : 'rgba(60, 125, 80, 0.09)';
+        ctx.fillRect(x, y, colW - 2, rowH - 2);
+        ctx.strokeStyle = 'rgba(54, 114, 72, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, colW, rowH);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 2.2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: createSidingTexture(), roughness: 0.78 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.55 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: createShingleTexture(), roughness: 0.72 });
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x8ADBA0, roughness: 0.60 });
+  const deepGreenMat = new THREE.MeshStandardMaterial({ color: 0x4E9465, roughness: 0.65 });
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0xE5E0D5, roughness: 0.85 });
+  const darkStoneMat = new THREE.MeshStandardMaterial({ color: 0xCFC9BC, roughness: 0.88 });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0xC49168, roughness: 0.58 });
+  const lanternMat = new THREE.MeshStandardMaterial({ color: 0x454B4E, metalness: 0.35, roughness: 0.45 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xFFD94A, metalness: 0.45, roughness: 0.30 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0xC99E7A, roughness: 0.72 });
+  const potMat = new THREE.MeshStandardMaterial({ color: 0xD28A6C, roughness: 0.76 });
+  const flowerMats = [
+    new THREE.MeshStandardMaterial({ color: 0xF7C6D4, roughness: 0.72 }),
+    new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.72 }),
+    new THREE.MeshStandardMaterial({ color: 0xC4EBF1, roughness: 0.72 }),
+  ];
   const glassMat = new THREE.MeshStandardMaterial({
-    color: 0xfff3b2,
-    emissive: 0xffdf78,
-    emissiveIntensity: 0.65,
-    roughness: 0.25,
+    color: 0xCFEFFF,
+    emissive: 0x9AD9FF,
+    emissiveIntensity: 0.22,
+    roughness: 0.18,
   });
   const smokeMat = new THREE.MeshStandardMaterial({
     color: 0xf7fbf5,
@@ -138,8 +201,11 @@ function createButtercupHouse() {
         bush.position.set(i * 0.095, boxY + 0.075, 0.075);
         win.add(bush);
         if (i % 2 === 0) {
-          const flower = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), trimMat);
-          flower.position.set(i * 0.095, boxY + 0.125, 0.09);
+          const flower = new THREE.Mesh(
+            new THREE.SphereGeometry(0.032, 8, 6),
+            flowerMats[Math.abs(i / 2) % flowerMats.length]
+          );
+          flower.position.set(i * 0.095, boxY + 0.128, 0.09);
           win.add(flower);
         }
       }
@@ -150,14 +216,14 @@ function createButtercupHouse() {
 
   function createLantern() {
     const lantern = new THREE.Group();
-    addBox(lantern, 0.045, 0.08, 0.05, 0, 0.06, 0.02, doorMat);
-    addBox(lantern, 0.03, 0.03, 0.08, 0, 0.08, 0.05, doorMat);
-    const topCap = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.05, 4), doorMat);
+    addBox(lantern, 0.045, 0.08, 0.05, 0, 0.06, 0.02, lanternMat);
+    addBox(lantern, 0.03, 0.03, 0.08, 0, 0.08, 0.05, lanternMat);
+    const topCap = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.05, 4), lanternMat);
     topCap.rotation.y = Math.PI / 4;
     topCap.position.set(0, 0.065, 0.085);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), glassMat);
     bulb.position.set(0, 0.015, 0.085);
-    addBox(lantern, 0.07, 0.015, 0.07, 0, -0.03, 0.085, doorMat);
+    addBox(lantern, 0.07, 0.015, 0.07, 0, -0.03, 0.085, lanternMat);
     lantern.add(topCap, bulb);
     return lantern;
   }
@@ -172,11 +238,37 @@ function createButtercupHouse() {
   sidePlinth.position.set(1.34, plinthH / 2, 0.12);
   house.add(sidePlinth);
 
-  const porch = new THREE.Mesh(new RoundedBoxGeometry(1.12, plinthH, 0.56, 2, 0.03), darkStoneMat);
-  porch.position.set(-0.35, plinthH / 2, 1.32);
-  const step1 = new THREE.Mesh(new RoundedBoxGeometry(0.92, 0.14, 0.28, 2, 0.02), stoneMat);
-  step1.position.set(-0.35, 0.07, 1.68);
+  const porch = new THREE.Mesh(new RoundedBoxGeometry(1.36, plinthH, 0.62, 2, 0.03), darkStoneMat);
+  porch.position.set(-0.35, plinthH / 2, 1.33);
+  const step1 = new THREE.Mesh(new RoundedBoxGeometry(0.84, 0.14, 0.26, 2, 0.02), stoneMat);
+  step1.position.set(-0.35, 0.07, 1.70);
   house.add(porch, step1);
+
+  // Keset pintu depan
+  const matMesh = new THREE.Mesh(new RoundedBoxGeometry(0.46, 0.025, 0.26, 2, 0.01), greenMat);
+  matMesh.position.set(-0.35, plinthH + 0.012, 1.27);
+  house.add(matMesh);
+
+  // Pagar teras mungil + pot bunga di kiri-kanan tangga
+  [-1, 1].forEach((side) => {
+    const railX = -0.35 + side * 0.62;
+    addBox(house, 0.045, 0.04, 0.56, railX, plinthH + 0.34, 1.32, trimMat);
+    addBox(house, 0.04, 0.03, 0.56, railX, plinthH + 0.08, 1.32, trimMat);
+    for (let z = 1.12; z <= 1.54; z += 0.14) {
+      addBox(house, 0.028, 0.26, 0.028, railX, plinthH + 0.21, z, trimMat);
+    }
+
+    const potX = -0.35 + side * 0.58;
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.062, 0.14, 14), potMat);
+    pot.position.set(potX, plinthH + 0.07, 1.50);
+    const shrub = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 10), deepGreenMat);
+    shrub.position.set(potX, plinthH + 0.19, 1.50);
+    const f1 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), flowerMats[side === -1 ? 0 : 1]);
+    f1.position.set(potX - 0.03, plinthH + 0.27, 1.53);
+    const f2 = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 6), flowerMats[2]);
+    f2.position.set(potX + 0.04, plinthH + 0.25, 1.51);
+    house.add(pot, shrub, f1, f2);
+  });
 
   // Dinding utama & sayap samping
   const mainWallH = 1.66;
@@ -201,7 +293,7 @@ function createButtercupHouse() {
 
   // Atap pelana utama
   const mainEaveY = plinthH + mainWallH - 0.04;
-  const mainRise = 1.12;
+  const mainRise = 0.82;
   const mainHalfZ = 1.20;
   const mainLenX = 2.78;
   const mainSlopeLen = Math.hypot(mainRise, mainHalfZ) + 0.12;
@@ -227,12 +319,27 @@ function createButtercupHouse() {
       0
     );
     addBox(house, mainLenX + 0.03, 0.07, 0.06, -0.05, mainEaveY - 0.02, side * mainHalfZ, trimMat);
+    [-1, 1].forEach((gx) => {
+      addBox(
+        house,
+        0.055,
+        0.075,
+        mainSlopeLen,
+        -0.05 + gx * (mainLenX / 2 - 0.015),
+        mainEaveY + mainRise / 2 + 0.01,
+        side * (mainHalfZ / 2),
+        trimMat,
+        side * mainAngle,
+        0,
+        0
+      );
+    });
   });
   addBox(house, mainLenX + 0.06, 0.11, 0.14, -0.05, mainEaveY + mainRise + 0.05, 0, greenMat);
 
   // Atap sayap kanan
   const sideEaveY = plinthH + sideWallH - 0.04;
-  const sideRise = 0.96;
+  const sideRise = 0.68;
   const sideHalfX = 0.72;
   const sideLenZ = 1.78;
   const sideSlopeLen = Math.hypot(sideRise, sideHalfX) + 0.12;
@@ -272,21 +379,22 @@ function createButtercupHouse() {
   });
   addBox(house, 0.13, 0.10, sideLenZ + 0.05, 1.34, sideEaveY + sideRise + 0.04, 0.12, greenMat);
 
-  const roundAtticWin = createWindow({ width: 0.38, isRound: true });
-  roundAtticWin.position.set(1.34, sideEaveY + 0.36, 0.87);
+  const roundAtticWin = createWindow({ width: 0.34, isRound: true });
+  roundAtticWin.position.set(1.34, sideEaveY + 0.28, 0.87);
   house.add(roundAtticWin);
 
   // Dormer atap depan
   const dormer = new THREE.Group();
-  dormer.position.set(-0.38, 2.25, 0.62);
+  dormer.position.set(-0.38, 2.06, 0.62);
   addBox(dormer, 0.62, 0.56, 0.62, 0, 0, 0, wallMat);
-  const dGable = createGableWall(0.62, 0.34, 0.62);
+  const dGable = createGableWall(0.62, 0.22, 0.62);
   dGable.position.set(0, 0.28, 0);
   dormer.add(dGable);
   [-1, 1].forEach((side) => {
-    addBox(dormer, 0.48, 0.08, 0.76, side * 0.21, 0.44, 0.03, roofMat, 0, 0, -side * 0.72);
+    addBox(dormer, 0.52, 0.08, 0.76, side * 0.16, 0.41, 0.03, roofMat, 0, 0, -side * 0.62);
+    addBox(dormer, 0.52, 0.06, 0.05, side * 0.16, 0.40, 0.40, trimMat, 0, 0, -side * 0.62);
   });
-  addBox(dormer, 0.10, 0.07, 0.78, 0, 0.61, 0.03, greenMat);
+  addBox(dormer, 0.10, 0.07, 0.78, 0, 0.53, 0.03, greenMat);
   const dormerWin = createWindow({ width: 0.34, height: 0.36, hasShutters: false, hasFlowerBox: false });
   dormerWin.position.set(0, 0.02, 0.31);
   dormer.add(dormerWin);
@@ -324,24 +432,38 @@ function createButtercupHouse() {
   knob.position.set(0.18, 0.48, 0.07);
   doorGroup.add(doorGlass, doorRing, knob);
 
-  addBox(doorGroup, 1.06, 0.08, 0.56, 0, 1.32, 0.28, roofMat);
-  addBox(doorGroup, 1.10, 0.05, 0.60, 0, 1.28, 0.28, trimMat);
-  addBox(doorGroup, 1.08, 0.04, 0.06, 0, 1.37, 0.54, greenMat);
+  addBox(doorGroup, 1.18, 0.08, 0.58, 0, 1.32, 0.29, roofMat);
+  addBox(doorGroup, 1.22, 0.05, 0.62, 0, 1.28, 0.29, trimMat);
+  addBox(doorGroup, 1.20, 0.04, 0.06, 0, 1.37, 0.56, greenMat);
 
-  [-0.44, 0.44].forEach((px) => {
+  [-0.48, 0.48].forEach((px) => {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.16, 12), trimMat);
-    post.position.set(px, 0.70, 0.49);
-    addBox(doorGroup, 0.11, 0.14, 0.11, px, 0.07, 0.49, stoneMat);
+    post.position.set(px, 0.70, 0.51);
+    addBox(doorGroup, 0.11, 0.14, 0.11, px, 0.07, 0.51, stoneMat);
     doorGroup.add(post);
   });
 
   const crestBg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.04, 20), trimMat);
   crestBg.rotation.x = Math.PI / 2;
-  crestBg.position.set(0, 1.42, 0.56);
+  crestBg.position.set(0, 1.42, 0.58);
   const crestCore = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.05, 20), greenMat);
   crestCore.rotation.x = Math.PI / 2;
-  crestCore.position.set(0, 1.42, 0.56);
-  doorGroup.add(crestBg, crestCore);
+  crestCore.position.set(0, 1.42, 0.58);
+
+  const starShape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? 0.07 : 0.032;
+    const a = Math.PI / 2 + (i * Math.PI) / 5;
+    if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  starShape.closePath();
+  const crestStar = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(starShape, { depth: 0.02, bevelEnabled: false }),
+    brassMat
+  );
+  crestStar.position.set(0, 1.42, 0.60);
+  doorGroup.add(crestBg, crestCore, crestStar);
 
   [-0.50, 0.50].forEach((lx) => {
     const l = createLantern();
@@ -374,30 +496,304 @@ function createButtercupHouse() {
   backWinR.position.set(0.42, plinthH + 0.84, -1.04);
   house.add(backWinL, backWinR);
 
-  // Dek belakang
-  const backDeck = new THREE.Mesh(new RoundedBoxGeometry(0.95, 0.22, 0.60, 2, 0.02), woodMat);
-  backDeck.position.set(1.42, 0.11, -0.92);
-  house.add(backDeck);
-  addBox(house, 0.92, 0.04, 0.04, 1.42, 0.56, -1.18, roofMat);
-  addBox(house, 0.04, 0.04, 0.56, 1.86, 0.56, -0.92, roofMat);
-  for (let i = 0; i <= 4; i++) {
-    addBox(house, 0.03, 0.34, 0.03, 0.98 + i * 0.22, 0.39, -1.18, roofMat);
+  // Teras & kolam belakang
+  const poolPatio = new THREE.Group();
+
+  function createPoolTileTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#B8E8F5';
+    ctx.fillRect(0, 0, 256, 256);
+    const step = 32;
+    for (let y = 0; y < 256; y += step) {
+      for (let x = 0; x < 256; x += step) {
+        if (((x + y) / step) % 2 === 0) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.fillRect(x, y, step, step);
+        }
+      }
+    }
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i <= 256; i += step) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
   }
-  for (let i = 0; i <= 2; i++) {
-    addBox(house, 0.03, 0.34, 0.03, 1.86, 0.39, -1.18 + i * 0.26, roofMat);
+
+  function createBeachBallTexture() {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    const colors = ['#FFFDF8', '#F7C6D4', '#FFFDF8', '#89C7E7', '#FFFDF8', '#7AC793'];
+    const segW = 256 / colors.length;
+    colors.forEach((col, idx) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(idx * segW, 0, segW + 1, 128);
+    });
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
   }
+
+  const tileMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, map: createPoolTileTexture(), roughness: 0.42 });
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x5AD8F0,
+    roughness: 0.12,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0.76,
+  });
+  const glassRailMat = new THREE.MeshStandardMaterial({
+    color: 0xDFF5FF,
+    roughness: 0.08,
+    metalness: 0.15,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+  });
+  const railPostMat = new THREE.MeshStandardMaterial({ color: 0xE8ECEF, metalness: 0.55, roughness: 0.28 });
+
+  // Teras sekeliling kolam
+  const patioH = plinthH + 0.08;
+  const patioY = plinthH - patioH / 2;
+
+  // Sayap kiri teras
+  const leftPatio = new THREE.Mesh(new RoundedBoxGeometry(0.92, patioH, 1.38, 2, 0.025), stoneMat);
+  leftPatio.position.set(-0.91, patioY, -1.81);
+  poolPatio.add(leftPatio);
+
+  for (let i = 0; i < 6; i++) {
+    const paver = new THREE.Mesh(new RoundedBoxGeometry(0.68, 0.022, 0.13, 2, 0.008), woodMat);
+    paver.position.set(-0.91, plinthH + 0.011, -1.25 - i * 0.21);
+    poolPatio.add(paver);
+  }
+
+  // Sayap kanan teras
+  const rightPatio = new THREE.Mesh(new RoundedBoxGeometry(0.82, patioH, 1.79, 2, 0.025), stoneMat);
+  rightPatio.position.set(1.56, patioY, -1.605);
+  poolPatio.add(rightPatio);
+
+  const rightDeckWood = new THREE.Mesh(new RoundedBoxGeometry(0.74, 0.024, 1.62, 2, 0.012), woodMat);
+  rightDeckWood.position.set(1.56, plinthH + 0.012, -1.60);
+  poolPatio.add(rightDeckWood);
+
+  // Pintu belakang
+  const backDoor = new THREE.Group();
+  backDoor.position.set(1.52, plinthH, -0.63);
+  backDoor.rotation.y = Math.PI;
+  const bdFrame = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.06, 0.06), trimMat);
+  bdFrame.position.set(0, 0.53, 0);
+  const bdLeaf = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.98, 0.072), doorMat);
+  bdLeaf.position.set(0, 0.49, 0.005);
+  const bdGlass = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.08), glassMat);
+  bdGlass.position.set(0, 0.70, 0.008);
+  const bdMullionV = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.36, 0.086), trimMat);
+  bdMullionV.position.set(0, 0.70, 0.008);
+  const bdMullionH = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.086), trimMat);
+  bdMullionH.position.set(0, 0.70, 0.008);
+  const bdKnob = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), brassMat);
+  bdKnob.position.set(0.14, 0.44, 0.055);
+  const bdStep = new THREE.Mesh(new RoundedBoxGeometry(0.54, 0.03, 0.14, 2, 0.008), stoneMat);
+  bdStep.position.set(0, 0.015, 0.06);
+  backDoor.add(bdFrame, bdLeaf, bdGlass, bdMullionV, bdMullionH, bdKnob, bdStep);
+  poolPatio.add(backDoor);
+
+  // Bingkai kolam
+  const backRim = new THREE.Mesh(new RoundedBoxGeometry(1.60, patioH, 0.16, 2, 0.02), stoneMat);
+  backRim.position.set(0.35, patioY, -2.42);
+  const frontRim = new THREE.Mesh(new RoundedBoxGeometry(1.60, patioH, 0.22, 2, 0.02), stoneMat);
+  frontRim.position.set(0.35, patioY, -1.23);
+  poolPatio.add(backRim, frontRim);
+
+  // Kolam renang
+  const pW = 1.60;
+  const pD = 1.00;
+  const pCX = 0.35;
+  const pCZ = -1.84;
+
+  const poolFloor = new THREE.Mesh(new THREE.BoxGeometry(pW, 0.02, pD), tileMat);
+  poolFloor.position.set(pCX, 0.07, pCZ);
+  poolPatio.add(poolFloor);
+
+  // Dinding kolam
+  const innerWallH = plinthH - 0.07;
+  const innerWallY = 0.07 + innerWallH / 2;
+  [
+    { w: pW, d: 0.02, x: pCX, z: pCZ - pD / 2 + 0.01 },
+    { w: pW, d: 0.02, x: pCX, z: pCZ + pD / 2 - 0.01 },
+    { w: 0.02, d: pD, x: pCX - pW / 2 + 0.01, z: pCZ },
+    { w: 0.02, d: pD, x: pCX + pW / 2 - 0.01, z: pCZ },
+  ].forEach(({ w, d, x, z }) => {
+    const iw = new THREE.Mesh(new THREE.BoxGeometry(w, innerWallH, d), tileMat);
+    iw.position.set(x, innerWallY, z);
+    poolPatio.add(iw);
+  });
+
+  // Tepi kolam
+  [
+    { w: pW + 0.14, d: 0.09, x: pCX, z: pCZ - pD / 2 - 0.03 },
+    { w: pW + 0.14, d: 0.09, x: pCX, z: pCZ + pD / 2 + 0.03 },
+    { w: 0.09, d: pD + 0.14, x: pCX - pW / 2 - 0.03, z: pCZ },
+    { w: 0.09, d: pD + 0.14, x: pCX + pW / 2 + 0.03, z: pCZ },
+  ].forEach(({ w, d, x, z }) => {
+    const coping = new THREE.Mesh(new RoundedBoxGeometry(w, 0.025, d, 2, 0.008), trimMat);
+    coping.position.set(x, plinthH + 0.01, z);
+    poolPatio.add(coping);
+  });
+
+  // Air kolam
+  const poolWater = new THREE.Mesh(new THREE.BoxGeometry(pW - 0.02, 0.02, pD - 0.02), waterMat);
+  poolWater.position.set(pCX, plinthH - 0.055, pCZ);
+  poolPatio.add(poolWater);
+
+  // Tangga kolam
+  const ladder = new THREE.Group();
+  ladder.position.set(pCX + pW / 2 + 0.02, plinthH + 0.02, pCZ);
+  ladder.rotation.y = -Math.PI / 2;
+  [-0.08, 0.08].forEach((lx) => {
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.010, 8, 16, Math.PI), railPostMat);
+    rail.rotation.y = Math.PI / 2;
+    rail.position.set(lx, 0.04, 0);
+    const downLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.15, 8), railPostMat);
+    downLeg.position.set(lx, -0.03, -0.065);
+    const backLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.010, 0.07, 8), railPostMat);
+    backLeg.position.set(lx, 0.01, 0.065);
+    ladder.add(rail, downLeg, backLeg);
+  });
+  const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 8), railPostMat);
+  rung.rotation.z = Math.PI / 2;
+  rung.position.set(0, -0.04, -0.065);
+  ladder.add(rung);
+  poolPatio.add(ladder);
+
+  // Pelampung & bola
+  [
+    { color: 0x7AC793, x: pCX - 0.44, z: pCZ - 0.12 },
+    { color: 0xF7C6D4, x: pCX - 0.02, z: pCZ + 0.16 },
+    { color: 0x89C7E7, x: pCX + 0.44, z: pCZ - 0.14 },
+  ].forEach((cfg) => {
+    const fGroup = new THREE.Group();
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.155, 0.056, 14, 24),
+      new THREE.MeshStandardMaterial({ color: cfg.color, roughness: 0.35 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    const stripe = new THREE.Mesh(
+      new THREE.TorusGeometry(0.155, 0.024, 10, 24),
+      trimMat
+    );
+    stripe.rotation.x = Math.PI / 2;
+    stripe.position.y = 0.038;
+    fGroup.add(ring, stripe);
+    fGroup.position.set(cfg.x, plinthH - 0.045, cfg.z);
+    poolPatio.add(fGroup);
+  });
+
+  const beachBall = new THREE.Mesh(
+    new THREE.SphereGeometry(0.088, 16, 12),
+    new THREE.MeshStandardMaterial({ map: createBeachBallTexture(), roughness: 0.32 })
+  );
+  beachBall.position.set(pCX + 0.46, plinthH - 0.01, pCZ + 0.26);
+  beachBall.rotation.set(0.4, 0.3, 0.2);
+  poolPatio.add(beachBall);
+
+  // Pagar kaca teras
+  function addGlassBalustrade(x1, z1, x2, z2) {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const ang = Math.atan2(dx, dz);
+    const midX = (x1 + x2) / 2;
+    const midZ = (z1 + z2) / 2;
+    const railH = 0.34;
+
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.018, railH - 0.04, len), glassRailMat);
+    glass.position.set(midX, plinthH + railH / 2, midZ);
+    glass.rotation.y = ang;
+    poolPatio.add(glass);
+
+    const topCap = new THREE.Mesh(new RoundedBoxGeometry(0.032, 0.022, len + 0.02, 2, 0.008), railPostMat);
+    topCap.position.set(midX, plinthH + railH, midZ);
+    topCap.rotation.y = ang;
+    poolPatio.add(topCap);
+
+    const steps = Math.max(2, Math.round(len / 0.85));
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, railH, 8), railPostMat);
+      post.position.set(x1 + dx * t, plinthH + railH / 2, z1 + dz * t);
+      poolPatio.add(post);
+    }
+  }
+  addGlassBalustrade(-1.33, -2.47, 1.93, -2.47);
+  addGlassBalustrade(-1.33, -1.14, -1.33, -2.47);
+  addGlassBalustrade(1.93, -2.47, 1.93, -0.72);
+
+  // Tanaman hias teras
+  [
+    { x: -1.16, z: -2.28, r: 0.10, flIdx: 0 },
+    { x: 1.72, z: -2.28, r: 0.11, flIdx: 1 },
+  ].forEach(({ x, z, r, flIdx }) => {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.85, r * 0.65, 0.14, 12), potMat);
+    pot.position.set(x, plinthH + 0.07, z);
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), deepGreenMat);
+    bush.position.set(x, plinthH + 0.18, z);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), flowerMats[flIdx]);
+    fl.position.set(x + 0.03, plinthH + 0.25, z + 0.03);
+    poolPatio.add(pot, bush, fl);
+  });
+
+  // Meja & handuk teras
+  const patioTable = new THREE.Group();
+  patioTable.position.set(1.56, plinthH + 0.024, -2.02);
+  const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.025, 16), trimMat);
+  tTop.position.y = 0.20;
+  const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.03, 0.20, 10), woodMat);
+  tLeg.position.y = 0.10;
+  const tBase = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.018, 12), woodMat);
+  tBase.position.y = 0.009;
+  const drink1 = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.018, 0.06, 10), flowerMats[0]);
+  drink1.position.set(-0.05, 0.24, 0.02);
+  const drink2 = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.018, 0.06, 10), flowerMats[2]);
+  drink2.position.set(0.06, 0.24, -0.03);
+  patioTable.add(tTop, tLeg, tBase, drink1, drink2);
+  poolPatio.add(patioTable);
+
+  const towel1 = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.018, 0.34, 2, 0.008), flowerMats[0]);
+  towel1.position.set(1.39, plinthH + 0.032, -1.26);
+  towel1.rotation.y = 0.08;
+  const towel2 = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.018, 0.34, 2, 0.008), flowerMats[2]);
+  towel2.position.set(1.69, plinthH + 0.032, -1.26);
+  towel2.rotation.y = -0.06;
+  poolPatio.add(towel1, towel2);
+
+  prepShadows(poolPatio);
+  poolPatio.traverse((c) => {
+    if (c.isMesh && c.material === glassRailMat) c.castShadow = false;
+  });
+  house.userData.attachPoolPatio = () => house.add(poolPatio);
 
   // Cerobong asap
   const chimney = new THREE.Group();
   chimney.position.set(-0.92, 2.0, -0.45);
-  addBox(chimney, 0.36, 1.38, 0.36, 0, 0.69, 0, stoneMat);
-  addBox(chimney, 0.44, 0.10, 0.44, 0, 1.38, 0, darkStoneMat);
-  addBox(chimney, 0.30, 0.10, 0.30, 0, 1.46, 0, greenMat);
+  addBox(chimney, 0.36, 1.12, 0.36, 0, 0.56, 0, stoneMat);
+  addBox(chimney, 0.44, 0.10, 0.44, 0, 1.12, 0, darkStoneMat);
+  addBox(chimney, 0.30, 0.10, 0.30, 0, 1.20, 0, greenMat);
 
   const smokePuffs = [
-    { baseY: 1.70, r: 0.11, ox: 0.02, oz: 0.01, phase: 0.0 },
-    { baseY: 1.94, r: 0.14, ox: -0.04, oz: 0.03, phase: 1.4 },
-    { baseY: 2.22, r: 0.10, ox: 0.03, oz: -0.02, phase: 2.8 },
+    { baseY: 1.44, r: 0.11, ox: 0.02, oz: 0.01, phase: 0.0 },
+    { baseY: 1.66, r: 0.14, ox: -0.04, oz: 0.03, phase: 1.4 },
+    { baseY: 1.92, r: 0.10, ox: 0.03, oz: -0.02, phase: 2.8 },
   ].map((p) => {
     const puff = new THREE.Mesh(new THREE.SphereGeometry(p.r, 12, 10), smokeMat);
     puff.position.set(p.ox, p.baseY, p.oz);
@@ -484,9 +880,44 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
   });
 
   // Bangku taman & kotak surat
+  function recolorBenchWood(srcTex) {
+    const img = srcTex?.image;
+    if (!img) return srcTex;
+    const c = document.createElement('canvas');
+    c.width = img.width || img.naturalWidth;
+    c.height = img.height || img.naturalHeight;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const imgData = ctx.getImageData(0, 0, c.width, c.height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      if (b > r + 20 && b > g) {
+        const shade = (r + g + b) / (3 * 165);
+        d[i]     = Math.min(255, Math.round(212 * shade));
+        d[i + 1] = Math.min(255, Math.round(163 * shade));
+        d[i + 2] = Math.min(255, Math.round(115 * shade));
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+    const out = new THREE.CanvasTexture(c);
+    out.flipY = srcTex.flipY;
+    out.colorSpace = THREE.SRGBColorSpace;
+    out.needsUpdate = true;
+    return out;
+  }
+
   loadMany('./assets/bench_A.gltf', [
     { x: -1.84, z: 1.44, rotY: Math.PI / 4.5, scale: 0.36, yOffset: -0.04, alignToSlope: true },
-  ]);
+  ], (inst) => {
+    inst.traverse((c) => {
+      if (c.isMesh && c.material?.map) {
+        c.material = c.material.clone();
+        c.material.map = recolorBenchWood(c.material.map);
+        c.material.needsUpdate = true;
+      }
+    });
+  });
 
   loadMany('./assets/mailbox.gltf', [
     { x: 0.18, z: 2.52, rotY: -0.3, scale: 0.28 },
@@ -502,13 +933,29 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
     { x: -2.06, z: 0.42, rotY: 0.4, scale: 0.40 },
     { x: 0.62, z: 1.18, rotY: -0.3, scale: 0.38 },
     { x: -1.78, z: -0.92, rotY: 1.1, scale: 0.42 },
-    { x: 1.56, z: -1.16, rotY: 0.8, scale: 0.36 },
+    { x: 2.08, z: -2.22, rotY: 0.8, scale: 0.34 },
   ]);
 
   loadMany('./assets/foliage_A.gltf', [
     { x: -0.96, z: 1.24, rotY: 0.2, scale: 0.42 },
     { x: 0.28, z: 1.22, rotY: -0.4, scale: 0.40 },
   ]);
+
+  loadMany('./assets/fountain.gltf', [
+    { x: 1.18, z: 2.05, rotY: -0.35, scale: 0.28, yOffset: -0.025 },
+  ], (inst) => {
+    const water = inst.getObjectByName('fountain_water');
+    if (water) {
+      water.traverse((c) => {
+        if (c.isMesh && c.material) {
+          c.material = c.material.clone();
+          c.material.transparent = true;
+          c.material.opacity = 0.88;
+          c.material.roughness = 0.18;
+        }
+      });
+    }
+  });
 
   // Bunga-bunga
   loadMany('./assets/flower_A.gltf', [
@@ -539,10 +986,10 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
     const ringMesh = gltf.scene.getObjectByName('ring');
     if (ringMesh) {
       const stand = new THREE.Group();
-      const poleMat = new THREE.MeshStandardMaterial({ color: 0x4b5e40, metalness: 0.3, roughness: 0.5 });
-      const boardMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f2, roughness: 0.45 });
-      const accentMat = new THREE.MeshStandardMaterial({ color: 0x6b8259, roughness: 0.55 });
-      const baseMat = new THREE.MeshStandardMaterial({ color: 0x8c877c, roughness: 0.85 });
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x454B4E, metalness: 0.3, roughness: 0.5 });
+      const boardMat = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.45 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0xE05A47, roughness: 0.55 });
+      const baseMat = new THREE.MeshStandardMaterial({ color: 0x8C877C, roughness: 0.85 });
 
       const pad = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.08, 0.28, 2, 0.02), baseMat);
       pad.position.set(0, 0.04, 0);
@@ -582,175 +1029,6 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
     }
   });
 
-  // Sudut piknik & BBQ
-  const picnic = new THREE.Group();
-  const armyMat = new THREE.MeshStandardMaterial({ color: 0x6b8259, roughness: 0.72 });
-  const armyDarkMat = new THREE.MeshStandardMaterial({ color: 0x4b5e40, roughness: 0.68 });
-  const creamMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f2, roughness: 0.65 });
-  const blanketCheckMat = new THREE.MeshStandardMaterial({ color: 0xc99372, roughness: 0.78 });
-  const buttercupBeanMat = new THREE.MeshStandardMaterial({ color: 0x76c76a, roughness: 0.75 });
-  const bubblesBeanMat = new THREE.MeshStandardMaterial({ color: 0x62aeeb, roughness: 0.75 });
-  const blossomBeanMat = new THREE.MeshStandardMaterial({ color: 0xff6b8b, roughness: 0.75 });
-  const wickerMat = new THREE.MeshStandardMaterial({ color: 0xb08456, roughness: 0.82 });
-  const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x6b4d38, roughness: 0.7 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xe4bf6a, metalness: 0.6, roughness: 0.35 });
-  const snackMat = new THREE.MeshStandardMaterial({ color: 0xe8b468, roughness: 0.7 });
-
-  // Tikar piknik cream & terakota hangat
-  const blanketW = 1.06;
-  const blanketD = 0.80;
-  const blanketBase = new THREE.Mesh(
-    new RoundedBoxGeometry(blanketW, 0.028, blanketD, 2, 0.01),
-    creamMat
-  );
-  blanketBase.position.y = 0.014;
-  picnic.add(blanketBase);
-
-  const cols = 4;
-  const rows = 3;
-  const cellW = (blanketW - 0.08) / cols;
-  const cellD = (blanketD - 0.08) / rows;
-  for (let c = 0; c < cols; c++) {
-    for (let r = 0; r < rows; r++) {
-      if ((c + r) % 2 === 0) {
-        const patch = new THREE.Mesh(
-          new THREE.BoxGeometry(cellW, 0.008, cellD),
-          blanketCheckMat
-        );
-        patch.position.set(
-          -(blanketW - 0.08) / 2 + cellW * (c + 0.5),
-          0.029,
-          -(blanketD - 0.08) / 2 + cellD * (r + 0.5)
-        );
-        picnic.add(patch);
-      }
-    }
-  }
-
-  // 3 bantal duduk piknik (hijau, biru, pink)
-  function createPicnicCushion(mat) {
-    const cushion = new THREE.Group();
-    const pad = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.062, 0.24, 3, 0.026), mat);
-    pad.position.y = 0.031;
-    const piping = new THREE.Mesh(new RoundedBoxGeometry(0.248, 0.016, 0.248, 2, 0.008), creamMat);
-    piping.position.y = 0.031;
-    const button = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.012, 12), creamMat);
-    button.position.y = 0.061;
-    cushion.add(pad, piping, button);
-    return cushion;
-  }
-
-  [
-    { mat: buttercupBeanMat, x: -0.34, z: -0.15, ry: 0.35 },
-    { mat: bubblesBeanMat, x: -0.26, z: 0.20, ry: -0.25 },
-    { mat: blossomBeanMat, x: 0.20, z: 0.22, ry: -0.95 },
-  ].forEach((b) => {
-    const cushion = createPicnicCushion(b.mat);
-    cushion.position.set(b.x, 0.026, b.z);
-    cushion.rotation.y = b.ry;
-    picnic.add(cushion);
-  });
-
-  // Keranjang piknik
-  const basket = new THREE.Group();
-  basket.position.set(0.28, 0.028, -0.16);
-  basket.rotation.y = -0.4;
-  const basketBody = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.14, 0.17, 2, 0.02), wickerMat);
-  basketBody.position.y = 0.07;
-  const basketLid = new THREE.Mesh(new RoundedBoxGeometry(0.255, 0.025, 0.185, 2, 0.01), darkWoodMat);
-  basketLid.position.y = 0.145;
-  const basketCloth = new THREE.Mesh(new RoundedBoxGeometry(0.18, 0.032, 0.12, 2, 0.01), blanketCheckMat);
-  basketCloth.position.y = 0.15;
-  const basketHandle = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.013, 8, 16, Math.PI), darkWoodMat);
-  basketHandle.position.y = 0.15;
-  basket.add(basketBody, basketLid, basketCloth, basketHandle);
-  picnic.add(basket);
-
-  // 3 piring, gelas, & camilan
-  [
-    { x: -0.04, z: -0.08, cupMat: buttercupBeanMat },
-    { x: -0.02, z: 0.12, cupMat: bubblesBeanMat },
-    { x: 0.18, z: 0.02, cupMat: blossomBeanMat },
-  ].forEach(({ x, z, cupMat }) => {
-    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.048, 0.012, 16), creamMat);
-    plate.position.set(x, 0.035, z);
-    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), snackMat);
-    bun.scale.set(1.2, 0.75, 1.0);
-    bun.position.set(x, 0.048, z);
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.016, 0.045, 12), cupMat);
-    cup.position.set(x + 0.055, 0.052, z - 0.03);
-    picnic.add(plate, bun, cup);
-  });
-
-  placeModel(picnic, { x: 0.04, z: -1.94, rotY: 0.14, yOffset: -0.018, alignToSlope: true });
-
-  // Pemanggang BBQ mini
-  const grill = new THREE.Group();
-  const grillStoneMat = new THREE.MeshStandardMaterial({ color: 0x969186, roughness: 0.88 });
-  const metalMat = new THREE.MeshStandardMaterial({ color: 0x5c635e, metalness: 0.55, roughness: 0.4 });
-  const steamMat = new THREE.MeshStandardMaterial({
-    color: 0xf7fbf5,
-    transparent: true,
-    opacity: 0.75,
-    roughness: 0.9,
-  });
-
-  const grillPad = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.22, 0.04, 16), grillStoneMat);
-  grillPad.position.y = 0.02;
-  grill.add(grillPad);
-
-  for (let i = 0; i < 3; i++) {
-    const ang = (i * Math.PI * 2) / 3 + 0.3;
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.32, 8), metalMat);
-    leg.position.set(Math.cos(ang) * 0.09, 0.18, Math.sin(ang) * 0.09);
-    leg.rotation.z = Math.cos(ang) * 0.2;
-    leg.rotation.x = -Math.sin(ang) * 0.2;
-    grill.add(leg);
-  }
-
-  const lowerBowl = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 18, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
-    armyDarkMat
-  );
-  lowerBowl.position.y = 0.42;
-
-  const grillRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 8, 20), metalMat);
-  grillRing.rotation.x = Math.PI / 2;
-  grillRing.position.y = 0.42;
-
-  const upperLid = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-    armyMat
-  );
-  upperLid.position.y = 0.425;
-
-  const lidHandle = new THREE.Mesh(new RoundedBoxGeometry(0.08, 0.022, 0.024, 2, 0.008), brassMat);
-  lidHandle.position.y = 0.595;
-
-  const grillSteam = [
-    { baseY: 0.65, r: 0.042, ox: 0.02, phase: 0.0 },
-    { baseY: 0.76, r: 0.052, ox: -0.02, phase: 1.5 },
-  ].map((s) => {
-    const puff = new THREE.Mesh(new THREE.SphereGeometry(s.r, 10, 8), steamMat);
-    puff.position.set(s.ox, s.baseY, 0);
-    puff.userData = s;
-    grill.add(puff);
-    return puff;
-  });
-
-  grill.add(lowerBowl, grillRing, upperLid, lidHandle);
-  placeModel(grill, { x: 0.88, z: -1.78, rotY: -0.35, yOffset: -0.015 });
-
-  yard.userData.update = (elapsed) => {
-    grillSteam.forEach((puff) => {
-      const { baseY, ox, phase } = puff.userData;
-      const t = elapsed * 1.6 + phase;
-      puff.position.y = baseY + Math.sin(t) * 0.04;
-      puff.position.x = ox + Math.cos(t * 0.8) * 0.015;
-      puff.scale.setScalar(1 + Math.sin(t) * 0.15);
-    });
-  };
-
   return yard;
 }
 
@@ -764,13 +1042,14 @@ let yard = null;
 gltfLoader.load('./little_floating_island.glb', (gltf) => {
   const islandModel = gltf.scene;
 
-  const builtInHouseNames = new Set([
+  const builtInToRemove = new Set([
     'Cube.001_1', 'Cube.002_2', 'Cube.003_3', 'Cube.004_4',
     'Object_7', 'Object_8', 'Object_10', 'Object_12', 'Object_14',
+    'Cube.008_8', 'Cube.007_7', 'Object_21', 'Object_23', 'Object_24',
   ]);
   const toRemove = [];
   islandModel.traverse((child) => {
-    if (builtInHouseNames.has(child.name)) {
+    if (builtInToRemove.has(child.name)) {
       toRemove.push(child);
     }
   });
@@ -778,7 +1057,7 @@ gltfLoader.load('./little_floating_island.glb', (gltf) => {
 
   const box = new THREE.Box3().setFromObject(islandModel);
   const size = box.getSize(new THREE.Vector3());
-  const scale = 7.0 / Math.max(size.x, size.z);
+  const scale = 8.8 / Math.max(size.x, size.z);
   islandModel.scale.setScalar(scale);
 
   islandModel.updateMatrixWorld(true);
@@ -791,24 +1070,32 @@ gltfLoader.load('./little_floating_island.glb', (gltf) => {
       child.castShadow = true;
       child.receiveShadow = true;
       if (child.material?.name === 'Material.003') {
-        child.material.color.setHex(0x689e54);
+        child.material.color.setHex(0x7BD174);
       }
     }
   });
 
   floatingGroup.add(islandModel);
-  islandModel.updateMatrixWorld(true);
+  const savedFloatY = floatingGroup.position.y;
+  floatingGroup.position.y = 0;
+  floatingGroup.updateMatrixWorld(true);
 
   const grassObj = islandModel.getObjectByName('Object_5') || islandModel;
   const grassBox = new THREE.Box3().setFromObject(grassObj);
   const grassCenter = grassBox.getCenter(new THREE.Vector3());
+  const grassLocalMinY = grassBox.min.y;
+  const grassLocalMaxY = grassBox.max.y;
 
   const groundRay = new THREE.Raycaster();
   const downVec = new THREE.Vector3(0, -1, 0);
   const sampleY = (px, pz) => {
-    groundRay.set(new THREE.Vector3(px, grassBox.max.y + 2, pz), downVec);
+    floatingGroup.updateMatrixWorld(true);
+    const rayOrigin = floatingGroup.localToWorld(new THREE.Vector3(px, grassLocalMaxY + 2, pz));
+    groundRay.set(rayOrigin, downVec);
     const hits = groundRay.intersectObject(grassObj, true);
-    return hits.length > 0 ? hits[0].point.y : grassBox.max.y;
+    return hits.length > 0
+      ? floatingGroup.worldToLocal(hits[0].point.clone()).y
+      : grassLocalMinY;
   };
 
   const getGroundY = (px, pz, halfW = 0, halfD = 0) => {
@@ -842,6 +1129,8 @@ gltfLoader.load('./little_floating_island.glb', (gltf) => {
     houseGroundY - houseBox.min.y - 0.03,
     targetZ - houseCenter.z
   );
+  house.userData.attachPoolPatio?.();
+  floatingGroup.position.y = savedFloatY;
 
   yard = createButtercupYard(gltfLoader, getGroundY, floatingGroup);
 });
