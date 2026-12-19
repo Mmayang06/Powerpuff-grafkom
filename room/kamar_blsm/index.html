@@ -8,10 +8,164 @@
     html, body { margin: 0; height: 100%; overflow: hidden; }
     #canvas { display: block; cursor: grab; touch-action: none; }
     #canvas:active { cursor: grabbing; }
+    .guide-card {
+      position: fixed;
+      left: 24px;
+      top: 20px;
+      width: 26vw;
+      min-width: 240px;
+      max-width: 360px;
+      height: 44vh;
+      min-height: 200px;
+      max-height: 360px;
+      background: rgba(255, 255, 255, 0.42);
+      border: none;
+      border-radius: 24px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 18px 20px;
+      box-sizing: border-box;
+      pointer-events: auto;
+    }
+    .overlay-box {
+      position: fixed;
+      left: 24px;
+      right: 24px;
+      bottom: 20px;
+      min-height: 215px;
+      background: rgba(255, 255, 255, 0.42);
+      border: none;
+      border-radius: 24px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      padding: 12px 14px;
+      box-sizing: border-box;
+      user-select: none;
+      overflow: hidden;
+      pointer-events: auto;
+    }
+    .tray-scroll {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 6px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-behavior: smooth;
+      cursor: grab;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .tray-scroll:active { cursor: grabbing; }
+    .tray-scroll::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    .tray-arrow {
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.8);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      color: #4f3a43;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      margin: 0 2px;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .tray-arrow:hover {
+      transform: scale(1.1);
+      background: rgba(255, 255, 255, 0.96);
+      color: #2f2027;
+    }
+    .tray-arrow svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+    .tray-arrow.hidden {
+      display: none;
+    }
+    .inv-item {
+      flex: 0 0 auto;
+      width: 174px;
+      height: auto;
+      background: transparent;
+      border: none;
+      padding: 0;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .inv-item:hover {
+      transform: scale(1.06);
+    }
+    .inv-item:active {
+      transform: scale(0.97);
+    }
+    .inv-item img {
+      width: 182px;
+      height: 182px;
+      object-fit: contain;
+      pointer-events: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.16));
+    }
+    .inv-label {
+      margin-top: -12px;
+      font: 700 13.5px/1.15 system-ui, -apple-system, sans-serif;
+      color: #2f2027;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .cursor-preview {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 140px;
+      height: 140px;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      transform: translate(-50%, -50%);
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.28));
+      z-index: 9999;
+      display: none;
+    }
   </style>
 </head>
 <body>
   <canvas id="canvas"></canvas>
+  <img id="cursor-preview" class="cursor-preview" alt="" />
+  <div id="guide-card" class="guide-card"></div>
+  <div id="overlay-box" class="overlay-box">
+    <button id="tray-prev" class="tray-arrow hidden" type="button" aria-label="Geser kiri">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    <div id="inventory-tray" class="tray-scroll"></div>
+    <button id="tray-next" class="tray-arrow hidden" type="button" aria-label="Geser kanan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    </button>
+  </div>
 
   <script type="importmap">
     {
