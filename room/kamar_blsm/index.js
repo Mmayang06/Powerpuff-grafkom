@@ -17,14 +17,14 @@ scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).textur
 scene.environmentIntensity = 0.05;
 
 const camera = new THREE.PerspectiveCamera(22, window.innerWidth / window.innerHeight, 0.1, 300);
-camera.position.set(25, 20, 25);
+camera.position.set(29.5, 23.5, 29.5);
 
-// geser tampilan ruangan ke sisi kanan agar sisi kiri lega untuk kotak inventori & guide
+// posisikan ruangan di dalam area atas-kanan (bebas dari guide kiri atas & card furnitur bawah)
 function updateCameraViewOffset() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   camera.aspect = w / h;
-  camera.setViewOffset(w, h, -w * 0.19, 0, w, h);
+  camera.setViewOffset(w, h, -w * 0.12, h * 0.16, w, h);
 }
 updateCameraViewOffset();
 
@@ -1368,7 +1368,7 @@ gltfLoader.load('../template/AC.glb', (gltf) => {
 });
 
 // jendela bertirai di bawah AC (kusen & batang putih, gorden pink senada selimut kasur)
-gltfLoader.load('../kamar_bbl/window.glb', (gltf) => {
+gltfLoader.load('./window.glb', (gltf) => {
   const win = gltf.scene;
   const warnaWin = {
     lambert2: 0xFFFFFF, // batang gorden -> putih
