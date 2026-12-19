@@ -105,8 +105,8 @@
       // Kolam ikan di depan kiri rumah
       placeOnIsland(pondModel, 3.2, false, -3.3, 2.2, 0.3, -0.08);
 
-      // Ayunan kayu di depan kanan rumah
-      placeOnIsland(swingModel, 2.2, true, 3.4, 1.9, -Math.PI / 6, -0.03);
+      // Ayunan kayu di belakang posisi sebelumnya agar lebih jauh dari kamera/pohon
+      placeOnIsland(swingModel, 2.2, true, 3.4, 0.7, -Math.PI / 6, -0.03);
 
       // Karakter Bubbles berdiri di halaman depan rumah
       const bBox = placeOnIsland(bubblesChar, 1.15, true, -1.55, 1.65, bubblesBaseRotY, 0.008);
