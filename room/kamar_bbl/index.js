@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import anime from 'https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.es.js';
 
 const canvas = document.getElementById('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -382,6 +383,121 @@ panggungGroup.add(pagarPanggungGroup);
 
 scene.add(panggungGroup);
 
+// Furniture drag-and-drop: gunakan raycasting untuk memilih furniture,
+// lalu Anime.js memberi easing saat furniture diangkat/dilepas.
+const draggableRaycaster = new THREE.Raycaster();
+const dragPointer = new THREE.Vector2();
+const dragPlane = new THREE.Plane();
+const dragIntersection = new THREE.Vector3();
+let activeDrag = null;
+
+function registerDraggableModel(model, level = 'floor') {
+  model.userData.draggable = true;
+  model.userData.dragLevel = level;
+  model.traverse((child) => {
+    if (child.isMesh) child.userData.draggableRoot = model;
+  });
+  model.userData.draggableRoot = model;
+  return model;
+}
+
+function findDraggableRoot(object) {
+  let current = object;
+  while (current) {
+    if (current.userData && current.userData.draggableRoot) return current.userData.draggableRoot;
+    if (current.userData && current.userData.draggable) return current;
+    current = current.parent;
+  }
+  return null;
+}
+
+function updateDragPointer(event) {
+  const rect = canvas.getBoundingClientRect();
+  dragPointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  dragPointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  draggableRaycaster.setFromCamera(dragPointer, camera);
+}
+
+canvas.addEventListener('pointerdown', (event) => {
+  if (event.button !== 0) return;
+  updateDragPointer(event);
+  const hits = draggableRaycaster.intersectObjects(scene.children, true);
+  const hit = hits.find((item) => findDraggableRoot(item.object));
+  if (!hit) return;
+
+  const model = findDraggableRoot(hit.object);
+  const level = model.userData.dragLevel || 'floor';
+  const floorY = level === 'loft' ? tinggiPanggung : 0;
+  dragPlane.set(new THREE.Vector3(0, 1, 0), -floorY);
+
+  if (!draggableRaycaster.ray.intersectPlane(dragPlane, dragIntersection)) return;
+
+  const modelWorldPosition = new THREE.Vector3();
+  model.getWorldPosition(modelWorldPosition);
+  activeDrag = {
+    model,
+    level,
+    offset: modelWorldPosition.clone().sub(dragIntersection),
+  };
+  model.userData.originalScale = model.scale.clone();
+  anime.remove(model.scale);
+  anime({
+    targets: model.scale,
+    x: model.userData.originalScale.x * 1.05,
+    y: model.userData.originalScale.y * 1.05,
+    z: model.userData.originalScale.z * 1.05,
+    duration: 160,
+    easing: 'easeOutQuad',
+  });
+  controls.enabled = false;
+  canvas.setPointerCapture(event.pointerId);
+  event.preventDefault();
+});
+
+canvas.addEventListener('pointermove', (event) => {
+  if (!activeDrag) return;
+  updateDragPointer(event);
+  if (!draggableRaycaster.ray.intersectPlane(dragPlane, dragIntersection)) return;
+
+  const { model, level, offset } = activeDrag;
+  const target = dragIntersection.clone().add(offset);
+  target.x = THREE.MathUtils.clamp(target.x, 0.5, lebar - 0.5);
+  target.z = THREE.MathUtils.clamp(target.z, 0.5, (level === 'loft' ? dalamPanggung : kedalaman) - 0.5);
+
+  if (level === 'loft') {
+    model.position.x = target.x;
+    model.position.z = target.z;
+  } else {
+    model.position.x = target.x;
+    model.position.z = target.z;
+  }
+  model.updateMatrixWorld(true);
+  event.preventDefault();
+});
+
+function endFurnitureDrag(event) {
+  if (!activeDrag) return;
+  const { model } = activeDrag;
+  const originalScale = model.userData.originalScale;
+  anime.remove(model.scale);
+  anime({
+    targets: model.scale,
+    x: originalScale.x,
+    y: originalScale.y,
+    z: originalScale.z,
+    duration: 220,
+    easing: 'easeOutElastic(1, .7)',
+  });
+  activeDrag = null;
+  controls.enabled = true;
+  if (event && canvas.hasPointerCapture(event.pointerId)) {
+    canvas.releasePointerCapture(event.pointerId);
+  }
+}
+
+canvas.addEventListener('pointerup', endFurnitureDrag);
+canvas.addEventListener('pointercancel', endFurnitureDrag);
+
 function buatGeometriBintang(radiusLuar, radiusDalam, tebal) {
   const shape = new THREE.Shape();
   const sudutAwal = Math.PI / 2;
@@ -574,6 +690,7 @@ const kasurAwan = buatKasurAwan();
 kasurAwan.scale.setScalar(0.86);
 kasurAwan.rotation.y = Math.PI;
 kasurAwan.position.set(16.25, tinggiPanggung, 3.60);
+registerDraggableModel(kasurAwan, 'loft');
 panggungGroup.add(kasurAwan);
 
 // Karpet awan empuk di lantai utama
@@ -649,6 +766,7 @@ function muatModelLoft(file, targetHeight, rotY, alignFn) {
     const box = new THREE.Box3().setFromObject(model);
     const center = box.getCenter(new THREE.Vector3());
     alignFn(model, box, center);
+    registerDraggableModel(model, 'loft');
     panggungGroup.add(model);
   });
 }
@@ -805,6 +923,7 @@ function muatModelLantaiBawah(file, targetHeight, rotY, alignFn) {
     const box = new THREE.Box3().setFromObject(model);
     const center = box.getCenter(new THREE.Vector3());
     alignFn(model, box, center);
+    registerDraggableModel(model, 'floor');
     scene.add(model);
   });
 }
@@ -1011,6 +1130,7 @@ gltfLoader.load('./cube_shelf.glb', (gltf) => {
       0 - box.min.y,
       startZ + i * size.z - box.min.z
     );
+    registerDraggableModel(rak, 'floor');
     scene.add(rak);
   }
 
@@ -1025,6 +1145,7 @@ gltfLoader.load('./cube_shelf.glb', (gltf) => {
   const tvCenter = tvBox.getCenter(new THREE.Vector3());
   const tvTableTopY = tvBox.max.y - tvBox.min.y;
   tvTable.position.set(14.3 - tvCenter.x, 0 - tvBox.min.y, dalamPanggung + 0.06 - tvBox.min.z);
+  registerDraggableModel(tvTable, 'floor');
   scene.add(tvTable);
 
   // tv
@@ -1050,6 +1171,7 @@ gltfLoader.load('./cube_shelf.glb', (gltf) => {
       tvTableTopY - scaledTvBox.min.y,
       dalamPanggung + 0.65 - scaledTvCenter.z
     );
+    registerDraggableModel(tv, 'floor');
     scene.add(tv);
 
     // Dinosaurus duduk di sebelah TV di atas meja TV
