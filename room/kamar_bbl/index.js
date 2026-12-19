@@ -571,7 +571,7 @@ function buatKasurAwan() {
   const matSelimut     = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.85 });
   const matBiruMuda    = new THREE.MeshStandardMaterial({ color: 0xC4EBF1, roughness: 0.84 });
   const matKuningSoft  = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.85 });
-  const matKuningCerah = new THREE.MeshStandardMaterial({ color: 0xFFD94A, roughness: 0.72 });
+  const matKuningCerah = new THREE.MeshStandardMaterial({ color: 0xF7DEA0, roughness: 0.72 });
   const matMata        = new THREE.MeshStandardMaterial({ color: 0x2B253A, roughness: 0.30 });
   const matPutih       = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.25 });
   const matPipi        = new THREE.MeshStandardMaterial({ color: 0xFFE699, roughness: 0.82 });
@@ -699,7 +699,7 @@ function buatKasurAwan() {
 const kasurAwan = buatKasurAwan();
 kasurAwan.scale.setScalar(0.86);
 kasurAwan.rotation.y = 0;
-kasurAwan.position.set(15.65, tinggiPanggung, 2.75);
+kasurAwan.position.set(15.65, tinggiPanggung, 2.95);
 registerDraggableModel(kasurAwan, 'loft');
 panggungGroup.add(kasurAwan);
 
@@ -753,57 +753,228 @@ karpetAwan.scale.set(0.78, 1.0, 0.82);
 karpetAwan.position.set(15.0, tinggiPanggung, 4.45);
 panggungGroup.add(karpetAwan);
 
-// Vanity pastel di loft: ditempatkan di samping jendela/back wall,
-// tanpa menghalangi kasur maupun akses tangga.
+// Helper geometri hati 3D empuk untuk aksen vanity & kursi
+function buatGeometriHati(skala = 1, tebal = 0.14) {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.55 * skala);
+  s.bezierCurveTo( 0.65 * skala, -0.10 * skala,  0.75 * skala,  0.55 * skala,  0.32 * skala,  0.58 * skala);
+  s.bezierCurveTo( 0.12 * skala,  0.60 * skala,  0.00,          0.40 * skala,  0.00,          0.32 * skala);
+  s.bezierCurveTo( 0.00,          0.40 * skala, -0.12 * skala,  0.60 * skala, -0.32 * skala,  0.58 * skala);
+  s.bezierCurveTo(-0.75 * skala,  0.55 * skala, -0.65 * skala, -0.10 * skala,  0.00,         -0.55 * skala);
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: tebal,
+    bevelEnabled: true,
+    bevelThickness: 0.04 * skala,
+    bevelSize: 0.035 * skala,
+    bevelSegments: 3,
+  });
+  geo.center();
+  return geo;
+}
+
+// Helper sayap malaikat berlapis bulu empuk (sisi = -1 kiri, +1 kanan)
+function buatSayapMalaikat(sisi, matUtama, matBulu, skala = 1) {
+  const sayap = new THREE.Group();
+  const buluUtama = [
+    { x: 0.35, y:  0.42, rx: 0.62, ry: 0.22, rz: -0.28 },
+    { x: 0.56, y:  0.22, rx: 0.72, ry: 0.21, rz: -0.52 },
+    { x: 0.62, y: -0.02, rx: 0.70, ry: 0.20, rz: -0.78 },
+    { x: 0.54, y: -0.26, rx: 0.64, ry: 0.19, rz: -1.00 },
+    { x: 0.42, y: -0.48, rx: 0.56, ry: 0.17, rz: -1.18 },
+    { x: 0.28, y: -0.66, rx: 0.46, ry: 0.15, rz: -1.32 },
+  ];
+  const buluDalam = [
+    { x: 0.22, y:  0.22, rx: 0.44, ry: 0.17, rz: -0.40 },
+    { x: 0.32, y:  0.00, rx: 0.45, ry: 0.16, rz: -0.68 },
+    { x: 0.28, y: -0.22, rx: 0.40, ry: 0.15, rz: -0.92 },
+  ];
+
+  const sphereGeo = new THREE.SphereGeometry(1, 18, 14);
+  for (const b of buluUtama) {
+    const m = new THREE.Mesh(sphereGeo, matUtama);
+    m.scale.set(b.rx * skala, b.ry * skala, 0.14 * skala);
+    m.position.set(sisi * b.x * skala, b.y * skala, 0);
+    m.rotation.z = sisi * b.rz;
+    sayap.add(m);
+  }
+  for (const b of buluDalam) {
+    const m = new THREE.Mesh(sphereGeo, matBulu);
+    m.scale.set(b.rx * skala, b.ry * skala, 0.15 * skala);
+    m.position.set(sisi * b.x * skala, b.y * skala, 0.05 * skala);
+    m.rotation.z = sisi * b.rz;
+    sayap.add(m);
+  }
+  return sayap;
+}
+
+// Vanity sayap malaikat & hati bergaya Bubbles (biru langit, krem-putih, kuning emas)
 function buatVanityPastel() {
   const vanity = new THREE.Group();
-  const matCream = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.78 });
-  const matPink = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.72 });
-  const matBlue = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.78 });
-  const matGold = new THREE.MeshStandardMaterial({ color: 0xFFD94A, roughness: 0.45, metalness: 0.18 });
-  const matMirror = new THREE.MeshStandardMaterial({
-    color: 0xDFF4FF,
-    roughness: 0.12,
+  const matCream      = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.78 });
+  const matCreamWarm  = new THREE.MeshStandardMaterial({ color: 0xF5E7D2, roughness: 0.80 });
+  const matBiru       = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.70 });
+  const matBiruMuda   = new THREE.MeshStandardMaterial({ color: 0xADD8E5, roughness: 0.75 });
+  const matKuningSoft = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.78 });
+  const matGold       = new THREE.MeshStandardMaterial({ color: 0xF7DEA0, roughness: 0.42, metalness: 0.22 });
+  const matMirror     = new THREE.MeshStandardMaterial({
+    color: 0xE6F6FF,
+    roughness: 0.10,
     metalness: 0.28,
   });
 
-  const top = new THREE.Mesh(new RoundedBoxGeometry(4.8, 0.32, 1.55, 4, 0.12), matPink);
-  top.position.set(0, 1.18, 0.52);
+  // Permukaan meja atas (biru langit Bubbles)
+  const top = new THREE.Mesh(new RoundedBoxGeometry(4.45, 0.24, 1.56, 4, 0.10), matBiru);
+  top.position.set(0, 1.62, 0.12);
   vanity.add(top);
 
-  const back = new THREE.Mesh(new RoundedBoxGeometry(4.8, 1.05, 0.42, 4, 0.12), matCream);
-  back.position.set(0, 0.66, -0.12);
-  vanity.add(back);
+  // 2 kabinet laci kiri & kanan + kaki melengkung
+  const hatiKecilGeo = buatGeometriHati(0.24, 0.07);
+  for (const sisi of [-1, 1]) {
+    const px = sisi * 1.46;
 
-  for (const x of [-1.72, 1.72]) {
-    const leg = new THREE.Mesh(new RoundedBoxGeometry(0.32, 1.15, 0.32, 3, 0.06), matCream);
-    leg.position.set(x, 0.58, 0.52);
-    vanity.add(leg);
+    // Badan kabinet krem-putih
+    const kabinet = new THREE.Mesh(new RoundedBoxGeometry(1.26, 1.18, 1.32, 4, 0.10), matCream);
+    kabinet.position.set(px, 0.94, 0.08);
+    vanity.add(kabinet);
+
+    // Apron bawah kabinet biru lembut
+    const apron = new THREE.Mesh(new RoundedBoxGeometry(1.12, 0.18, 1.18, 3, 0.08), matBiru);
+    apron.position.set(px, 0.34, 0.08);
+    vanity.add(apron);
+
+    // Laci atas (biru Bubbles + aksen bunga/rosette & daun krem)
+    const laciAtas = new THREE.Mesh(new RoundedBoxGeometry(1.02, 0.44, 0.12, 3, 0.05), matBiru);
+    laciAtas.position.set(px, 1.24, 0.74);
+    vanity.add(laciAtas);
+
+    const bungaTengah = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), matKuningSoft);
+    bungaTengah.scale.set(1.0, 1.0, 0.55);
+    bungaTengah.position.set(px, 1.24, 0.82);
+    vanity.add(bungaTengah);
+
+    for (const ds of [-1, 1]) {
+      const daun = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 10), matCream);
+      daun.scale.set(1.3, 0.65, 0.45);
+      daun.rotation.z = ds * 0.28;
+      daun.position.set(px + ds * 0.20, 1.20, 0.81);
+      vanity.add(daun);
+    }
+
+    // Laci bawah (krem-putih berbingkai biru muda + kenop hati emas)
+    const bingkaiBawah = new THREE.Mesh(new RoundedBoxGeometry(1.04, 0.46, 0.10, 3, 0.05), matBiruMuda);
+    bingkaiBawah.position.set(px, 0.66, 0.73);
+    vanity.add(bingkaiBawah);
+
+    const laciBawah = new THREE.Mesh(new RoundedBoxGeometry(0.90, 0.34, 0.12, 3, 0.04), matCream);
+    laciBawah.position.set(px, 0.66, 0.76);
+    vanity.add(laciBawah);
+
+    const kenopBawah = new THREE.Mesh(hatiKecilGeo, matGold);
+    kenopBawah.position.set(px, 0.66, 0.84);
+    vanity.add(kenopBawah);
+
+    // 4 kaki cabriole kecil per kabinet
+    for (const lx of [-0.46, 0.46]) {
+      for (const lz of [-0.46, 0.46]) {
+        const kakiAtas = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.34, 12), matCream);
+        kakiAtas.position.set(px + lx, 0.22, 0.08 + lz);
+        kakiAtas.rotation.z = -Math.sign(lx) * 0.14;
+        vanity.add(kakiAtas);
+
+        const ujungKaki = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), matCreamWarm);
+        ujungKaki.position.set(px + lx * 1.08, 0.09, 0.08 + lz * 1.05);
+        vanity.add(ujungKaki);
+      }
+    }
   }
 
-  for (const x of [-1.12, 0, 1.12]) {
-    const drawer = new THREE.Mesh(new RoundedBoxGeometry(0.92, 0.62, 0.28, 3, 0.07), x === 0 ? matBlue : matCream);
-    drawer.position.set(x, 0.68, 0.82);
-    vanity.add(drawer);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), matGold);
-    knob.position.set(x, 0.68, 1.01);
-    vanity.add(knob);
+  // Laci tengah krem-putih + kenop hati emas (ruang bawah terbuka untuk kursi)
+  const laciTengahBox = new THREE.Mesh(new RoundedBoxGeometry(1.66, 0.42, 1.24, 3, 0.08), matCream);
+  laciTengahBox.position.set(0, 1.32, 0.08);
+  vanity.add(laciTengahBox);
+
+  const laciTengahDepan = new THREE.Mesh(new RoundedBoxGeometry(1.42, 0.30, 0.10, 3, 0.04), matKuningSoft);
+  laciTengahDepan.position.set(0, 1.32, 0.72);
+  vanity.add(laciTengahDepan);
+
+  const kenopTengah = new THREE.Mesh(hatiKecilGeo, matGold);
+  kenopTengah.position.set(0, 1.32, 0.80);
+  vanity.add(kenopTengah);
+
+  // Palang penyangga belakang bawah
+  const palangBelakang = new THREE.Mesh(new RoundedBoxGeometry(1.80, 0.14, 0.14, 2, 0.04), matCreamWarm);
+  palangBelakang.position.set(0, 0.62, -0.36);
+  vanity.add(palangBelakang);
+
+  // --- CERMIN OVAL SAYAP MALAIKAT ---
+  const mirrorY = 2.98;
+  const mirrorZ = -0.18;
+
+  // Dudukan bawah cermin + 2 lengkungan scroll kiri-kanan
+  const alasCermin = new THREE.Mesh(new RoundedBoxGeometry(2.15, 0.18, 0.28, 3, 0.07), matBiru);
+  alasCermin.position.set(0, 1.80, mirrorZ);
+  vanity.add(alasCermin);
+
+  for (const sisi of [-1, 1]) {
+    const scroll = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.085, 12, 24, Math.PI * 1.45), matBiru);
+    scroll.position.set(sisi * 0.96, 2.08, mirrorZ + 0.04);
+    scroll.rotation.z = sisi === 1 ? -0.4 : Math.PI - 0.9;
+    vanity.add(scroll);
   }
 
-  const mirrorRing = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.13, 16, 64), matPink);
-  mirrorRing.scale.set(1.15, 0.82, 1);
-  mirrorRing.position.set(0, 3.25, 0.03);
+  // Bingkai oval biru langit + lis dalam krem + kaca mengilap
+  const mirrorRing = new THREE.Mesh(new THREE.TorusGeometry(0.96, 0.14, 16, 48), matBiru);
+  mirrorRing.scale.set(0.92, 1.18, 0.75);
+  mirrorRing.position.set(0, mirrorY, mirrorZ);
   vanity.add(mirrorRing);
 
-  const mirror = new THREE.Mesh(new THREE.CircleGeometry(1.18, 64), matMirror);
-  mirror.scale.set(1.15, 0.82, 1);
-  mirror.position.set(0, 3.25, 0.05);
-  vanity.add(mirror);
+  const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.045, 12, 48), matCream);
+  innerRing.scale.set(0.92, 1.18, 0.8);
+  innerRing.position.set(0, mirrorY, mirrorZ + 0.06);
+  vanity.add(innerRing);
 
-  const accent = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.035, 12, 32), matGold);
-  accent.position.set(-1.35, 3.88, 0.05);
-  accent.scale.set(1.25, 0.85, 1);
-  vanity.add(accent);
+  const mirrorGlass = new THREE.Mesh(new THREE.CircleGeometry(0.84, 48), matMirror);
+  mirrorGlass.scale.set(0.92, 1.18, 1);
+  mirrorGlass.position.set(0, mirrorY, mirrorZ + 0.05);
+  vanity.add(mirrorGlass);
+
+  // Sayap malaikat besar kiri & kanan cermin
+  for (const sisi of [-1, 1]) {
+    const sayapBesar = buatSayapMalaikat(sisi, matCream, matCreamWarm, 1.15);
+    sayapBesar.position.set(sisi * 0.92, mirrorY + 0.08, mirrorZ - 0.06);
+    vanity.add(sayapBesar);
+
+    // Hati emas mungil di samping oval cermin
+    const hatiSamping = new THREE.Mesh(buatGeometriHati(0.22, 0.07), matGold);
+    hatiSamping.position.set(sisi * 0.90, mirrorY - 0.04, mirrorZ + 0.12);
+    vanity.add(hatiSamping);
+  }
+
+  // Mahkota hati + sayap mini di puncak atas cermin
+  const hatiAtasLuar = new THREE.Mesh(buatGeometriHati(0.46, 0.10), matGold);
+  hatiAtasLuar.position.set(0, mirrorY + 1.24, mirrorZ + 0.05);
+  vanity.add(hatiAtasLuar);
+
+  const hatiAtasDalam = new THREE.Mesh(buatGeometriHati(0.32, 0.12), matBiru);
+  hatiAtasDalam.position.set(0, mirrorY + 1.24, mirrorZ + 0.08);
+  vanity.add(hatiAtasDalam);
+
+  for (const sisi of [-1, 1]) {
+    const sayapAtas = buatSayapMalaikat(sisi, matCream, matCreamWarm, 0.45);
+    sayapAtas.position.set(sisi * 0.28, mirrorY + 1.12, mirrorZ + 0.02);
+    sayapAtas.rotation.z = sisi * 0.42;
+    vanity.add(sayapAtas);
+
+    const sayapBawah = buatSayapMalaikat(sisi, matCream, matCreamWarm, 0.34);
+    sayapBawah.position.set(sisi * 0.22, mirrorY - 1.06, mirrorZ + 0.08);
+    sayapBawah.rotation.z = sisi * 0.65;
+    vanity.add(sayapBawah);
+  }
+
+  // Hati emas di bagian bawah tengah cermin
+  const hatiBawah = new THREE.Mesh(buatGeometriHati(0.32, 0.09), matGold);
+  hatiBawah.position.set(0, mirrorY - 1.10, mirrorZ + 0.12);
+  vanity.add(hatiBawah);
 
   vanity.traverse((child) => {
     if (child.isMesh) {
@@ -814,11 +985,82 @@ function buatVanityPastel() {
   return vanity;
 }
 
+// Kursi vanity serasi bergaya Bubbles (dudukan empuk biru + sandaran hati krem & emas)
+function buatKursiVanity() {
+  const kursi = new THREE.Group();
+  const matCream      = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.78 });
+  const matBiru       = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.75 });
+  const matKuningSoft = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.78 });
+  const matGold       = new THREE.MeshStandardMaterial({ color: 0xF7DEA0, roughness: 0.42, metalness: 0.22 });
+
+  // 4 kaki kursi melengkung
+  const sudutKaki = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+  for (const a of sudutKaki) {
+    const kaki = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.92, 12), matCream);
+    kaki.position.set(Math.cos(a) * 0.46, 0.46, Math.sin(a) * 0.46);
+    kaki.rotation.z = -Math.cos(a) * 0.10;
+    kaki.rotation.x = Math.sin(a) * 0.10;
+    kursi.add(kaki);
+
+    const sepatu = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), matGold);
+    sepatu.position.set(Math.cos(a) * 0.50, 0.06, Math.sin(a) * 0.50);
+    kursi.add(sepatu);
+  }
+
+  // Ring dudukan krem + bantalan bulat biru Bubbles + lis kuning pastel
+  const rangkaDuduk = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.60, 0.16, 28), matCream);
+  rangkaDuduk.position.set(0, 0.92, 0);
+  kursi.add(rangkaDuduk);
+
+  const bantalDuduk = new THREE.Mesh(new THREE.CylinderGeometry(0.60, 0.62, 0.22, 28), matBiru);
+  bantalDuduk.position.set(0, 1.08, 0);
+  kursi.add(bantalDuduk);
+
+  const lisDuduk = new THREE.Mesh(new THREE.TorusGeometry(0.61, 0.045, 12, 32), matKuningSoft);
+  lisDuduk.rotation.x = Math.PI / 2;
+  lisDuduk.position.set(0, 1.00, 0);
+  kursi.add(lisDuduk);
+
+  // Sandaran rendah berbentuk hati empuk
+  const tiangSandaran = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.75, 12), matCream);
+  tiangSandaran.position.set(0, 1.38, -0.54);
+  tiangSandaran.rotation.x = -0.15;
+  kursi.add(tiangSandaran);
+
+  const sandaranLuar = new THREE.Mesh(buatGeometriHati(0.85, 0.14), matCream);
+  sandaranLuar.position.set(0, 1.82, -0.60);
+  sandaranLuar.rotation.x = -0.12;
+  kursi.add(sandaranLuar);
+
+  const sandaranBantal = new THREE.Mesh(buatGeometriHati(0.66, 0.16), matBiru);
+  sandaranBantal.position.set(0, 1.82, -0.57);
+  sandaranBantal.rotation.x = -0.12;
+  kursi.add(sandaranBantal);
+
+  const aksenEmas = new THREE.Mesh(buatGeometriHati(0.20, 0.08), matGold);
+  aksenEmas.position.set(0, 2.26, -0.62);
+  kursi.add(aksenEmas);
+
+  kursi.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+  return kursi;
+}
+
 const vanityPastel = buatVanityPastel();
-vanityPastel.position.set(11.65, tinggiPanggung, 2.75);
+vanityPastel.position.set(11.65, tinggiPanggung, 4);
 vanityPastel.rotation.y = -Math.PI / 2;
 registerDraggableModel(vanityPastel, 'loft');
 panggungGroup.add(vanityPastel);
+
+const kursiVanity = buatKursiVanity();
+kursiVanity.position.set(10, tinggiPanggung, 4);
+kursiVanity.rotation.y = Math.PI / 2;
+registerDraggableModel(kursiVanity, 'loft');
+panggungGroup.add(kursiVanity);
 
 // Muat wardrobe & cermin di sudut kiri-belakang loft (seberang kasur)
 const gltfLoader = new GLTFLoader();
@@ -848,6 +1090,86 @@ function muatModelLoft(file, targetHeight, rotY, alignFn) {
   });
 }
 
+// Bedside table di kiri vanity, dekat back wall loft.
+gltfLoader.load('./heaps_and_woods_zoe_bedside_table.glb', (gltf) => {
+  const table = gltf.scene;
+  table.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+      if (child.material) {
+        child.material = child.material.clone();
+        child.material.map = null;
+        const materialName = (child.material.name || '').toLowerCase();
+        if (materialName.includes('wood') || materialName.includes('veneer')) {
+          child.material.color.setHex(0xE4BEAE);
+        } else if (materialName.includes('wicker')) {
+          child.material.color.setHex(0xFFF7EC);
+        } else {
+          child.material.color.setHex(0xC4EBF1);
+        }
+        child.material.roughness = 0.78;
+        child.material.needsUpdate = true;
+      }
+    }
+  });
+
+  const rawBox = new THREE.Box3().setFromObject(table);
+  const rawSize = rawBox.getSize(new THREE.Vector3());
+  table.scale.setScalar(1.55 / (rawSize.y || 1));
+  table.rotation.y = Math.PI / 2;
+  table.updateMatrixWorld(true);
+
+  const tableBox = new THREE.Box3().setFromObject(table);
+  const tableCenter = tableBox.getCenter(new THREE.Vector3());
+  table.position.set(11.45 - tableCenter.x, tinggiPanggung - tableBox.min.y, 0.95 - tableCenter.z);
+  table.updateMatrixWorld(true);
+  registerDraggableModel(table, 'loft');
+  panggungGroup.add(table);
+
+  const placedTableBox = new THREE.Box3().setFromObject(table);
+  gltfLoader.load('./moon_lamp.glb', (lampGltf) => {
+    const lamp = lampGltf.scene;
+    lamp.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.material) {
+          child.material = child.material.clone();
+          const materialName = (child.material.name || '').toLowerCase();
+          if (materialName.includes('wood')) {
+            child.material.map = null;
+            child.material.color.setHex(0xE4BEAE);
+            child.material.roughness = 0.82;
+          } else {
+            child.material.map = null;
+            child.material.color.setHex(0xC4EBF1);
+            child.material.emissive.setHex(0x89C7E7);
+            child.material.emissiveIntensity = 0.65;
+            child.material.roughness = 0.45;
+          }
+          child.material.needsUpdate = true;
+        }
+      }
+    });
+
+    const lampRawBox = new THREE.Box3().setFromObject(lamp);
+    const lampRawSize = lampRawBox.getSize(new THREE.Vector3());
+    lamp.scale.setScalar(0.72 / (lampRawSize.y || 1));
+    lamp.updateMatrixWorld(true);
+    const lampBox = new THREE.Box3().setFromObject(lamp);
+    const lampCenter = lampBox.getCenter(new THREE.Vector3());
+    lamp.position.set(
+      11.45 - lampCenter.x,
+      placedTableBox.max.y - lampBox.min.y,
+      0.95 - lampCenter.z
+    );
+    lamp.updateMatrixWorld(true);
+    registerDraggableModel(lamp, 'loft');
+    panggungGroup.add(lamp);
+  });
+});
+
 // wardrobe 1
 const warnaChildrenWardrobe = {
   vray_shelf:               0xFFF7EC, // rak utama rumah-rumahan -> krem-putih (sama dengan first_wardrobe)
@@ -860,13 +1182,13 @@ const warnaChildrenWardrobe = {
   vray_Material_2143575057: 0xC4EBF1, // aksen biru es
   Line001__0:               0xE4BEAE, // gantungan/tiang
   vray_Farb:                0x89C7E7, // mainan/aksen biru Bubbles
-  vray_Farb254:             0xFFD94A, // mainan/aksen kuning cerah
+  vray_Farb254:             0xF7DEA0, // mainan/aksen kuning cerah
   vray_dress1:              0x89C7E7, // dress gantung -> biru Bubbles
   vray_Fabric4173287:       0xFFF39C, // baju gantung -> kuning pastel
   vray_Fabric4241:          0xADD8E5, // baju gantung -> biru muda
   vray_Fabric256:           0xFFF39C, // baju gantung -> kuning pastel lembut
   vray_Fabric417:           0xC4EBF1, // baju/kain -> biru es
-  vray_Fabric41732:         0xFFD94A, // aksen kain -> kuning cerah
+  vray_Fabric41732:         0xF7DEA0, // aksen kain -> kuning cerah
   vray_Fabric4242:          0x89C7E7, // kain -> biru Bubbles
   vray_Fabric4242665:       0xFFF39C, // kain -> kuning pastel
   vray_Fabric2:             0xADD8E5, // kain -> biru muda
@@ -883,7 +1205,7 @@ const warnaChildrenWardrobe = {
   vray_vray_White_fabric:   0xFFFFFF, // kain putih bersih
   vray_vray_Black_fabric:   0x5A7EA8, // kain biru tua lembut
   vray_vray_Fibers:         0xE4BEAE, // keranjang anyaman krem kayu
-  vray_vray_Plastic:        0xFFD94A, // aksen plastik kuning cerah
+  vray_vray_Plastic:        0xF7DEA0, // aksen plastik kuning cerah
   Kedi2_Slot_4:             0x2B253A, // mata boneka kucing
   Kedi2_Slot_4_0:           0x2B253A, // detail boneka kucing
   vray__null:               0xFFF7EC,
@@ -936,7 +1258,7 @@ muatModelLoft('./first_wardrobe.glb', 4.0, 0, (model, box, center) => {
           hex = ny > 0.80 ? 0xFFF39C : 0xE4BEAE;
         } else if (ny > 0.30) {
           // Baju gantung di tengah -> warna-warni pastel berbeda tiap baju
-          if (nx < 0.39) hex = 0xFFD94A;
+          if (nx < 0.39) hex = 0xF7DEA0;
           else if (nx < 0.48) hex = 0x89C7E7;
           else hex = 0xC4EBF1;
         } else {
@@ -1012,7 +1334,7 @@ const warnaDenverSofa = {
   Denver_Sofa_2_Fabric_3: 0xFFF39C, // bantal -> kuning pastel
   Denver_Sofa_2_Fabric_4: 0xC4EBF1, // bantal -> biru es muda
   Denver_Sofa_2_Fabric_5: 0xFFF7EC, // bantal -> krem putih
-  Denver_Sofa_3_Fabric_6: 0xFFD94A, // bantal aksen -> kuning cerah
+  Denver_Sofa_3_Fabric_6: 0xF7DEA0, // bantal aksen -> kuning cerah
   Denver_Sofa_2_Fabric_7: 0xFFF39C, // bantal kecil -> kuning pastel
   Denver_Sofa_2_m1:       0xE4BEAE, // detail kayu/list -> krem kayu
   Denver_Sofa_2_m2:       0xE4BEAE, // kaki/detail -> krem kayu
@@ -1049,7 +1371,7 @@ scene.add(sofaRug);
 
 // 4b. Corner Art (painter_tools.glb) di sudut kiri lantai bawah
 muatModelLantaiBawah('./painter_tools.glb', 4.2, Math.PI / 2, (model, box, center) => {
-  const paletArt = [0x89C7E7, 0xFFF39C, 0xFFF7EC, 0xFFD94A, 0xADD8E5];
+  const paletArt = [0x89C7E7, 0xFFF39C, 0xFFF7EC, 0xF7DEA0, 0xADD8E5];
   let idx = 0;
   model.traverse((child) => {
     if (child.isMesh && child.material) {
@@ -1062,7 +1384,7 @@ muatModelLantaiBawah('./painter_tools.glb', 4.2, Math.PI / 2, (model, box, cente
       else if (n.startsWith('frame')) hex = 0xE4BEAE;
       else if (n.startsWith('paper')) hex = 0xFFFFFF;
       else if (n.includes('board')) hex = 0xADD8E5;
-      else if (n.startsWith('can:')) hex = 0xFFD94A;
+      else if (n.startsWith('can:')) hex = 0xF7DEA0;
       else hex = paletArt[idx++ % paletArt.length];
 
       child.material.color.setHex(hex);
@@ -1070,7 +1392,7 @@ muatModelLantaiBawah('./painter_tools.glb', 4.2, Math.PI / 2, (model, box, cente
       child.material.needsUpdate = true;
     }
   });
-  model.position.set(0.55 - box.min.x, 0 - box.min.y, 14.5 - center.z);
+  model.position.set(0.55 - box.min.x, 0 - box.min.y, 16 - center.z);
 });
 
 // Helper ganti piksel pink/magenta pada tekstur menjadi biru langit Bubbles
@@ -1149,9 +1471,9 @@ gltfLoader.load('./speaker_set.glb', (gltf) => {
   });
 
   const warnaSpeaker = {
-    SpeakerPlastic1: 0x89C7E7, // bodi -> biru langit Bubbles
-    SpeakerPlastic2: 0xFFF7EC, // panel belakang -> krem-putih
-    SpeakerSpeaker1: 0xFFF39C, // corong speaker -> kuning pastel
+    SpeakerPlastic1: 0x89C7E7,
+    SpeakerPlastic2: 0xFFF7EC,
+    SpeakerSpeaker1: 0xFFF39C,
   };
 
   src.traverse((child) => {
@@ -1176,13 +1498,12 @@ gltfLoader.load('./speaker_set.glb', (gltf) => {
   const box = new THREE.Box3().setFromObject(src);
   const center = box.getCenter(new THREE.Vector3());
 
-  // Speaker kiri & kanan sejajar rapi mengapit meja TV
-  src.position.set(10.75 - center.x, 0 - box.min.y, 8.25 - center.z);
+  src.position.set(10.15 - center.x, 0 - box.min.y, 8.25 - center.z);
   registerDraggableModel(src, 'floor');
   scene.add(src);
 
   const rightSpeaker = src.clone(true);
-  rightSpeaker.position.set(17.85 - center.x, 0 - box.min.y, 8.25 - center.z);
+  rightSpeaker.position.set(18.15 - center.x, 0 - box.min.y, 8.25 - center.z);
   registerDraggableModel(rightSpeaker, 'floor');
   scene.add(rightSpeaker);
 });
@@ -1192,7 +1513,7 @@ gltfLoader.load('./bookcase_for_art_supplies.glb', (gltf) => {
   const shelf = gltf.scene;
   shelf.updateMatrixWorld(true);
 
-  const paletArtShelf = [0xFFF7EC, 0x89C7E7, 0xFFF39C, 0xFFD94A, 0xC4EBF1];
+  const paletArtShelf = [0xFFF7EC, 0x89C7E7, 0xFFF39C, 0xF7DEA0, 0xC4EBF1];
   const keptWorldBox = new THREE.Box3();
   const vWorld = new THREE.Vector3();
   let meshIdx = 0;
@@ -1268,7 +1589,7 @@ gltfLoader.load('./bookcase_for_art_supplies.glb', (gltf) => {
       finalBox.expandByPoint(pt);
     }
     const finalCenter = finalBox.getCenter(new THREE.Vector3());
-    shelf.position.set(3.6 - finalCenter.x, 0 - finalBox.min.y, 18.2 - finalCenter.z);
+    shelf.position.set(4 - finalCenter.x, 0 - finalBox.min.y, 19.2 - finalCenter.z);
   }
 
   registerDraggableModel(shelf, 'floor');
