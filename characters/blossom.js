@@ -7,16 +7,19 @@ export function createBlossom() {
   const matKulit = new THREE.MeshLambertMaterial({ color: 0xfad6c2 });
   const matRambut = new THREE.MeshLambertMaterial({ color: 0xff9424, side: THREE.DoubleSide });
   const matPita = new THREE.MeshLambertMaterial({ color: 0xff1100 });
-  const matBaju = new THREE.MeshLambertMaterial({ color: 0xff4d6a });
+  const matBaju = new THREE.MeshLambertMaterial({ color: 0xf44557 });
   const matHitam = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
   const matPutih = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const matIris = new THREE.MeshLambertMaterial({ color: 0xff3d5a });
+  const matIris = new THREE.MeshLambertMaterial({ color: 0xf44557 });
+
+  const headGroup = new THREE.Group();
+  blossom.add(headGroup);
 
   // 1. Kepala (ukuran & skala sama persis dengan Buttercup)
   const kepala = new THREE.Mesh(new THREE.SphereGeometry(1.2, 48, 48), matKulit);
   kepala.scale.set(1.15, 0.95, 0.96);
   kepala.position.set(0, 0.85, 0);
-  blossom.add(kepala);
+  headGroup.add(kepala);
 
   // 2. Mata kiri & kanan (melengkung menempel persis mengikuti bola kepala Buttercup)
   const grupMata = new THREE.Group();
@@ -30,51 +33,94 @@ export function createBlossom() {
   const geoOutline = new THREE.SphereGeometry(0.996, 48, 24, 0, Math.PI * 2, 0, 0.465);
   geoOutline.rotateX(Math.PI / 2);
 
-  const geoSclera = new THREE.SphereGeometry(1.000, 48, 24, 0, Math.PI * 2, 0, 0.445);
+  const geoSclera = new THREE.SphereGeometry(1.000, 48, 24, 0, Math.PI * 2, 0, 0.442);
   geoSclera.rotateX(Math.PI / 2);
 
-  const geoIris = new THREE.SphereGeometry(1.005, 48, 24, 0, Math.PI * 2, 0, 0.365);
+  const geoIris = new THREE.SphereGeometry(1.005, 48, 24, 0, Math.PI * 2, 0, 0.375);
   geoIris.rotateX(Math.PI / 2);
 
-  const geoPupil = new THREE.SphereGeometry(1.010, 48, 24, 0, Math.PI * 2, 0, 0.285);
+  const geoPupil = new THREE.SphereGeometry(1.010, 48, 24, 0, Math.PI * 2, 0, 0.265);
   geoPupil.rotateX(Math.PI / 2);
 
   const geoKilau = new THREE.SphereGeometry(1.015, 48, 24, 0, Math.PI * 2, 0, 0.105);
   geoKilau.rotateX(Math.PI / 2);
 
+  const geoKedipTutup = new THREE.SphereGeometry(1.018, 36, 20, 0, Math.PI * 2, 0, 0.47);
+  geoKedipTutup.rotateX(Math.PI / 2);
+  const geoKedipGaris = new THREE.TorusGeometry(1.020, 0.013, 10, 32, 0.82);
+  geoKedipGaris.rotateZ(Math.PI / 2 - 0.41);
+  geoKedipGaris.rotateX(Math.PI / 2);
+
+  const kedipList = [];
+
   function buatMata(sisi) {
     const mata = new THREE.Group();
-    mata.rotation.set(0.06, sisi * 0.56, 0, 'YXZ');
+    mata.rotation.set(0.06, sisi * 0.48, 0, 'YXZ');
 
     const outline = new THREE.Mesh(geoOutline, matHitam);
     const sclera = new THREE.Mesh(geoSclera, matPutih);
 
     const iris = new THREE.Mesh(geoIris, matIris);
-    iris.rotation.set(0, -sisi * 0.04, 0);
+    iris.rotation.set(0.015, -sisi * 0.070, 0);
 
     const pupil = new THREE.Mesh(geoPupil, matHitam);
-    pupil.rotation.set(-0.015, -sisi * 0.06, 0);
+    pupil.rotation.set(0.02, -sisi * 0.19, 0);
 
     const kilau = new THREE.Mesh(geoKilau, matPutih);
-    kilau.rotation.set(-0.04, -sisi * 0.06, 0);
+    kilau.rotation.set(-0.005, -sisi * 0.19, 0);
 
-    mata.add(outline, sclera, iris, pupil, kilau);
+    const kedipGroup = new THREE.Group();
+    kedipGroup.add(
+      new THREE.Mesh(geoKedipTutup, matKulit),
+      new THREE.Mesh(geoKedipGaris, matHitam)
+    );
+    kedipGroup.visible = false;
+    kedipList.push(kedipGroup);
+
+    mata.add(outline, sclera, iris, pupil, kilau, kedipGroup);
     return mata;
   }
 
   grupMata.add(buatMata(-1));
   grupMata.add(buatMata(1));
-  blossom.add(grupMata);
+  headGroup.add(grupMata);
 
-  // 3. Mulut senyum bentuk U menempel di wajah
-  const mulut = new THREE.Mesh(
-    new THREE.TorusGeometry(0.11, 0.022, 12, 24, Math.PI),
-    matHitam
+  // 3. Mulut senyum terbuka bentuk D dengan lidah menempel di wajah
+  const mulutGroup = new THREE.Group();
+  mulutGroup.position.set(0, 0.33, 1.012);
+  mulutGroup.rotation.x = 0.45;
+
+  const sOutline = new THREE.Shape();
+  sOutline.moveTo(-0.17, 0.065);
+  sOutline.quadraticCurveTo(0, 0.015, 0.17, 0.065);
+  sOutline.bezierCurveTo(0.185, -0.24, -0.185, -0.24, -0.17, 0.065);
+  const geoMulutOutline = new THREE.ExtrudeGeometry(sOutline, { depth: 0.045, bevelEnabled: false, curveSegments: 24 });
+  geoMulutOutline.translate(0, 0, -0.0225);
+  mulutGroup.add(new THREE.Mesh(geoMulutOutline, matHitam));
+
+  const sDalam = new THREE.Shape();
+  sDalam.moveTo(-0.145, 0.042);
+  sDalam.quadraticCurveTo(0, -0.005, 0.145, 0.042);
+  sDalam.bezierCurveTo(0.158, -0.208, -0.158, -0.208, -0.145, 0.042);
+  const mulutDalam = new THREE.Mesh(
+    new THREE.ShapeGeometry(sDalam, 24),
+    new THREE.MeshLambertMaterial({ color: 0x87273b })
   );
-  mulut.position.set(0, 0.42, 1.12);
-  mulut.rotation.z = Math.PI;
-  mulut.rotation.x = 0.22;
-  blossom.add(mulut);
+  mulutDalam.position.z = 0.024;
+  mulutGroup.add(mulutDalam);
+
+  const sLidah = new THREE.Shape();
+  sLidah.moveTo(-0.105, -0.085);
+  sLidah.quadraticCurveTo(0, -0.025, 0.105, -0.085);
+  sLidah.bezierCurveTo(0.115, -0.195, -0.115, -0.195, -0.105, -0.085);
+  const lidah = new THREE.Mesh(
+    new THREE.ShapeGeometry(sLidah, 24),
+    new THREE.MeshLambertMaterial({ color: 0xf26b8c })
+  );
+  lidah.position.z = 0.027;
+  mulutGroup.add(lidah);
+
+  headGroup.add(mulutGroup);
 
   // 4. Rambut kepala & poni 3 segitiga (tengah + kiri + kanan) menempel rapi
   const grupRambut = new THREE.Group();
@@ -127,7 +173,7 @@ export function createBlossom() {
 
   geoRambut.computeVertexNormals();
   grupRambut.add(new THREE.Mesh(geoRambut, matRambut));
-  blossom.add(grupRambut);
+  headGroup.add(grupRambut);
 
   // 5. Kuncir satu di belakang (melengkung huruf S dari belakang pita lalu melebar di ujung bawah)
   const kurvaKuncir = new THREE.CatmullRomCurve3([
@@ -164,13 +210,13 @@ export function createBlossom() {
   geoKuncir.computeVertexNormals();
 
   const kuncirBelakang = new THREE.Mesh(geoKuncir, matRambut);
-  blossom.add(kuncirBelakang);
+  headGroup.add(kuncirBelakang);
 
   // 6. Pita merah besar di atas kepala (bulat & halus dari samping seperti di gambar)
   const ikatPita = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 20), matPita);
   ikatPita.scale.set(1.2, 0.85, 0.85);
   ikatPita.position.set(0, 2.02, -0.10);
-  blossom.add(ikatPita);
+  headGroup.add(ikatPita);
 
   const geoDaunPita = new THREE.SphereGeometry(1, 32, 24);
   const pPos = geoDaunPita.attributes.position;
@@ -191,8 +237,8 @@ export function createBlossom() {
     return daun;
   }
 
-  blossom.add(buatDaunPita(-1));
-  blossom.add(buatDaunPita(1));
+  headGroup.add(buatDaunPita(-1));
+  headGroup.add(buatDaunPita(1));
 
   // 7. Badan / Gaun pink dengan garis hitam di tengah (ukuran sama persis dengan Bubbles)
   const bajuAtas = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.37, 0.32, 32), matBaju);
@@ -207,41 +253,54 @@ export function createBlossom() {
   bajuBawah.position.set(0, -0.99, 0);
   blossom.add(bajuBawah);
 
-  // 8. Tangan kiri & kanan (ukuran & posisi sama persis dengan Bubbles)
+  // 8. Tangan kiri & kanan dengan pivot bahu agar bisa diangkat saat animasi loncat
   function buatTangan(sisi) {
+    const bahu = new THREE.Group();
+    bahu.position.set(sisi * 0.35, -0.33, 0.02);
+    bahu.rotation.z = sisi * 0.42;
+
     const tangan = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.34, 12, 24), matKulit);
-    tangan.position.set(sisi * 0.46, -0.58, 0.02);
-    tangan.rotation.z = sisi * 0.42;
-    return tangan;
+    tangan.position.set(0, -0.25, 0);
+    bahu.add(tangan);
+    return bahu;
   }
 
-  blossom.add(buatTangan(-1));
-  blossom.add(buatTangan(1));
+  const armL = buatTangan(-1);
+  const armR = buatTangan(1);
+  blossom.add(armL, armR);
 
   // 9. Kaki putih & sepatu hitam (ukuran & posisi sama persis dengan Bubbles)
   function buatKaki(sisi) {
     const kaki = new THREE.Group();
 
     const kaus = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.135, 0.50, 24), matPutih);
-    kaus.position.set(0, -1.36, 0);
+    kaus.position.set(0, -0.25, 0);
     kaki.add(kaus);
 
     const sepatu = new THREE.Mesh(new THREE.SphereGeometry(0.17, 24, 24), matHitam);
     sepatu.scale.set(0.95, 0.75, 1.32);
-    sepatu.position.set(0, -1.65, 0.05);
+    sepatu.position.set(0, -0.54, 0.05);
     kaki.add(sepatu);
 
     const detail = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 16), matPutih);
     detail.scale.set(0.95, 0.42, 0.85);
-    detail.position.set(0, -1.545, 0.07);
+    detail.position.set(0, -0.435, 0.07);
     kaki.add(detail);
 
-    kaki.position.set(sisi * 0.21, 0, 0);
+    kaki.position.set(sisi * 0.21, -1.11, 0);
     return kaki;
   }
 
-  blossom.add(buatKaki(-1));
-  blossom.add(buatKaki(1));
+  const legL = buatKaki(-1);
+  const legR = buatKaki(1);
+  blossom.add(legL, legR);
+
+  blossom.userData.head = headGroup;
+  blossom.userData.arms = [armL, armR];
+  blossom.userData.legs = [legL, legR];
+  blossom.userData.setBlink = (closed) => {
+    kedipList.forEach((k) => { k.visible = closed; });
+  };
 
   return blossom;
 }
