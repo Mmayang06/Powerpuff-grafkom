@@ -1,29 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Floating Island & Cute House</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; }
-    canvas { display: block; }
-  </style>
-</head>
-<body>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
-      }
-    }
-  </script>
-
-  <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { createBubbles } from '../../characters/bubbles.js';
 
     // Renderer
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -69,6 +47,18 @@
     let blanketModel = null;
     let dessertModel = null;
 
+    // Karakter Bubbles di halaman depan rumah
+    const bubblesChar = createBubbles();
+    bubblesChar.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    floatingGroup.add(bubblesChar);
+    let bubblesBaseY = 0;
+    const bubblesBaseRotY = 0.22;
+
     function getIslandSurfaceY(x, z) {
       islandModel.updateMatrixWorld(true);
       const islandBox = new THREE.Box3().setFromObject(islandModel);
@@ -109,17 +99,21 @@
     function placeAllProps() {
       if (!islandModel) return;
 
-      // Rumah digeser sedikit ke belakang agar halaman depan lebih lega
-      placeOnIsland(houseModel, 4.6, false, 0, -1.7, 0, -0.05);
+      // Rumah di tengah pulau dengan tampak depan (pintu hati & lentera) menghadap kamera (+Z)
+      placeOnIsland(houseModel, 4.6, false, 0, -1.2, -Math.PI / 2, -0.05);
 
-      // Kolam ikan di sisi kiri halaman depan
-      placeOnIsland(pondModel, 3.2, false, -3.1, 2.0, 0.3, -0.08);
+      // Kolam ikan di depan kiri rumah
+      placeOnIsland(pondModel, 3.2, false, -3.3, 2.2, 0.3, -0.08);
 
-      // Ayunan kayu di sisi kanan halaman
-      placeOnIsland(swingModel, 2.2, true, 3.3, 1.4, -Math.PI / 5, -0.03);
+      // Ayunan kayu di belakang posisi sebelumnya agar lebih jauh dari kamera/pohon
+      placeOnIsland(swingModel, 2.2, true, 3.4, 0.7, -Math.PI / 6, -0.03);
 
-      // Karpet piknik di halaman depan rumah + dessert tepat di atas permukaan karpetnya
-      placeOnIsland(blanketModel, 2.5, false, 0.2, 2.7, 0.2, 0.025);
+      // Karakter Bubbles berdiri di halaman depan rumah
+      const bBox = placeOnIsland(bubblesChar, 1.15, true, -1.55, 1.65, bubblesBaseRotY, 0.008);
+      if (bBox) bubblesBaseY = bubblesChar.position.y;
+
+      // Karpet piknik di depan rumah + dessert tepat di atas permukaan karpetnya
+      placeOnIsland(blanketModel, 2.5, false, 0.1, 2.9, 0.15, 0.025);
       if (blanketModel && dessertModel) {
         dessertModel.position.set(0, 0, 0);
         dessertModel.rotation.set(0, 0.4, 0);
@@ -137,16 +131,16 @@
         // Raycast tepat di tengah karpet untuk dapat tinggi permukaan datar karpet
         const bBox = new THREE.Box3().setFromObject(blanketModel);
         const ray = new THREE.Raycaster(
-          new THREE.Vector3(0.2, bBox.max.y + 2, 2.7),
+          new THREE.Vector3(0.1, bBox.max.y + 2, 2.9),
           new THREE.Vector3(0, -1, 0)
         );
         const hits = ray.intersectObjects([blanketModel, islandModel], true);
-        const targetY = hits.length > 0 ? hits[0].point.y : getIslandSurfaceY(0.2, 2.7) + 0.02;
+        const targetY = hits.length > 0 ? hits[0].point.y : getIslandSurfaceY(0.1, 2.9) + 0.02;
 
         dessertModel.position.set(
-          0.2 - dCenter.x,
+          0.1 - dCenter.x,
           targetY - dBox.min.y - 0.01,
-          2.7 - dCenter.z
+          2.9 - dCenter.z
         );
       }
     }
@@ -189,8 +183,6 @@
       placeAllProps();
     });
 
-    // Remap langsung berdasarkan grid 8x8 tekstur atlas cute_low_poly_house.glb
-    // Dominan biru Bubbles (tembok & atap dua gradasi biru) + aksen kuning & cream
     function remapHouseTexture(srcTexture) {
       const img = srcTexture.image;
       if (!img) return srcTexture;
@@ -210,23 +202,21 @@
         ctx.fillRect(Math.round(col * cellW), Math.round(row * cellH), Math.ceil(cellW), Math.ceil(cellH));
       };
 
-      // Kolom 0 (elemen utama rumah) - memakai 6 warna exact dari palette:
-      // #89C7E7, #ADD8E5, #C4EBF1, #FFFFC2, #FFF684, #FFD301
-      paintCell(0, 6, '#89C7E7'); // Tembok utama rumah -> Sky Blue
-      paintCell(0, 7, '#FFF684'); // Atap utama -> Soft Sunny Yellow (beda jelas dari tembok)
-      paintCell(0, 2, '#ADD8E5'); // Badan/bagian sekunder -> Light Blue (tetap dominan biru)
-      paintCell(0, 3, '#FFD301'); // Aksen detail/list -> Golden Yellow
-      paintCell(0, 4, '#FFFFC2'); // Kusen & kayu utama -> Creamy Pastel Yellow
-      paintCell(0, 5, '#C4EBF1'); // Aksen bawah -> Pale Ice Blue
+      paintCell(0, 6, '#89C7E7'); 
+      paintCell(0, 7, '#FFF684'); 
+      paintCell(0, 2, '#ADD8E5'); 
+      paintCell(0, 3, '#FFD301'); 
+      paintCell(0, 4, '#FFFFC2'); 
+      paintCell(0, 5, '#C4EBF1'); 
 
       // Kolom 1 & 2 (jendela, bingkai, detail tambahan)
-      paintCell(1, 0, '#FFFFC2'); // Cream kuning terang
-      paintCell(1, 1, '#FFD301'); // Kaca jendela menyala -> Golden Yellow
-      paintCell(1, 2, '#FFFFC2'); // Bingkai jendela -> Creamy Pastel Yellow
-      paintCell(1, 4, '#FFF684'); // Aksen tambahan -> Soft Sunny Yellow
-      paintCell(1, 5, '#FFFFC2'); // Detail kayu -> Creamy Pastel Yellow
-      paintCell(1, 7, '#FFF684'); // Aksen kuning muda
-      paintCell(2, 7, '#C4EBF1'); // Aksen biru es muda
+      paintCell(1, 0, '#FFFFC2'); 
+      paintCell(1, 1, '#FFD301'); 
+      paintCell(1, 2, '#FFFFC2'); 
+      paintCell(1, 4, '#FFF684'); 
+      paintCell(1, 5, '#FFFFC2'); 
+      paintCell(1, 7, '#FFF684'); 
+      paintCell(2, 7, '#C4EBF1'); 
 
       const outTex = new THREE.CanvasTexture(c);
       outTex.flipY = srcTexture.flipY;
@@ -241,7 +231,7 @@
     gltfLoader.load('./cute_low_poly_house.glb', (gltf) => {
       houseModel = gltf.scene;
 
-      // Hapus alas lingkaran coklat bawaan rumah
+      // Hapus alas bawaan rumah
       const toRemove = [];
       houseModel.traverse((child) => {
         if (child.name === 'Circle' || child.name === 'Circle_Material.001_0') {
@@ -357,15 +347,16 @@
       requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
-      // Efek floating (naik-turun halus) & berputar perlahan
       floatingGroup.position.y = Math.sin(elapsed * 1.5) * 0.25;
-      floatingGroup.rotation.y += 0.004;
+
+      // Animasi idle ceria Bubbles
+      if (islandModel) {
+        bubblesChar.position.y = bubblesBaseY + Math.sin(elapsed * 2.6) * 0.03;
+        bubblesChar.rotation.y = bubblesBaseRotY + Math.sin(elapsed * 1.35) * 0.14;
+      }
 
       controls.update();
       renderer.render(scene, camera);
     }
 
     animate();
-  </script>
-</body>
-</html>
