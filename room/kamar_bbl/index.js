@@ -255,10 +255,10 @@ for (let i = 0; i < jumlahPapanLoft; i++) {
   panggungGroup.add(papan);
 }
 
-// Tangga menyamping dempet ke dinding kiri dengan step/bordes atas lebih lebar (x = 0..3.6)
-const tanggaStartX = 10.2;
-const tanggaEndX = 3.6;
-const jumlahStep = 7;
+// Tangga menyamping dempet ke dinding kiri (dipendekkan ke x = 8.4 agar tidak menabrak speaker)
+const tanggaStartX = 8.4;
+const tanggaEndX = 2.6;
+const jumlahStep = 6;
 const lebarStepX = (tanggaStartX - tanggaEndX) / jumlahStep;
 const dalamStepZ = 1.95;
 const tanggaZ = dalamPanggung + dalamStepZ / 2;
@@ -574,7 +574,7 @@ function buatKasurAwan() {
   const matKuningCerah = new THREE.MeshStandardMaterial({ color: 0xFFD94A, roughness: 0.72 });
   const matMata        = new THREE.MeshStandardMaterial({ color: 0x2B253A, roughness: 0.30 });
   const matPutih       = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.25 });
-  const matPipi        = new THREE.MeshStandardMaterial({ color: 0xFFACC7, roughness: 0.82 });
+  const matPipi        = new THREE.MeshStandardMaterial({ color: 0xFFE699, roughness: 0.82 });
 
   const kakiGeo = new THREE.SphereGeometry(0.32, 20, 16);
   const posisiKaki = [
@@ -758,8 +758,8 @@ panggungGroup.add(karpetAwan);
 function buatVanityPastel() {
   const vanity = new THREE.Group();
   const matCream = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.78 });
-  const matPink = new THREE.MeshStandardMaterial({ color: 0xF7AFC5, roughness: 0.72 });
-  const matBlue = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.78 });
+  const matPink = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.72 });
+  const matBlue = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.78 });
   const matGold = new THREE.MeshStandardMaterial({ color: 0xFFD94A, roughness: 0.45, metalness: 0.18 });
   const matMirror = new THREE.MeshStandardMaterial({
     color: 0xDFF4FF,
@@ -864,13 +864,13 @@ const warnaChildrenWardrobe = {
   vray_dress1:              0x89C7E7, // dress gantung -> biru Bubbles
   vray_Fabric4173287:       0xFFF39C, // baju gantung -> kuning pastel
   vray_Fabric4241:          0xADD8E5, // baju gantung -> biru muda
-  vray_Fabric256:           0xF7C6D4, // baju gantung -> pink pastel lembut
+  vray_Fabric256:           0xFFF39C, // baju gantung -> kuning pastel lembut
   vray_Fabric417:           0xC4EBF1, // baju/kain -> biru es
   vray_Fabric41732:         0xFFD94A, // aksen kain -> kuning cerah
   vray_Fabric4242:          0x89C7E7, // kain -> biru Bubbles
   vray_Fabric4242665:       0xFFF39C, // kain -> kuning pastel
   vray_Fabric2:             0xADD8E5, // kain -> biru muda
-  vray_Fabric2_0:           0xF7C6D4, // kain -> pink pastel
+  vray_Fabric2_0:           0xADD8E5, // kain -> biru muda pastel
   vray_Fabric22:            0xC4EBF1, // kain -> biru es
   vray_Fabric2222:          0xFFF7EC, // kain -> krem putih
   vray_Fabric25634:         0x89C7E7, // kain -> biru Bubbles
@@ -937,7 +937,7 @@ muatModelLoft('./first_wardrobe.glb', 4.0, 0, (model, box, center) => {
         } else if (ny > 0.30) {
           // Baju gantung di tengah -> warna-warni pastel berbeda tiap baju
           if (nx < 0.39) hex = 0xFFD94A;
-          else if (nx < 0.48) hex = 0xF7C6D4;
+          else if (nx < 0.48) hex = 0x89C7E7;
           else hex = 0xC4EBF1;
         } else {
           // Kotak penyimpanan bawah -> krem kayu & kuning pastel
@@ -1013,7 +1013,7 @@ const warnaDenverSofa = {
   Denver_Sofa_2_Fabric_4: 0xC4EBF1, // bantal -> biru es muda
   Denver_Sofa_2_Fabric_5: 0xFFF7EC, // bantal -> krem putih
   Denver_Sofa_3_Fabric_6: 0xFFD94A, // bantal aksen -> kuning cerah
-  Denver_Sofa_2_Fabric_7: 0xF7C6D4, // bantal kecil -> pink pastel
+  Denver_Sofa_2_Fabric_7: 0xFFF39C, // bantal kecil -> kuning pastel
   Denver_Sofa_2_m1:       0xE4BEAE, // detail kayu/list -> krem kayu
   Denver_Sofa_2_m2:       0xE4BEAE, // kaki/detail -> krem kayu
 };
@@ -1043,13 +1043,13 @@ const rugMat = new THREE.MeshStandardMaterial({
 const sofaRug = new THREE.Mesh(rugGeo, rugMat);
 sofaRug.rotation.x = -Math.PI / 2;
 sofaRug.scale.set(1.25, 0.72, 1);
-sofaRug.position.set(12.6, 0.035, 11.2);
+sofaRug.position.set(13.8, 0.035, 16.0);
 sofaRug.receiveShadow = true;
 scene.add(sofaRug);
 
 // 4b. Corner Art (painter_tools.glb) di sudut kiri lantai bawah
 muatModelLantaiBawah('./painter_tools.glb', 4.2, Math.PI / 2, (model, box, center) => {
-  const paletArt = [0x89C7E7, 0xFFF39C, 0xFFF7EC, 0xF7C6D4, 0xADD8E5];
+  const paletArt = [0x89C7E7, 0xFFF39C, 0xFFF7EC, 0xFFD94A, 0xADD8E5];
   let idx = 0;
   model.traverse((child) => {
     if (child.isMesh && child.material) {
@@ -1073,16 +1073,68 @@ muatModelLantaiBawah('./painter_tools.glb', 4.2, Math.PI / 2, (model, box, cente
   model.position.set(0.55 - box.min.x, 0 - box.min.y, 14.5 - center.z);
 });
 
-// Stereo & speaker set: rapi berpasangan di kiri-kanan meja TV (tidak menumpuk)
-muatModelLantaiBawah('./panasonic_sa-pm02_stereo_system.glb', 1.15, 0, (model, box, center) => {
+// Helper ganti piksel pink/magenta pada tekstur menjadi biru langit Bubbles
+function remapPinkToBlueTexture(srcTexture) {
+  const img = srcTexture?.image;
+  if (!img) return srcTexture;
+  const c = document.createElement('canvas');
+  c.width = img.width || img.naturalWidth;
+  c.height = img.height || img.naturalHeight;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const imgData = ctx.getImageData(0, 0, c.width, c.height);
+  const d = imgData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    // Deteksi piksel bernuansa pink / magenta / ungu kemerahan
+    if (r > g + 18 && b > g + 6) {
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      const shade = 0.72 + 0.42 * lum;
+      d[i]     = Math.min(255, Math.round(0x89 * shade));
+      d[i + 1] = Math.min(255, Math.round(0xC7 * shade));
+      d[i + 2] = Math.min(255, Math.round(0xE7 * shade));
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+  const outTex = new THREE.CanvasTexture(c);
+  outTex.flipY = srcTexture.flipY;
+  outTex.colorSpace = THREE.SRGBColorSpace;
+  outTex.needsUpdate = true;
+  return outTex;
+}
+
+// Desktop cute di bawah tangga (warna pink/ungu bawaan diubah ke biru & kuning Bubbles)
+const warnaDesktopBubbles = {
+  Material_59: 0x89C7E7, // pink -> biru langit Bubbles
+  Material_65: 0xADD8E5, // pink -> biru muda
+  Material_66: 0xFFF39C, // pink -> kuning pastel
+  Material_60: 0xC4EBF1, // ungu -> biru es muda
+};
+
+muatModelLantaiBawah('./desktop_cute.glb', 3.6, 0, (model, box, center) => {
+  const remappedMaps = new Map();
   model.traverse((child) => {
     if (child.isMesh && child.material) {
       child.material = child.material.clone();
-      child.material.roughness = 0.72;
+      if (child.material.map) {
+        if (!remappedMaps.has(child.material.map)) {
+          remappedMaps.set(child.material.map, remapPinkToBlueTexture(child.material.map));
+        }
+        child.material.map = remappedMaps.get(child.material.map);
+      }
+      const hex = warnaDesktopBubbles[child.material.name];
+      if (hex !== undefined) {
+        child.material.color.setHex(hex);
+      }
+      child.material.roughness = 0.78;
+      child.material.needsUpdate = true;
     }
   });
-  model.position.set(14.3 - center.x, 0 - box.min.y, 9.35 - center.z);
+  model.position.set(3.2 - center.x, 0 - box.min.y, 10.6 - center.z);
 });
+
+// Speaker set: rapi berpasangan di kiri-kanan meja TV (stereo hitam dihapus)
 
 gltfLoader.load('./speaker_set.glb', (gltf) => {
   const src = gltf.scene;
@@ -1140,7 +1192,7 @@ gltfLoader.load('./bookcase_for_art_supplies.glb', (gltf) => {
   const shelf = gltf.scene;
   shelf.updateMatrixWorld(true);
 
-  const paletArtShelf = [0xFFF7EC, 0x89C7E7, 0xFFF39C, 0xF7C6D4, 0xC4EBF1];
+  const paletArtShelf = [0xFFF7EC, 0x89C7E7, 0xFFF39C, 0xFFD94A, 0xC4EBF1];
   const keptWorldBox = new THREE.Box3();
   const vWorld = new THREE.Vector3();
   let meshIdx = 0;
@@ -1216,7 +1268,7 @@ gltfLoader.load('./bookcase_for_art_supplies.glb', (gltf) => {
       finalBox.expandByPoint(pt);
     }
     const finalCenter = finalBox.getCenter(new THREE.Vector3());
-    shelf.position.set(1.9 - finalCenter.x, 0 - finalBox.min.y, 17.8 - finalCenter.z);
+    shelf.position.set(3.6 - finalCenter.x, 0 - finalBox.min.y, 18.2 - finalCenter.z);
   }
 
   registerDraggableModel(shelf, 'floor');
@@ -1313,9 +1365,9 @@ gltfLoader.load('./window_blind_-_3mb.glb', (gltf) => {
 });
 
 // 4e. Stuffed animals tersebar di kamar
-// Gajah di karpet awan dekat kasur (loft)
-muatModelLoft('./elephant_stuffed_toy.glb', 1.5, 0.4, (model, box, center) => {
-  model.position.set(12.6 - center.x, tinggiPanggung + 0.11 - box.min.y, 3.8 - center.z);
+// Gajah duduk di atas selimut kasur awan (loft)
+muatModelLoft('./elephant_stuffed_toy.glb', 1.4, -0.6, (model, box, center) => {
+  model.position.set(17.35 - center.x, tinggiPanggung + 1.32 - box.min.y, 2.75 - center.z);
 });
 
 // Domba di lantai bawah dekat sofa
