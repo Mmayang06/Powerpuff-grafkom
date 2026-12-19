@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import anime from 'https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.es.js';
+import anime from 'animejs';
 
 const canvas = document.getElementById('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -390,22 +390,23 @@ const dragPointer = new THREE.Vector2();
 const dragPlane = new THREE.Plane();
 const dragIntersection = new THREE.Vector3();
 let activeDrag = null;
+let hoveredModel = null;
+const draggableRoots = new WeakMap();
 
 function registerDraggableModel(model, level = 'floor') {
   model.userData.draggable = true;
   model.userData.dragLevel = level;
+  draggableRoots.set(model, model);
   model.traverse((child) => {
-    if (child.isMesh) child.userData.draggableRoot = model;
+    if (child.isMesh) draggableRoots.set(child, model);
   });
-  model.userData.draggableRoot = model;
   return model;
 }
 
 function findDraggableRoot(object) {
   let current = object;
   while (current) {
-    if (current.userData && current.userData.draggableRoot) return current.userData.draggableRoot;
-    if (current.userData && current.userData.draggable) return current;
+    if (draggableRoots.has(current)) return draggableRoots.get(current);
     current = current.parent;
   }
   return null;
@@ -427,17 +428,19 @@ canvas.addEventListener('pointerdown', (event) => {
 
   const model = findDraggableRoot(hit.object);
   const level = model.userData.dragLevel || 'floor';
-  const floorY = level === 'loft' ? tinggiPanggung : 0;
+  const modelWorldPosition = new THREE.Vector3();
+  model.getWorldPosition(modelWorldPosition);
+  const floorY = modelWorldPosition.y;
   dragPlane.set(new THREE.Vector3(0, 1, 0), -floorY);
 
   if (!draggableRaycaster.ray.intersectPlane(dragPlane, dragIntersection)) return;
 
-  const modelWorldPosition = new THREE.Vector3();
-  model.getWorldPosition(modelWorldPosition);
   activeDrag = {
     model,
     level,
     offset: modelWorldPosition.clone().sub(dragIntersection),
+    verticalStartY: event.clientY,
+    modelStartY: model.position.y,
   };
   model.userData.originalScale = model.scale.clone();
   anime.remove(model.scale);
@@ -455,8 +458,28 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 
 canvas.addEventListener('pointermove', (event) => {
-  if (!activeDrag) return;
   updateDragPointer(event);
+  if (!activeDrag) {
+    const hits = draggableRaycaster.intersectObjects(scene.children, true);
+    const hit = hits.find((item) => findDraggableRoot(item.object));
+    hoveredModel = hit ? findDraggableRoot(hit.object) : null;
+    canvas.style.cursor = hoveredModel ? 'grab' : 'default';
+    return;
+  }
+
+  if (event.shiftKey) {
+    const { model, level, verticalStartY, modelStartY } = activeDrag;
+    const minY = level === 'loft' ? tinggiPanggung : 0;
+    model.position.y = THREE.MathUtils.clamp(
+      modelStartY - (event.clientY - verticalStartY) * 0.05,
+      minY,
+      tinggi + 2
+    );
+    model.updateMatrixWorld(true);
+    event.preventDefault();
+    return;
+  }
+
   if (!draggableRaycaster.ray.intersectPlane(dragPlane, dragIntersection)) return;
 
   const { model, level, offset } = activeDrag;
@@ -471,6 +494,24 @@ canvas.addEventListener('pointermove', (event) => {
     model.position.x = target.x;
     model.position.z = target.z;
   }
+  model.updateMatrixWorld(true);
+  event.preventDefault();
+});
+
+window.addEventListener('keydown', (event) => {
+  const model = activeDrag ? activeDrag.model : hoveredModel;
+  if (!model) return;
+
+  const level = model.userData.dragLevel || 'floor';
+  const minY = level === 'loft' ? tinggiPanggung : 0;
+  const rotationStep = THREE.MathUtils.degToRad(15);
+
+  if (event.key.toLowerCase() === 'q') model.rotation.y -= rotationStep;
+  else if (event.key.toLowerCase() === 'e') model.rotation.y += rotationStep;
+  else if (event.key.toLowerCase() === 'r') model.position.y = THREE.MathUtils.clamp(model.position.y + 0.25, minY, tinggi + 2);
+  else if (event.key.toLowerCase() === 'f') model.position.y = THREE.MathUtils.clamp(model.position.y - 0.25, minY, tinggi + 2);
+  else return;
+
   model.updateMatrixWorld(true);
   event.preventDefault();
 });
@@ -1100,6 +1141,7 @@ muatModelLantaiBawah('./handmade_stuffed_toy_red.glb', 1.35, 0.6, (model, box, c
 // cube shelf
 gltfLoader.load('./cube_shelf.glb', (gltf) => {
   const baseModel = gltf.scene;
+  baseModel.visible = true;
   baseModel.traverse((child) => {
     if (child.isMesh && child.material) {
       child.castShadow = true;
@@ -1143,14 +1185,17 @@ gltfLoader.load('./cube_shelf.glb', (gltf) => {
 
   const tvBox = new THREE.Box3().setFromObject(tvTable);
   const tvCenter = tvBox.getCenter(new THREE.Vector3());
-  const tvTableTopY = tvBox.max.y - tvBox.min.y;
   tvTable.position.set(14.3 - tvCenter.x, 0 - tvBox.min.y, dalamPanggung + 0.06 - tvBox.min.z);
+  tvTable.updateMatrixWorld(true);
+  const placedTvTableBox = new THREE.Box3().setFromObject(tvTable);
+  const tvTableTopY = placedTvTableBox.max.y;
   registerDraggableModel(tvTable, 'floor');
   scene.add(tvTable);
 
   // tv
   gltfLoader.load('./tele.glb', (tvGltf) => {
     const tv = tvGltf.scene;
+    tv.visible = true;
     tv.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = true;
@@ -1178,7 +1223,11 @@ gltfLoader.load('./cube_shelf.glb', (gltf) => {
     muatModelLantaiBawah('./stuffed_animal_dinosaur.glb', 1.15, -0.35, (dino, dBox, dCenter) => {
       dino.position.set(11.9 - dCenter.x, tvTableTopY - dBox.min.y, dalamPanggung + 0.65 - dCenter.z);
     });
+  }, undefined, (error) => {
+    console.error('[kamar_bbl] Failed to load tele.glb', error);
   });
+}, undefined, (error) => {
+  console.error('[kamar_bbl] Failed to load cube_shelf.glb', error);
 });
 
 // Wall panel 3D (menyesuaikan area loft kiri-belakang dan area double-height kanan)
