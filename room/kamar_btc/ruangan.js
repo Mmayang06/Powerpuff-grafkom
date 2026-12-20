@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+// ukuran utama kamar (dipakai bareng sama file drag, katalog, furnitur)
 export const ROOM = {
   lebar: 8,
   kedalaman: 8,
@@ -16,6 +17,7 @@ export const ROOM = {
   },
 };
 
+// bikin gambar wallpaper garis hijau pastel pakai canvas
 function buatWallpaperButtercup() {
   const size = 512;
   const c = document.createElement('canvas');
@@ -45,6 +47,7 @@ function buatWallpaperButtercup() {
   return tex;
 }
 
+// bangun lantai atas (mezzanine), tangga, sama pagar hijau
 function buatLantai2() {
   const { lebar, dasarLantai1, tinggiNaikLantai2, batasDepanLantai2, permukaanLantai2 } = ROOM;
   const grupLantai2 = new THREE.Group();
@@ -53,6 +56,7 @@ function buatLantai2() {
   const warnaPapanLantai2 = new THREE.MeshStandardMaterial({ color: 0xF3D7CC, roughness: 0.72 });
   const warnaPagar = new THREE.MeshStandardMaterial({ color: 0x7AC793, roughness: 0.72 });
 
+  // fungsi bantu buat bikin kotak lantai/pagar
   function tambahKotak(lebarX, tinggiY, panjangZ, x, y, z, material, radius = 0) {
     const geo = radius > 0
       ? new RoundedBoxGeometry(lebarX, tinggiY, panjangZ, 2, radius)
@@ -91,6 +95,7 @@ function buatLantai2() {
     warnaBadanLantai2
   );
 
+  // papan kayu lantai atas
   const jumlahPapanL2 = 5;
   const celahL2 = 0.01;
   const lebarPapanL2 = (batasDepanLantai2 - celahL2 * (jumlahPapanL2 - 1)) / jumlahPapanL2;
@@ -108,6 +113,7 @@ function buatLantai2() {
     );
   }
 
+  // anak tangga naik ke lantai atas
   const lebarTanggaX = xTanggaSelesai - xTanggaMulai;
   const tengahTanggaX = (xTanggaMulai + xTanggaSelesai) / 2;
   const panjangStep = 0.56;
@@ -149,6 +155,7 @@ function buatLantai2() {
     );
   });
 
+  // pagar pengaman depan lantai atas + pagar miring di samping tangga
   const zPagar = batasDepanLantai2 - 0.08;
   const xMulaiPagar = 0.09;
   const xSelesaiPagar = xTanggaMulai - 0.03;
@@ -214,6 +221,7 @@ function buatLantai2() {
   return grupLantai2;
 }
 
+// bentuk lengkungan (arch) buat hiasan panel dinding bawah
 function buatGeometriArch(width, totalHeight, frameThickness, depth) {
   const radius = width / 2;
   const rectH = Math.max(0.05, totalHeight - radius);
@@ -259,6 +267,7 @@ function buatGeometriArch(width, totalHeight, frameThickness, depth) {
   return { frameGeo, isiGeo };
 }
 
+// pasang panel dinding putih melengkung di dinding belakang & kiri
 function buatWallPanel() {
   const { lebar, kedalaman, dasarLantai1, batasDepanLantai2, permukaanLantai2 } = ROOM;
   const panelGroup = new THREE.Group();
@@ -343,6 +352,7 @@ function buatWallPanel() {
   return panelGroup;
 }
 
+// bikin tekstur gradasi buat sinar matahari masuk dari jendela
 function buatTeksturSinar() {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -368,6 +378,7 @@ function buatTeksturSinar() {
   return new THREE.CanvasTexture(c);
 }
 
+// bangun struktur utama kamar + pencahayaan
 export function buatRuangan(scene, gltfLoader) {
   const { lebar, kedalaman, tinggi, tebalDinding, tinggiAlas, permukaanLantai2 } = ROOM;
 
@@ -515,25 +526,7 @@ export function buatRuangan(scene, gltfLoader) {
   scene.add(buatLantai2());
   scene.add(buatWallPanel());
 
-  // Jendela geret & ceruk jendela
-  gltfLoader.load('../template/jendela geret.glb', (gltf) => {
-    const jendela = gltf.scene;
-    jendela.scale.set(1.10, 0.46, 0.85);
-    jendela.rotation.y = -Math.PI / 2;
-
-    jendela.traverse((child) => {
-      if (child.isMesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-      }
-    });
-
-    const box = new THREE.Box3().setFromObject(jendela);
-    const center = box.getCenter(new THREE.Vector3());
-    jendela.position.set(0.02 - box.max.x, (yTop + 0.02) - box.max.y, winZ - center.z);
-    scene.add(jendela);
-  });
-
+  // Ceruk jendela
   const sillMat = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.75 });
   const sill = new THREE.Mesh(
     new THREE.BoxGeometry(tebalDinding + 0.08, 0.06, winW + 0.14),

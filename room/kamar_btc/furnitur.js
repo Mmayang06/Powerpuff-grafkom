@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+// halusin sudut karpet
 function buatShapeMembulat(pts, t = 0.2) {
   const n = pts.length;
   const lerpPt = (a, b, f) => new THREE.Vector2(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f);
@@ -20,6 +21,7 @@ function buatShapeMembulat(pts, t = 0.2) {
   return shape;
 }
 
+// bikin bentuk 3D karpet bintang bergelombang
 function buatGeometriStarburst(jumlahUjung, rLuar, rDalam, scaleX, scaleY, depth, bevel = 0.008) {
   const totalTitik = jumlahUjung * 2;
   const pts = [];
@@ -39,6 +41,7 @@ function buatGeometriStarburst(jumlahUjung, rLuar, rDalam, scaleX, scaleY, depth
   });
 }
 
+// bikin bentuk bintang 3D buat hiasan kasur Bubbles
 function buatGeometriBintang(radiusLuar, radiusDalam, tebal) {
   const shape = new THREE.Shape();
   const sudutAwal = Math.PI / 2;
@@ -63,6 +66,7 @@ function buatGeometriBintang(radiusLuar, radiusDalam, tebal) {
   return geo;
 }
 
+// karpet bintang 3 lapis khusus Buttercup
 function buatKarpetStarburstButtercup() {
   const karpet = new THREE.Group();
   const matLuar  = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.92 });
@@ -93,6 +97,7 @@ function buatKarpetStarburstButtercup() {
   return karpet;
 }
 
+// kasur bentuk awan + bantal bintang (pilihan varian Bubbles)
 function buatKasurAwan() {
   const kasur = new THREE.Group();
   const matDipan       = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.80 });
@@ -213,6 +218,7 @@ function buatKasurAwan() {
   return kasur;
 }
 
+// karpet bentuk awan biru pastel (pilihan varian Bubbles)
 function buatKarpetAwan() {
   const karpet = new THREE.Group();
   const matLuar  = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.92 });
@@ -251,14 +257,17 @@ function buatKarpetAwan() {
   return karpet;
 }
 
+// muat semua furnitur kamar dan daftarin ke katalog kiri
 export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   const { dasarLantai1, permukaanLantai2 } = room;
   const { registerBoxItem, registerBoxGroup, registerVariant, renderThumbDataURL } = katalog;
 
+  // simpan daftar animasi (punching bag & kereta) biar jalan tiap frame
   const workoutAnimations = [];
   const trainUpdaters = [];
   const cozyThumbRefreshers = [];
 
+  // fungsi bantu buat muat model dari folder furniture_pack & langsung atur warna/posisi
   function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}, skala = 1, label = '', onLoaded = null) {
     gltfLoader.load('../template/furniture_pack/models/gltf_format/' + file, (gltf) => {
       const model = gltf.scene;
@@ -335,10 +344,14 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       }
     });
 
+    bed.rotation.y = 0;
+    bed.updateMatrixWorld(true);
     const rawBox = new THREE.Box3().setFromObject(bed);
     const rawSize = rawBox.getSize(new THREE.Vector3());
-    bed.scale.setScalar(2.35 / Math.max(rawSize.x, rawSize.y, rawSize.z));
-    bed.rotation.y = Math.PI / 2;
+    const sx = 1.72 / (rawSize.x || 1);
+    const sz = 2.45 / (rawSize.z || 1);
+    const sy = (sx + sz) * 0.5;
+    bed.scale.set(sx, sy, sz);
     bed.updateMatrixWorld(true);
 
     const box = new THREE.Box3().setFromObject(bed);
@@ -348,8 +361,13 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   });
 
   const kasurBubbles = buatKasurAwan();
+  kasurBubbles.rotation.y = -Math.PI / 2;
+  kasurBubbles.updateMatrixWorld(true);
   const rawKasurBbl = new THREE.Box3().setFromObject(kasurBubbles).getSize(new THREE.Vector3());
-  kasurBubbles.scale.setScalar(2.45 / Math.max(rawKasurBbl.x, rawKasurBbl.z));
+  const ksx = 1.72 / (rawKasurBbl.x || 1);
+  const ksz = 2.45 / (rawKasurBbl.z || 1);
+  const ksy = (ksx + ksz) * 0.5;
+  kasurBubbles.scale.set(ksz, ksy, ksx);
   kasurBubbles.updateMatrixWorld(true);
   const kasurBblBox = new THREE.Box3().setFromObject(kasurBubbles);
   const kasurBblCenter = kasurBblBox.getCenter(new THREE.Vector3());
@@ -521,7 +539,9 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
 
     const rawBox = new THREE.Box3().setFromObject(rugs);
     const rawSize = rawBox.getSize(new THREE.Vector3());
-    rugs.scale.setScalar(3.2 / Math.max(rawSize.x, rawSize.y, rawSize.z));
+    const rsx = 3.9 / (rawSize.x || 1);
+    const rsz = 3.0 / (rawSize.z || 1);
+    rugs.scale.set(rsx, Math.min(rsx, rsz), rsz);
     rugs.updateMatrixWorld(true);
 
     const box = new THREE.Box3().setFromObject(rugs);
@@ -532,7 +552,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
 
   const karpetBubbles = buatKarpetAwan();
   const rawKarpetBbl = new THREE.Box3().setFromObject(karpetBubbles).getSize(new THREE.Vector3());
-  karpetBubbles.scale.setScalar(3.6 / rawKarpetBbl.x);
+  karpetBubbles.scale.set(4.0 / (rawKarpetBbl.x || 1), 0.55, 3.1 / (rawKarpetBbl.z || 1));
   karpetBubbles.updateMatrixWorld(true);
   const karpetBblBox = new THREE.Box3().setFromObject(karpetBubbles);
   const karpetBblCenter = karpetBblBox.getCenter(new THREE.Vector3());
@@ -647,7 +667,9 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       variantLabel: 'Buttercup',
     });
 
-    const mejaTopY = new THREE.Box3().setFromObject(mejaTV).max.y;
+    const mejaWorldBox = new THREE.Box3().setFromObject(mejaTV);
+    const mejaTopY = mejaWorldBox.max.y;
+    const mejaWidth = mejaWorldBox.getSize(new THREE.Vector3()).x;
 
     function cloneMejaTV(hexWood) {
       const m = mejaTV.clone(true);
@@ -694,8 +716,9 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
           child.receiveShadow = true;
         }
       });
-      const rawBox = new THREE.Box3().setFromObject(tvBlsm);
-      tvBlsm.scale.setScalar(0.85 / (rawBox.getSize(new THREE.Vector3()).y || 1));
+      const rawSize = new THREE.Box3().setFromObject(tvBlsm).getSize(new THREE.Vector3());
+      const tvScale = Math.min((mejaWidth * 0.82) / (rawSize.x || 1), 0.85 / (rawSize.y || 1));
+      tvBlsm.scale.setScalar(tvScale);
       tvBlsm.updateMatrixWorld(true);
 
       const box = new THREE.Box3().setFromObject(tvBlsm);
@@ -715,8 +738,9 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
           child.receiveShadow = true;
         }
       });
-      const rawBox = new THREE.Box3().setFromObject(tvBbl);
-      tvBbl.scale.setScalar(0.80 / (rawBox.getSize(new THREE.Vector3()).y || 1));
+      const rawSize = new THREE.Box3().setFromObject(tvBbl).getSize(new THREE.Vector3());
+      const tvScale = Math.min((mejaWidth * 0.82) / (rawSize.x || 1), 0.82 / (rawSize.y || 1));
+      tvBbl.scale.setScalar(tvScale);
       tvBbl.updateMatrixWorld(true);
 
       const box = new THREE.Box3().setFromObject(tvBbl);
@@ -758,8 +782,8 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       }
     });
 
-    const rawBox = new THREE.Box3().setFromObject(miror);
-    miror.scale.setScalar(1.65 / (rawBox.getSize(new THREE.Vector3()).y || 1));
+    const rawSize = new THREE.Box3().setFromObject(miror).getSize(new THREE.Vector3());
+    miror.scale.setScalar(Math.min(1.65 / (rawSize.y || 1), 0.78 / (rawSize.x || 1)));
     miror.updateMatrixWorld(true);
 
     const box = new THREE.Box3().setFromObject(miror);
@@ -785,8 +809,8 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       }
     });
 
-    const rawBox = new THREE.Box3().setFromObject(miror);
-    miror.scale.setScalar(1.65 / (rawBox.getSize(new THREE.Vector3()).y || 1));
+    const rawSize = new THREE.Box3().setFromObject(miror).getSize(new THREE.Vector3());
+    miror.scale.setScalar(Math.min(1.65 / (rawSize.y || 1), 0.78 / (rawSize.x || 1)));
     miror.updateMatrixWorld(true);
 
     const box = new THREE.Box3().setFromObject(miror);
@@ -1059,6 +1083,89 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     console.error('Gagal memuat toy_train.glb:', error);
   });
 
+  // Jendela 3 varian (Buttercup, Blossom, Bubbles)
+  const winZ = 2.05;
+  const yBottom = 1.85;
+  const yTop = 3.35;
+
+  gltfLoader.load('../template/jendela geret.glb', (gltf) => {
+    const jendela = gltf.scene;
+    jendela.scale.set(1.10, 0.46, 0.85);
+    jendela.rotation.y = -Math.PI / 2;
+    jendela.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    const box = new THREE.Box3().setFromObject(jendela);
+    const center = box.getCenter(new THREE.Vector3());
+    jendela.position.set(0.02 - box.max.x, (yTop + 0.02) - box.max.y, winZ - center.z);
+    registerVariant('jendela', 'Jendela', 'buttercup', 'Buttercup', jendela);
+  });
+
+  gltfLoader.load('../kamar_blsm/window.glb', (gltf) => {
+    const win = gltf.scene;
+    const warnaWin = { lambert2: 0xFFFFFF, lambert3: 0xFF82AF, lambert7: 0xFFFFFF, blinn1: 0xFFFFFF };
+    win.traverse((child) => {
+      if (child.isMesh && child.material) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        const hex = warnaWin[child.material.name];
+        if (hex !== undefined) {
+          child.material = new THREE.MeshStandardMaterial({
+            color: hex,
+            metalness: 0.05,
+            roughness: 0.55,
+            side: THREE.DoubleSide,
+          });
+        }
+      }
+    });
+
+    const rawBox = new THREE.Box3().setFromObject(win);
+    const rawSize = rawBox.getSize(new THREE.Vector3());
+    const sy = 1.50 / (rawSize.y || 1);
+    const sz = 1.72 / (rawSize.z || 1);
+    win.scale.set(sy, sy, sz);
+    win.updateMatrixWorld(true);
+
+    const box = new THREE.Box3().setFromObject(win);
+    const center = box.getCenter(new THREE.Vector3());
+    win.position.set(0.01 - box.min.x, yBottom - box.min.y, winZ - center.z);
+    registerVariant('jendela', 'Jendela', 'blossom', 'Blossom', win);
+  });
+
+  gltfLoader.load('../kamar_bbl/window.glb', (gltf) => {
+    const win = gltf.scene;
+    const warnaWin = { lambert2: 0xE4BEAE, lambert3: 0x89C7E7, lambert7: 0xFFF7EC, blinn1: 0xFFFFFF };
+    win.traverse((child) => {
+      if (child.isMesh && child.material) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        child.material = child.material.clone();
+        const hex = warnaWin[child.material.name];
+        if (hex !== undefined) {
+          child.material.color.setHex(hex);
+          child.material.roughness = 0.78;
+        }
+      }
+    });
+
+    const rawBox = new THREE.Box3().setFromObject(win);
+    const rawSize = rawBox.getSize(new THREE.Vector3());
+    const sy = 1.50 / (rawSize.y || 1);
+    const sz = 1.72 / (rawSize.z || 1);
+    win.scale.set(sy, sy, sz);
+    win.updateMatrixWorld(true);
+
+    const box = new THREE.Box3().setFromObject(win);
+    const center = box.getCenter(new THREE.Vector3());
+    win.position.set(0.01 - box.min.x, yBottom - box.min.y, winZ - center.z);
+    registerVariant('jendela', 'Jendela', 'bubbles', 'Bubbles', win);
+  });
+
   // Bola basket
   gltfLoader.load('../template/bola basket net.glb', (gltf) => {
     gltf.scene.traverse((child) => {
@@ -1085,6 +1192,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     }
   });
 
+  // dipanggil di loop render index.js buat gerakin animasi furnitur
   return {
     updateAnimasi(delta) {
       workoutAnimations.forEach((mixer) => mixer.update(delta));
