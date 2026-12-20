@@ -3,12 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Room Interior</title>
+  <title>Kamar Buttercup - Room Interior</title>
   <link rel="stylesheet" href="index.css" />
 </head>
 <body>
   <div id="scene-container">
     <canvas id="canvas"></canvas>
+  </div>
+  <img id="cursor-preview" class="cursor-preview" alt="" />
+  <div id="guide-card" class="guide-card"></div>
+  <div id="overlay-box" class="overlay-box">
+    <button id="tray-prev" class="tray-arrow hidden" type="button" aria-label="Geser kiri">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+    </button>
+    <div id="inventory-tray" class="tray-scroll"></div>
+    <button id="tray-next" class="tray-arrow hidden" type="button" aria-label="Geser kanan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+    </button>
   </div>
 
   <script type="importmap">
