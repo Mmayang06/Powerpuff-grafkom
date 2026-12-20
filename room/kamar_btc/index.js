@@ -3,6 +3,9 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import anime from 'animejs';
+
+// Setup scene & kamera
 
 const canvas = document.getElementById('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -241,6 +244,7 @@ alas.castShadow = true;
 alas.receiveShadow = true;
 scene.add(alas);
 
+// Loader GLB
 const gltfLoader = new GLTFLoader();
 function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}, skala = 1, label = '', onLoaded = null) {
   gltfLoader.load('../template/furniture_pack/models/gltf_format/' + file, (gltf) => {
@@ -453,25 +457,7 @@ function buatLantai2() {
 const lantai2 = buatLantai2();
 scene.add(lantai2);
 
-const activeTweens = [];
-function animateObjProp(obj, prop, toVec, durationMs = 220, elastic = false) {
-  for (let i = activeTweens.length - 1; i >= 0; i--) {
-    if (activeTweens[i].obj === obj && activeTweens[i].prop === prop) {
-      activeTweens.splice(i, 1);
-    }
-  }
-  activeTweens.push({
-    obj,
-    prop,
-    from: obj[prop].clone(),
-    to: toVec.clone(),
-    start: performance.now(),
-    duration: durationMs,
-    elastic,
-  });
-}
-
-// Furniture drag-and-drop
+// Drag furniture
 const draggableRaycaster = new THREE.Raycaster();
 const dragPointer = new THREE.Vector2();
 const dragPlane = new THREE.Plane();
@@ -527,7 +513,6 @@ canvas.addEventListener('pointerdown', (event) => {
   if (event.button !== 0 || pendingPlacement) return;
   updateDragPointer(event);
   const hits = draggableRaycaster.intersectObjects(scene.children, true);
-
   const hit = hits.find((item) => findDraggableRoot(item.object));
   if (!hit) {
     selectedModel = null;
@@ -536,7 +521,6 @@ canvas.addEventListener('pointerdown', (event) => {
 
   const model = findDraggableRoot(hit.object);
   selectedModel = model;
-
   const level = model.userData.dragLevel || 'floor';
   const modelWorldPosition = new THREE.Vector3();
   model.getWorldPosition(modelWorldPosition);
@@ -555,20 +539,28 @@ canvas.addEventListener('pointerdown', (event) => {
   if (!model.userData.originalScale) {
     model.userData.originalScale = model.scale.clone();
   }
-  const orig = model.userData.originalScale;
-  animateObjProp(model, 'scale', new THREE.Vector3(orig.x * 1.05, orig.y * 1.05, orig.z * 1.05), 160, false);
+  anime.remove(model.scale);
+  anime({
+    targets: model.scale,
+    x: model.userData.originalScale.x * 1.05,
+    y: model.userData.originalScale.y * 1.05,
+    z: model.userData.originalScale.z * 1.05,
+    duration: 160,
+    easing: 'easeOutQuad',
+  });
   controls.enabled = false;
   canvas.setPointerCapture(event.pointerId);
   event.preventDefault();
 });
 
 canvas.addEventListener('pointermove', (event) => {
+  if (pendingPlacement) return;
   updateDragPointer(event);
   if (!activeDrag) {
     const hits = draggableRaycaster.intersectObjects(scene.children, true);
     const hit = hits.find((item) => findDraggableRoot(item.object));
     hoveredModel = hit ? findDraggableRoot(hit.object) : null;
-    canvas.style.cursor = hoveredModel ? 'grab' : '';
+    canvas.style.cursor = hoveredModel ? 'grab' : 'default';
     return;
   }
 
@@ -587,10 +579,10 @@ canvas.addEventListener('pointermove', (event) => {
 
   if (!draggableRaycaster.ray.intersectPlane(dragPlane, dragIntersection)) return;
 
-  const { model, offset } = activeDrag;
+  const { model, level, offset } = activeDrag;
   const target = dragIntersection.clone().add(offset);
   model.position.x = THREE.MathUtils.clamp(target.x, 0.3, lebar - 0.3);
-  model.position.z = THREE.MathUtils.clamp(target.z, 0.3, kedalaman - 0.3);
+  model.position.z = THREE.MathUtils.clamp(target.z, 0.3, (level === 'loft' ? batasDepanLantai2 : kedalaman) - 0.3);
   model.updateMatrixWorld(true);
   event.preventDefault();
 });
@@ -601,34 +593,42 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     return;
   }
-  const targetModel = pendingPlacement ? pendingPlacement.previewObj : (activeDrag ? activeDrag.model : (selectedModel || hoveredModel));
-  if ((event.key === 'Delete' || event.key === 'Backspace') && !pendingPlacement && targetModel) {
-    deletePlacedModel(targetModel);
+  const model = pendingPlacement ? pendingPlacement.previewObj : (activeDrag ? activeDrag.model : (selectedModel || hoveredModel));
+  if ((event.key === 'Delete' || event.key === 'Backspace') && !pendingPlacement && model) {
+    deletePlacedModel(model);
     event.preventDefault();
     return;
   }
-  if (!targetModel) return;
+  if (!model) return;
 
-  const level = targetModel.userData.dragLevel || 'floor';
+  const level = model.userData.dragLevel || 'floor';
   const minY = level === 'loft' ? permukaanLantai2 : dasarLantai1;
   const rotationStep = THREE.MathUtils.degToRad(15);
   const key = event.key.toLowerCase();
 
-  if (key === 'q') targetModel.rotation.y -= rotationStep;
-  else if (key === 'e') targetModel.rotation.y += rotationStep;
-  else if (key === 'r') targetModel.position.y = THREE.MathUtils.clamp(targetModel.position.y + 0.25, minY, tinggi + 2);
-  else if (key === 'f') targetModel.position.y = THREE.MathUtils.clamp(targetModel.position.y - 0.25, minY, tinggi + 2);
+  if (key === 'q') model.rotation.y -= rotationStep;
+  else if (key === 'e') model.rotation.y += rotationStep;
+  else if (key === 'r') model.position.y = THREE.MathUtils.clamp(model.position.y + 0.25, minY, tinggi + 2);
+  else if (key === 'f') model.position.y = THREE.MathUtils.clamp(model.position.y - 0.25, minY, tinggi + 2);
   else return;
 
-  targetModel.updateMatrixWorld(true);
+  model.updateMatrixWorld(true);
   event.preventDefault();
 });
 
 function endFurnitureDrag(event) {
   if (!activeDrag) return;
   const { model } = activeDrag;
-  const orig = model.userData.originalScale || new THREE.Vector3(1, 1, 1);
-  animateObjProp(model, 'scale', orig, 220, true);
+  const originalScale = model.userData.originalScale || new THREE.Vector3(1, 1, 1);
+  anime.remove(model.scale);
+  anime({
+    targets: model.scale,
+    x: originalScale.x,
+    y: originalScale.y,
+    z: originalScale.z,
+    duration: 220,
+    easing: 'easeOutElastic(1, .7)',
+  });
   activeDrag = null;
   controls.enabled = true;
   if (event && canvas.hasPointerCapture(event.pointerId)) {
@@ -639,6 +639,7 @@ function endFurnitureDrag(event) {
 canvas.addEventListener('pointerup', endFurnitureDrag);
 canvas.addEventListener('pointercancel', endFurnitureDrag);
 
+// Katalog kiri
 const inventoryTray = document.getElementById('inventory-tray');
 
 let pendingPlacement = null;
@@ -755,7 +756,16 @@ function placePendingAtPointer(event) {
   registerDraggableModel(previewObj, pos.level);
   placedObjects.push(previewObj);
   if (entry.onPlace) entry.onPlace(previewObj);
-  animateObjProp(previewObj, 'scale', new THREE.Vector3(1, 1, 1), 220, true);
+  previewObj.scale.setScalar(0.86);
+  anime.remove(previewObj.scale);
+  anime({
+    targets: previewObj.scale,
+    x: 1,
+    y: 1,
+    z: 1,
+    duration: 220,
+    easing: 'easeOutElastic(1, .7)',
+  });
 
   selectedModel = previewObj;
   pendingPlacement = null;
@@ -774,6 +784,7 @@ function deletePlacedModel(model) {
   if (hoveredModel === model) hoveredModel = null;
 }
 
+// Preview thumbnail katalog
 const thumbRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 thumbRenderer.setSize(320, 320);
 thumbRenderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -960,6 +971,7 @@ function loadHirono(file, x, y, z, rotY = 0, targetTinggi = 0.45) {
 loadHirono('hirono_cute.glb', 5.82, 2.45, 0.19, 0.12, 0.45);
 loadHirono('hirono_reshape_figure.glb', 6.58, 2.45, 0.19, -0.12, 0.45);
 
+// Model CozyInteriors
 const refreshCozyThumbs = () => {
   cozyThumbRefreshers.forEach((fn) => fn());
 };
@@ -1050,6 +1062,7 @@ loadCozyModel('Living/CI_Living_RecordCrate.glb', 5.30, permukaanLantai2, 0.36, 
 // rak sepatu + karpet
 loadCozyModel('Decor/CI_Decor_ShoeRack.glb', 0.25, dasarLantai1, 6.20, Math.PI / 2, 1.25, cozyWoodLightTex, 'Rak Sepatu');
 
+// Karpet
 function buatShapeMembulat(pts, t = 0.2) {
   const n = pts.length;
   const lerpPt = (a, b, f) => new THREE.Vector2(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f);
@@ -1177,6 +1190,7 @@ function buatDumbbell(x, y, z, rotY) {
 buatDumbbell(1.08, dasarLantai1, 5.28,  0.28);
 buatDumbbell(1.28, dasarLantai1, 4.86, -0.22);
 
+// Punching bag
 const workoutAnimations = [];
 gltfLoader.load('../template/punching_bag.glb', (gltf) => {
   const punchingBag = gltf.scene;
@@ -1287,6 +1301,7 @@ gltfLoader.load('../template/standing miror.glb', (gltf) => {
   registerBoxItem('Cermin', miror);
 });
 
+// Kotak sepatu
 function buatKotakSepatu(x, y, z) {
   const grup = new THREE.Group();
   const kotak = [
@@ -1499,6 +1514,7 @@ function buatWallPanel() {
 }
 scene.add(buatWallPanel());
 
+// Bean bag
 function loadBeanBag(x, y, z, rotY, color) {
   gltfLoader.load('../template/Kursi_ruang tengah .glb', (gltf) => {
     const beanBag = gltf.scene;
@@ -1818,6 +1834,7 @@ backPanel.castShadow = false;
 backPanel.receiveShadow = false;
 scene.add(backPanel);
 
+// Cahaya jendela
 const windowLight = new THREE.SpotLight(0xfff0cc, 4.5, 12, Math.PI / 3.2, 0.85, 1.0);
 windowLight.position.set(-0.14, yBottom + 0.35, winZ);
 windowLight.target.position.set(1.5, permukaanLantai2, winZ + 0.1);
@@ -1885,27 +1902,14 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-function easeOutElastic(t) {
-  if (t <= 0 || t >= 1) return t;
-  return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1;
-}
-
-function animate() {
-  requestAnimationFrame(animate);
+// Loop render
+function animateLoop() {
+  requestAnimationFrame(animateLoop);
   const delta = clock.getDelta();
-  const now = performance.now();
-  for (let i = activeTweens.length - 1; i >= 0; i--) {
-    const tw = activeTweens[i];
-    const t = Math.min(1, (now - tw.start) / tw.duration);
-    const k = tw.elastic ? easeOutElastic(t) : 1 - Math.pow(1 - t, 2);
-    tw.obj[tw.prop].lerpVectors(tw.from, tw.to, k);
-    tw.obj.updateMatrixWorld(true);
-    if (t >= 1) activeTweens.splice(i, 1);
-  }
   workoutAnimations.forEach((mixer) => mixer.update(delta));
   trainUpdaters.forEach((fn) => fn(delta));
   controls.update();
   renderer.render(scene, camera);
 }
 const clock = new THREE.Clock();
-animate();
+animateLoop();
