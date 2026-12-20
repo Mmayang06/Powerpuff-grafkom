@@ -5,26 +5,25 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const canvas = document.getElementById('canvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xCCC9C3);
+scene.background = null;
 
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
 scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.08;
 
 const camera = new THREE.PerspectiveCamera(22, window.innerWidth / window.innerHeight, 0.1, 300);
-camera.position.set(29.5, 23.5, 29.5);
+camera.position.set(25.5, 20.5, 25.5);
 
 function updateCameraViewOffset() {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  camera.aspect = w / h;
-  camera.setViewOffset(w, h, -w * 0.12, h * 0.16, w, h);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.clearViewOffset();
+  camera.updateProjectionMatrix();
 }
 updateCameraViewOffset();
 
@@ -36,7 +35,7 @@ controls.screenSpacePanning = true;
 controls.rotateSpeed = 0.8;
 controls.enableDamping = true;
 controls.dampingFactor = 0.07;
-controls.target.set(4, 1.8, 3.8);
+controls.target.set(4, 1.6, 4);
 controls.update();
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -242,7 +241,6 @@ alas.castShadow = true;
 alas.receiveShadow = true;
 scene.add(alas);
 
-// Helper untuk memuat model GLB dari furniture pack
 const gltfLoader = new GLTFLoader();
 function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}, skala = 1, label = '', onLoaded = null) {
   gltfLoader.load('../template/furniture_pack/models/gltf_format/' + file, (gltf) => {
@@ -265,9 +263,8 @@ function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}, skala = 1,
     const box = new THREE.Box3().setFromObject(model);
     const center = box.getCenter(new THREE.Vector3());
     model.position.set(x - center.x, y - box.min.y, z - center.z);
-    scene.add(model);
     if (onLoaded) onLoaded(model);
-    else if (label) addToInventoryTray(label, model);
+    else if (label) registerBoxItem(label, model);
   });
 }
 
@@ -309,7 +306,6 @@ function buatLantai2() {
   const tinggiPapanL2 = 0.08;
   const tinggiBadan = tinggiNaikLantai2 - tinggiPapanL2;
 
-  // 1. Badan bawah panggung lantai 2 
   tambahKotak(
     lebar,
     tinggiBadan,
@@ -320,7 +316,6 @@ function buatLantai2() {
     warnaBadanLantai2
   );
 
-  // Lisbawah tipis di sepanjang sisi depan panggung 
   const xTanggaMulai = 5.95;
   const xTanggaSelesai = 7.92;
   tambahKotak(
@@ -333,7 +328,6 @@ function buatLantai2() {
     warnaBadanLantai2
   );
 
-  // 2. Papan kayu lantai 2 (memanjang kiri-kanan seperti lantai 1)
   const jumlahPapanL2 = 5;
   const celahL2 = 0.01;
   const lebarPapanL2 = (batasDepanLantai2 - celahL2 * (jumlahPapanL2 - 1)) / jumlahPapanL2;
@@ -351,20 +345,17 @@ function buatLantai2() {
     );
   }
 
-  // 3. Tangga menyatu di sudut depan kanan panggung (2 anak tangga + panggung sebagai langkah ke-3)
   const lebarTanggaX = xTanggaSelesai - xTanggaMulai;
   const tengahTanggaX = (xTanggaMulai + xTanggaSelesai) / 2;
   const panjangStep = 0.56;
-  const tinggiStep = tinggiNaikLantai2 / 3; // 0.26 per langkah
+  const tinggiStep = tinggiNaikLantai2 / 3;
   const tebalTread = 0.07;
 
-  // Anak tangga atas (step 2) dan anak tangga bawah (step 1) turun ke depan (+Z)
   [2, 1].forEach((level, idx) => {
     const zCenter = batasDepanLantai2 + panjangStep * (idx + 0.5);
     const totalH = tinggiStep * level;
     const bodyH = totalH - tebalTread;
 
-    // Badan putih anak tangga
     tambahKotak(
       lebarTanggaX,
       bodyH,
@@ -374,7 +365,6 @@ function buatLantai2() {
       zCenter,
       warnaBadanLantai2
     );
-    // Papan kayu pijakan anak tangga
     tambahKotak(
       lebarTanggaX,
       tebalTread,
@@ -385,7 +375,6 @@ function buatLantai2() {
       warnaPapanLantai2,
       0.015
     );
-    // Dinding penutup samping kanan agar potongan tangga di tepi x=8 terlihat menyatu rapi
     tambahKotak(
       lebar - xTanggaSelesai,
       totalH,
@@ -397,31 +386,26 @@ function buatLantai2() {
     );
   });
 
-  // 4. Pagar hijau lurus sepanjang tepi depan panggung + pagar miring mengikuti tangga
   const zPagar = batasDepanLantai2 - 0.08;
   const xMulaiPagar = 0.09;
   const xSelesaiPagar = xTanggaMulai - 0.03;
   const panjangPagar = xSelesaiPagar - xMulaiPagar;
   const tengahPagarX = (xMulaiPagar + xSelesaiPagar) / 2;
 
-  // Tiang utama (newel post) di dinding kiri & puncak tangga
   [xMulaiPagar, xSelesaiPagar].forEach((xPost) => {
     tambahKotak(0.10, 0.56, 0.10, xPost, permukaanLantai2 + 0.28, zPagar, warnaPagar, 0.015);
     tambahKotak(0.13, 0.04, 0.13, xPost, permukaanLantai2 + 0.57, zPagar, warnaPagar, 0.01);
   });
 
-  // Rel atas & rel bawah pagar lurus
   tambahKotak(panjangPagar, 0.08, 0.08, tengahPagarX, permukaanLantai2 + 0.49, zPagar, warnaPagar, 0.02);
   tambahKotak(panjangPagar, 0.05, 0.06, tengahPagarX, permukaanLantai2 + 0.07, zPagar, warnaPagar, 0.01);
 
-  // Tiang-tiang vertikal pagar lurus
   const jumlahTiang = Math.round(panjangPagar / 0.24);
   for (let i = 1; i < jumlahTiang; i++) {
     const x = xMulaiPagar + (panjangPagar * i) / jumlahTiang;
     tambahKotak(0.042, 0.42, 0.042, x, permukaanLantai2 + 0.28, zPagar, warnaPagar);
   }
 
-  // Tiang utama bawah tangga + pegangan miring (sloped handrail) di sisi dalam tangga
   const zPostBawah = batasDepanLantai2 + panjangStep * 2 + 0.04;
   tambahKotak(0.10, 0.56, 0.10, xSelesaiPagar, dasarLantai1 + 0.28, zPostBawah, warnaPagar, 0.015);
   tambahKotak(0.13, 0.04, 0.13, xSelesaiPagar, dasarLantai1 + 0.57, zPostBawah, warnaPagar, 0.01);
@@ -469,7 +453,6 @@ function buatLantai2() {
 const lantai2 = buatLantai2();
 scene.add(lantai2);
 
-// Animasi ringan untuk efek keluar dari kotak & angkat/lepas furniture
 const activeTweens = [];
 function animateObjProp(obj, prop, toVec, durationMs = 220, elastic = false) {
   for (let i = activeTweens.length - 1; i >= 0; i--) {
@@ -495,7 +478,9 @@ const dragPlane = new THREE.Plane();
 const dragIntersection = new THREE.Vector3();
 let activeDrag = null;
 let hoveredModel = null;
+let selectedModel = null;
 const draggableRoots = new WeakMap();
+const placedObjects = [];
 
 function registerDraggableModel(model, level = 'floor') {
   model.userData.draggable = true;
@@ -542,10 +527,16 @@ canvas.addEventListener('pointerdown', (event) => {
   if (event.button !== 0 || pendingPlacement) return;
   updateDragPointer(event);
   const hits = draggableRaycaster.intersectObjects(scene.children, true);
+
   const hit = hits.find((item) => findDraggableRoot(item.object));
-  if (!hit) return;
+  if (!hit) {
+    selectedModel = null;
+    return;
+  }
 
   const model = findDraggableRoot(hit.object);
+  selectedModel = model;
+
   const level = model.userData.dragLevel || 'floor';
   const modelWorldPosition = new THREE.Vector3();
   model.getWorldPosition(modelWorldPosition);
@@ -610,21 +601,26 @@ window.addEventListener('keydown', (event) => {
     event.preventDefault();
     return;
   }
-  const model = pendingPlacement ? pendingPlacement.previewObj : (activeDrag ? activeDrag.model : hoveredModel);
-  if (!model) return;
+  const targetModel = pendingPlacement ? pendingPlacement.previewObj : (activeDrag ? activeDrag.model : (selectedModel || hoveredModel));
+  if ((event.key === 'Delete' || event.key === 'Backspace') && !pendingPlacement && targetModel) {
+    deletePlacedModel(targetModel);
+    event.preventDefault();
+    return;
+  }
+  if (!targetModel) return;
 
-  const level = model.userData.dragLevel || 'floor';
+  const level = targetModel.userData.dragLevel || 'floor';
   const minY = level === 'loft' ? permukaanLantai2 : dasarLantai1;
   const rotationStep = THREE.MathUtils.degToRad(15);
   const key = event.key.toLowerCase();
 
-  if (key === 'q') model.rotation.y -= rotationStep;
-  else if (key === 'e') model.rotation.y += rotationStep;
-  else if (key === 'r') model.position.y = THREE.MathUtils.clamp(model.position.y + 0.25, minY, tinggi + 2);
-  else if (key === 'f') model.position.y = THREE.MathUtils.clamp(model.position.y - 0.25, minY, tinggi + 2);
+  if (key === 'q') targetModel.rotation.y -= rotationStep;
+  else if (key === 'e') targetModel.rotation.y += rotationStep;
+  else if (key === 'r') targetModel.position.y = THREE.MathUtils.clamp(targetModel.position.y + 0.25, minY, tinggi + 2);
+  else if (key === 'f') targetModel.position.y = THREE.MathUtils.clamp(targetModel.position.y - 0.25, minY, tinggi + 2);
   else return;
 
-  model.updateMatrixWorld(true);
+  targetModel.updateMatrixWorld(true);
   event.preventDefault();
 });
 
@@ -643,72 +639,38 @@ function endFurnitureDrag(event) {
 canvas.addEventListener('pointerup', endFurnitureDrag);
 canvas.addEventListener('pointercancel', endFurnitureDrag);
 
-// Kotak inventori 2D di bawah (panah < >, klik item untuk ambil & taruh di kamar)
-const overlayBox = document.getElementById('overlay-box');
 const inventoryTray = document.getElementById('inventory-tray');
-const trayPrevBtn = document.getElementById('tray-prev');
-const trayNextBtn = document.getElementById('tray-next');
-let trayDidDrag = false;
 
-function updateTrayArrows() {
-  if (!inventoryTray || !trayPrevBtn || !trayNextBtn) return;
-  const maxScroll = inventoryTray.scrollWidth - inventoryTray.clientWidth;
-  trayPrevBtn.classList.toggle('hidden', inventoryTray.scrollLeft <= 2);
-  trayNextBtn.classList.toggle('hidden', maxScroll <= 2 || inventoryTray.scrollLeft >= maxScroll - 2);
-}
-
-if (inventoryTray) {
-  let isDraggingTray = false;
-  let startX = 0;
-  let startScrollLeft = 0;
-
-  inventoryTray.addEventListener('pointerdown', (e) => {
-    isDraggingTray = true;
-    trayDidDrag = false;
-    startX = e.clientX;
-    startScrollLeft = inventoryTray.scrollLeft;
-    inventoryTray.style.scrollBehavior = 'auto';
-    e.stopPropagation();
-  });
-  window.addEventListener('pointermove', (e) => {
-    if (!isDraggingTray) return;
-    const dx = e.clientX - startX;
-    if (Math.abs(dx) > 6) trayDidDrag = true;
-    if (trayDidDrag) {
-      inventoryTray.scrollLeft = startScrollLeft - dx;
-      updateTrayArrows();
-    }
-  });
-  const endTrayDrag = () => {
-    if (!isDraggingTray) return;
-    isDraggingTray = false;
-    inventoryTray.style.scrollBehavior = 'smooth';
-    updateTrayArrows();
-  };
-  window.addEventListener('pointerup', endTrayDrag);
-  window.addEventListener('pointercancel', endTrayDrag);
-
-  inventoryTray.addEventListener('scroll', updateTrayArrows);
-  (overlayBox || inventoryTray).addEventListener('wheel', (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    inventoryTray.scrollLeft += e.deltaY + e.deltaX;
-    updateTrayArrows();
-  }, { passive: false });
-
-  trayPrevBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    inventoryTray.scrollBy({ left: -Math.max(220, inventoryTray.clientWidth * 0.7), behavior: 'smooth' });
-  });
-  trayNextBtn?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    inventoryTray.scrollBy({ left: Math.max(220, inventoryTray.clientWidth * 0.7), behavior: 'smooth' });
-  });
-}
-
-const cursorPreview = document.getElementById('cursor-preview');
-if (cursorPreview) cursorPreview.style.display = 'none';
 let pendingPlacement = null;
+
+function wrapAtWorldCenter(rawObj) {
+  rawObj.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(rawObj);
+  const center = box.getCenter(new THREE.Vector3());
+  const baseY = box.min.y;
+
+  const inner = rawObj.clone(true);
+  inner.position.x -= center.x;
+  inner.position.y -= baseY;
+  inner.position.z -= center.z;
+
+  const wrapper = new THREE.Group();
+  wrapper.add(inner);
+  wrapper.position.set(center.x, baseY, center.z);
+  wrapper.updateMatrixWorld(true);
+  return { wrapper, level: baseY >= permukaanLantai2 - 0.05 ? 'loft' : 'floor' };
+}
+
+function placeDefaultInstance(entry) {
+  const { wrapper, level } = wrapAtWorldCenter(entry.sourceObj);
+  wrapper.userData.originalScale = wrapper.scale.clone();
+  wrapper.userData.catalogEntry = entry;
+  scene.add(wrapper);
+  registerDraggableModel(wrapper, level);
+  placedObjects.push(wrapper);
+  if (entry.onPlace) entry.onPlace(wrapper);
+  return wrapper;
+}
 
 const loftPlacementPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -permukaanLantai2);
 const floorPlacementPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -dasarLantai1);
@@ -746,22 +708,14 @@ function cancelPendingPlacement() {
   if (pendingPlacement.previewObj) {
     scene.remove(pendingPlacement.previewObj);
   }
-  pendingPlacement.itemEl.style.display = '';
   pendingPlacement = null;
   canvas.style.cursor = '';
-  requestAnimationFrame(updateTrayArrows);
 }
 
-function pickUpFromInventory(itemEl, _imgEl, keepLocalPos, clientX, clientY) {
+function spawnHeldObject(entry, clientX = null, clientY = null) {
   if (pendingPlacement) cancelPendingPlacement();
-  const sourceObj = itemEl._spawnSource;
-  if (!sourceObj) return;
-
-  itemEl.style.display = 'none';
-  requestAnimationFrame(updateTrayArrows);
-
-  const clone = sourceObj.clone(true);
-  if (!keepLocalPos) clone.position.set(0, 0, 0);
+  const clone = entry.sourceObj.clone(true);
+  if (!entry.keepLocalPos) clone.position.set(0, 0, 0);
   clone.updateMatrixWorld(true);
 
   const box = new THREE.Box3().setFromObject(clone);
@@ -773,12 +727,13 @@ function pickUpFromInventory(itemEl, _imgEl, keepLocalPos, clientX, clientY) {
   const previewObj = new THREE.Group();
   previewObj.add(clone);
   previewObj.userData.originalScale = new THREE.Vector3(1, 1, 1);
+  previewObj.userData.catalogEntry = entry;
 
-  const pos = getPlacementPoint(clientX, clientY);
+  const pos = getPlacementPoint(clientX ?? window.innerWidth * 0.6, clientY ?? window.innerHeight * 0.5);
   previewObj.position.set(pos.x, pos.y + 0.06, pos.z);
   scene.add(previewObj);
 
-  pendingPlacement = { itemEl, keepLocalPos, previewObj, level: pos.level };
+  pendingPlacement = { entry, previewObj, level: 'floor' };
   canvas.style.cursor = 'grabbing';
 }
 
@@ -792,21 +747,33 @@ window.addEventListener('pointermove', (e) => {
 
 function placePendingAtPointer(event) {
   if (!pendingPlacement) return;
-  const { itemEl, previewObj } = pendingPlacement;
+  const { entry, previewObj } = pendingPlacement;
   const pos = getPlacementPoint(event.clientX, event.clientY);
 
   previewObj.position.set(pos.x, pos.y, pos.z);
   previewObj.updateMatrixWorld(true);
   registerDraggableModel(previewObj, pos.level);
+  placedObjects.push(previewObj);
+  if (entry.onPlace) entry.onPlace(previewObj);
   animateObjProp(previewObj, 'scale', new THREE.Vector3(1, 1, 1), 220, true);
 
-  itemEl.remove();
+  selectedModel = previewObj;
   pendingPlacement = null;
   canvas.style.cursor = '';
-  requestAnimationFrame(updateTrayArrows);
 }
 
-// Offscreen renderer tunggal untuk merender preview 3D setiap benda ke kotak 2D
+function deletePlacedModel(model) {
+  if (!model) return;
+  if (typeof model.userData?.onRemove === 'function') {
+    model.userData.onRemove();
+  }
+  scene.remove(model);
+  const idx = placedObjects.indexOf(model);
+  if (idx !== -1) placedObjects.splice(idx, 1);
+  if (selectedModel === model) selectedModel = null;
+  if (hoveredModel === model) hoveredModel = null;
+}
+
 const thumbRenderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
 thumbRenderer.setSize(320, 320);
 thumbRenderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -855,12 +822,10 @@ function renderThumbDataURL(sourceObj, extraRotY = 0, keepLocalPos = false, zoom
   return dataURL;
 }
 
-function addToInventoryTray(label, sourceObj, extraRotY = 0, keepLocalPos = false, thumbSourceObj = null, zoomFactor = 1) {
+function registerBoxItem(label, sourceObj, { extraRotY = 0, keepLocalPos = false, thumbSourceObj = null, zoomFactor = 1, onPlace = null } = {}) {
   if (!inventoryTray) return null;
   const item = document.createElement('div');
   item.className = 'inv-item';
-  item.title = `${label} (klik untuk ambil & taruh di kamar)`;
-  item._spawnSource = sourceObj;
 
   const img = document.createElement('img');
   img.alt = label;
@@ -871,16 +836,17 @@ function addToInventoryTray(label, sourceObj, extraRotY = 0, keepLocalPos = fals
   text.className = 'inv-label';
   text.textContent = label;
 
+  const entry = { label, sourceObj, keepLocalPos, onPlace, item, img };
+
   item.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (trayDidDrag) return;
-    pickUpFromInventory(item, img, keepLocalPos, e.clientX, e.clientY);
+    spawnHeldObject(entry, e.clientX, e.clientY);
   });
 
   item.append(img, text);
   inventoryTray.appendChild(item);
-  requestAnimationFrame(updateTrayArrows);
-  return { item, img };
+  placeDefaultInstance(entry);
+  return entry;
 }
 
 function buildCompactThumbGroup(objs, spread = 1) {
@@ -901,9 +867,8 @@ function buildCompactThumbGroup(objs, spread = 1) {
   return group;
 }
 
-// Gabungkan beberapa benda yang saling berkaitan menjadi 1 item preview di kotak 2D
 const inventoryGroups = new Map();
-function addToInventoryGroup(groupKey, label, expectedCount, obj, thumbZoom = 1, compactSpread = 1) {
+function registerBoxGroup(groupKey, label, expectedCount, obj, thumbZoom = 1, compactSpread = 1) {
   if (!inventoryTray) return;
   if (!inventoryGroups.has(groupKey)) {
     inventoryGroups.set(groupKey, { label, expectedCount, objs: [], entry: null, combined: null, thumbZoom, compactSpread });
@@ -915,7 +880,7 @@ function addToInventoryGroup(groupKey, label, expectedCount, obj, thumbZoom = 1,
     g.objs.forEach((o) => combined.add(o.clone(true)));
     g.combined = combined;
     const thumbObj = g.compactSpread !== 1 ? buildCompactThumbGroup(g.objs, g.compactSpread) : combined;
-    g.entry = addToInventoryTray(g.label, combined, 0, true, thumbObj, g.thumbZoom);
+    g.entry = registerBoxItem(g.label, combined, { keepLocalPos: true, thumbSourceObj: thumbObj, zoomFactor: g.thumbZoom });
   }
 }
 
@@ -934,11 +899,11 @@ loadModel('single_bed.glb', 1.37, permukaanLantai2, 1.80, -Math.PI / 2, 0, {
 loadModel('bedside_table.glb', 3.35, permukaanLantai2, 0.62, -Math.PI / 2, 0, {
   'Material.006': 0xE4BEAE,
   'Material.025': 0xD4AC96,
-}, 1.6, '', (obj) => addToInventoryGroup('mejaLampu', 'Set Meja & Lampu', 2, obj));
+}, 1.6, '', (obj) => registerBoxGroup('mejaLampu', 'Set Meja & Lampu', 2, obj));
 loadModel('lamp.glb', 3.35, permukaanLantai2 + 0.88, 0.62, 0, 0, {
   'Material.030': 0xE4BEAE,
   'Material.034': 0x6ab089,
-}, 1.6, '', (obj) => addToInventoryGroup('mejaLampu', 'Set Meja & Lampu', 2, obj));
+}, 1.6, '', (obj) => registerBoxGroup('mejaLampu', 'Set Meja & Lampu', 2, obj));
 
 // Rak dinding 
 gltfLoader.load('../template/Wall Shelf.glb', (gltf) => {
@@ -965,8 +930,7 @@ gltfLoader.load('../template/Wall Shelf.glb', (gltf) => {
   const box = new THREE.Box3().setFromObject(rak);
   const center = box.getCenter(new THREE.Vector3());
   rak.position.set(6.20 - center.x, 2.45 - box.max.y, 0 - box.min.z);
-  scene.add(rak);
-  addToInventoryGroup('rakHirono', 'Set Rak & Hirono', 3, rak, 1.25, 1);
+  registerBoxGroup('rakHirono', 'Set Rak & Hirono', 3, rak, 1.25, 1);
 });
 
 // Hirono
@@ -989,15 +953,13 @@ function loadHirono(file, x, y, z, rotY = 0, targetTinggi = 0.45) {
     const box = new THREE.Box3().setFromObject(figure);
     const center = box.getCenter(new THREE.Vector3());
     figure.position.set(x - center.x, y - box.min.y, z - center.z);
-    scene.add(figure);
-    addToInventoryGroup('rakHirono', 'Set Rak & Hirono', 3, figure, 1.25, 1);
+    registerBoxGroup('rakHirono', 'Set Rak & Hirono', 3, figure, 1.25, 1);
   });
 }
 
 loadHirono('hirono_cute.glb', 5.82, 2.45, 0.19, 0.12, 0.45);
 loadHirono('hirono_reshape_figure.glb', 6.58, 2.45, 0.19, -0.12, 0.45);
 
-// Helper untuk model CozyInteriors
 const refreshCozyThumbs = () => {
   cozyThumbRefreshers.forEach((fn) => fn());
 };
@@ -1053,7 +1015,6 @@ function loadCozyModel(subPath, x, y, z, rotY = 0, skala = 1, tintOrTex = 0xffff
         child.material.map = tintOrTex;
         child.material.color.setHex(0xffffff);
       } else if (tintOrTex !== 0xffffff) {
-        // Lepas map palet agar warna solid custom tidak tercampur coklat palet
         child.material.map = null;
         child.material.color.setHex(tintOrTex);
       } else {
@@ -1066,9 +1027,8 @@ function loadCozyModel(subPath, x, y, z, rotY = 0, skala = 1, tintOrTex = 0xffff
     const box = new THREE.Box3().setFromObject(model);
     const center = box.getCenter(new THREE.Vector3());
     model.position.set(x - center.x, y - box.min.y, z - center.z);
-    scene.add(model);
     if (label) {
-      const entry = addToInventoryTray(label, model);
+      const entry = registerBoxItem(label, model);
       if (entry) {
         cozyThumbRefreshers.push(() => {
           entry.img.src = renderThumbDataURL(model);
@@ -1169,8 +1129,7 @@ function buatKarpetStarburstButtercup() {
 
 const karpetButtercup = buatKarpetStarburstButtercup();
 karpetButtercup.position.set(3.45, dasarLantai1, 6.15);
-scene.add(karpetButtercup);
-addToInventoryTray('Karpet', karpetButtercup);
+registerBoxItem('Karpet', karpetButtercup);
 
 loadCozyModel('Living/CI_Living_BoardGame_Stack.glb', 3.55, dasarLantai1 + 0.075, 6.05, 0.45, 1.35, 0xffffff, 'Board Game');
 loadCozyModel('Office/CI_Office_Laptop_Closed.glb', 3.00, dasarLantai1 + 0.075, 6.45, -0.35, 1.35, 0xffffff, 'Laptop');
@@ -1212,8 +1171,7 @@ function buatDumbbell(x, y, z, rotY) {
       part.receiveShadow = true;
     }
   });
-  scene.add(dumbbell);
-  addToInventoryGroup('dumbbells', 'Set Dumbbell', 2, dumbbell, 1.35, 1);
+  registerBoxGroup('dumbbells', 'Set Dumbbell', 2, dumbbell, 1.35, 1);
 }
 
 buatDumbbell(1.08, dasarLantai1, 5.28,  0.28);
@@ -1242,17 +1200,20 @@ gltfLoader.load('../template/punching_bag.glb', (gltf) => {
   const box = new THREE.Box3().setFromObject(punchingBag);
   const center = box.getCenter(new THREE.Vector3());
   punchingBag.position.set(0.09 - box.min.x, dasarLantai1 - box.min.y, 4.95 - center.z);
-  scene.add(punchingBag);
-  addToInventoryTray('Punching Bag', punchingBag);
 
   const movement = gltf.animations.find((clip) => clip.name === 'ChainAction.001') || gltf.animations[0];
-  if (movement) {
-    const mixer = new THREE.AnimationMixer(punchingBag);
-    mixer.clipAction(movement).play();
-    workoutAnimations.push(mixer);
-  } else {
-    console.error('Punching bag GLB tidak memiliki animasi.');
-  }
+  registerBoxItem('Punching Bag', punchingBag, {
+    onPlace: (placed) => {
+      if (!movement) return;
+      const mixer = new THREE.AnimationMixer(placed);
+      mixer.clipAction(movement).play();
+      workoutAnimations.push(mixer);
+      placed.userData.onRemove = () => {
+        const idx = workoutAnimations.indexOf(mixer);
+        if (idx !== -1) workoutAnimations.splice(idx, 1);
+      };
+    },
+  });
 }, undefined, (error) => {
   console.error('Gagal memuat punching bag:', error);
 });
@@ -1277,8 +1238,7 @@ gltfLoader.load('../template/meja TV.glb', (gltfMeja) => {
   const mejaBox = new THREE.Box3().setFromObject(mejaTV);
   const mejaCenter = mejaBox.getCenter(new THREE.Vector3());
   mejaTV.position.set(3.45 - mejaCenter.x, dasarLantai1 - mejaBox.min.y, 4.35 - mejaCenter.z);
-  scene.add(mejaTV);
-  addToInventoryGroup('tvSet', 'Set Meja & TV', 2, mejaTV, 1.15, 1);
+  registerBoxGroup('tvSet', 'Set Meja & TV', 2, mejaTV, 1.15, 1);
 
   const mejaTopY = new THREE.Box3().setFromObject(mejaTV).max.y;
 
@@ -1301,8 +1261,7 @@ gltfLoader.load('../template/meja TV.glb', (gltfMeja) => {
     const tvBox = new THREE.Box3().setFromObject(tv);
     const tvCenter = tvBox.getCenter(new THREE.Vector3());
     tv.position.set(3.45 - tvCenter.x, mejaTopY - tvBox.min.y, 4.34 - tvCenter.z);
-    scene.add(tv);
-    addToInventoryGroup('tvSet', 'Set Meja & TV', 2, tv, 1.15, 1);
+    registerBoxGroup('tvSet', 'Set Meja & TV', 2, tv, 1.15, 1);
   });
 });
 
@@ -1325,8 +1284,7 @@ gltfLoader.load('../template/standing miror.glb', (gltf) => {
   const box = new THREE.Box3().setFromObject(miror);
   const center = box.getCenter(new THREE.Vector3());
   miror.position.set(7.2 - center.x, permukaanLantai2 - box.min.y, 0.55 - center.z);
-  scene.add(miror);
-  addToInventoryTray('Cermin', miror);
+  registerBoxItem('Cermin', miror);
 });
 
 function buatKotakSepatu(x, y, z) {
@@ -1362,8 +1320,7 @@ function buatKotakSepatu(x, y, z) {
   });
 
   grup.position.set(x, y, z);
-  scene.add(grup);
-  addToInventoryTray('Kotak Sepatu', grup);
+  registerBoxItem('Kotak Sepatu', grup);
 }
 buatKotakSepatu(0.42, dasarLantai1, 7.15);
 
@@ -1390,8 +1347,7 @@ gltfLoader.load('../template/bantal berantakan.glb', (gltf) => {
   const box = new THREE.Box3().setFromObject(bantal);
   const center = box.getCenter(new THREE.Vector3());
   bantal.position.set(6.45 - center.x, permukaanLantai2 - box.min.y, 2.15 - center.z);
-  scene.add(bantal);
-  addToInventoryTray('Bantal Santai', bantal);
+  registerBoxItem('Bantal Santai', bantal);
 });
 
 // Gitar elektrik
@@ -1410,8 +1366,7 @@ gltfLoader.load('../template/gitar elektrik.glb', (gltf) => {
   const box = new THREE.Box3().setFromObject(gitar);
   const center = box.getCenter(new THREE.Vector3());
   gitar.position.set(4.40 - center.x, permukaanLantai2 - box.min.y, 0.06 - box.min.z);
-  scene.add(gitar);
-  addToInventoryTray('Gitar Elektrik', gitar);
+  registerBoxItem('Gitar Elektrik', gitar);
 });
 
 // Wall panel
@@ -1566,8 +1521,7 @@ function loadBeanBag(x, y, z, rotY, color) {
     const box = new THREE.Box3().setFromObject(beanBag);
     const center = box.getCenter(new THREE.Vector3());
     beanBag.position.set(x - center.x, y - box.min.y, z - center.z);
-    scene.add(beanBag);
-    addToInventoryGroup('beanBags', 'Set Bean Bag', 3, beanBag, 1.35, 1);
+    registerBoxGroup('beanBags', 'Set Bean Bag', 3, beanBag, 1.35, 1);
   }, undefined, (error) => {
     console.error('Gagal memuat bean bag:', error);
   });
@@ -1679,12 +1633,11 @@ gltfLoader.load('../template/toy_train.glb', (gltf) => {
   const box = new THREE.Box3().setFromObject(train);
   const center = box.getCenter(new THREE.Vector3());
   train.position.set(4.25 - center.x, permukaanLantai2 - box.min.y, 2.55 - center.z);
-  scene.add(train);
 
   const carScale = 2.10;
   const bodyHeightMult = 1.32;
   const bodyChildMap = { '1st_0': '1st', '2nd_1': '2nd', '3rd_3': '3rd', '4th_5': '4th' };
-  const carNodes = ['1st_0', '2nd_1', 'and_2', '3rd_3', 'and_4', '4th_5']
+  const carInfos = ['1st_0', '2nd_1', 'and_2', '3rd_3', 'and_4', '4th_5']
     .map((name) => train.getObjectByName(name))
     .filter(Boolean)
     .map((node) => {
@@ -1705,7 +1658,7 @@ gltfLoader.load('../template/toy_train.glb', (gltf) => {
         body.position.y += (beforeMinY - afterMinY) / worldScaleY;
       }
 
-      return { node, offset: -baseX * carScale };
+      return { name: node.name, offset: -baseX * carScale };
     });
 
   const halfStraight = 500;
@@ -1739,31 +1692,49 @@ gltfLoader.load('../template/toy_train.glb', (gltf) => {
     };
   }
 
-  let trackPhase = 250;
-  const trainSpeed = 720;
-  const updateTrain = (delta) => {
-    trackPhase = (trackPhase + trainSpeed * delta) % totalLen;
-    for (const { node, offset } of carNodes) {
-      const p = posisiDiRel(trackPhase + offset);
+  function applyTrainPhase(targetTrain, phase) {
+    for (const info of carInfos) {
+      const node = targetTrain.getObjectByName(info.name);
+      if (!node) continue;
+      const p = posisiDiRel(phase + info.offset);
       node.position.x = p.x;
       node.position.z = p.z;
       node.rotation.y = p.rotY;
     }
-  };
-  updateTrain(0);
-  trainUpdaters.push(updateTrain);
-  addToInventoryTray('Kereta Mainan', train);
-
-  if (gltf.animations && gltf.animations.length > 0) {
-    const wheelMixer = new THREE.AnimationMixer(train);
-    wheelMixer.clipAction(gltf.animations[0]).play();
-    workoutAnimations.push(wheelMixer);
   }
+
+  applyTrainPhase(train, 250);
+
+  registerBoxItem('Kereta Mainan', train, {
+    onPlace: (placed) => {
+      let trackPhase = 250;
+      const trainSpeed = 720;
+      const updater = (delta) => {
+        trackPhase = (trackPhase + trainSpeed * delta) % totalLen;
+        applyTrainPhase(placed, trackPhase);
+      };
+      trainUpdaters.push(updater);
+      let wheelMixer = null;
+      if (gltf.animations && gltf.animations.length > 0) {
+        wheelMixer = new THREE.AnimationMixer(placed);
+        wheelMixer.clipAction(gltf.animations[0]).play();
+        workoutAnimations.push(wheelMixer);
+      }
+      placed.userData.onRemove = () => {
+        const ti = trainUpdaters.indexOf(updater);
+        if (ti !== -1) trainUpdaters.splice(ti, 1);
+        if (wheelMixer) {
+          const wi = workoutAnimations.indexOf(wheelMixer);
+          if (wi !== -1) workoutAnimations.splice(wi, 1);
+        }
+      };
+    },
+  });
 }, undefined, (error) => {
   console.error('Gagal memuat toy_train.glb:', error);
 });
 
-// Bola basket di atas kasur (tanpa ring basket)
+// Bola basket
 gltfLoader.load('../template/bola basket net.glb', (gltf) => {
   gltf.scene.traverse((child) => {
     if (child.isMesh) {
@@ -1780,21 +1751,18 @@ gltfLoader.load('../template/bola basket net.glb', (gltf) => {
 
     const bolaBox = new THREE.Box3().setFromObject(grupBola);
     const bolaCenter = bolaBox.getCenter(new THREE.Vector3());
-    // Taruh di atas kasur (kasur berada di x = 1.37)
     grupBola.position.set(
       1.37 - bolaCenter.x,
       permukaanLantai2 + 0.822 - bolaBox.min.y,
       2.15 - bolaCenter.z
     );
-    scene.add(grupBola);
-    addToInventoryTray('Bola Basket', grupBola);
+    registerBoxItem('Bola Basket', grupBola);
   }
 });
 
-// Jendela geret (
+// Jendela geret
 gltfLoader.load('../template/jendela geret.glb', (gltf) => {
   const jendela = gltf.scene;
-  // Lebarkan searah jendela & tarik supaya kebuka
   jendela.scale.set(1.10, 0.46, 0.85);
   jendela.rotation.y = -Math.PI / 2;
 
@@ -1809,7 +1777,6 @@ gltfLoader.load('../template/jendela geret.glb', (gltf) => {
   const center = box.getCenter(new THREE.Vector3());
   jendela.position.set(0.02 - box.max.x, (yTop + 0.02) - box.max.y, winZ - center.z);
   scene.add(jendela);
-  addToInventoryTray('Jendela', jendela);
 });
 
 // Ceruk jendela
@@ -1851,7 +1818,6 @@ backPanel.castShadow = false;
 backPanel.receiveShadow = false;
 scene.add(backPanel);
 
-// SpotLight lembut dari ceruk jendela bagian bawah mengarah turun ke kasur
 const windowLight = new THREE.SpotLight(0xfff0cc, 4.5, 12, Math.PI / 3.2, 0.85, 1.0);
 windowLight.position.set(-0.14, yBottom + 0.35, winZ);
 windowLight.target.position.set(1.5, permukaanLantai2, winZ + 0.1);
@@ -1864,7 +1830,6 @@ windowLight.shadow.radius = 4;
 scene.add(windowLight);
 scene.add(windowLight.target);
 
-// Berkas sinar lembut dari bukaan bawah jendela
 function buatTeksturSinar() {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -1918,7 +1883,6 @@ scene.add(rayGroup);
 window.addEventListener('resize', () => {
   updateCameraViewOffset();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  updateTrayArrows();
 });
 
 function easeOutElastic(t) {
