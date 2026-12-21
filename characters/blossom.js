@@ -30,7 +30,7 @@ export function createBlossom() {
     1.2 * 0.96 + 0.015
   );
 
-  const geoOutline = new THREE.SphereGeometry(0.996, 48, 24, 0, Math.PI * 2, 0, 0.465);
+  const geoOutline = new THREE.SphereGeometry(0.996, 48, 24, 0, Math.PI * 2, 0, 0.453);
   geoOutline.rotateX(Math.PI / 2);
 
   const geoSclera = new THREE.SphereGeometry(1.000, 48, 24, 0, Math.PI * 2, 0, 0.442);

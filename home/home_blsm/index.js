@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createBlossom } from '../../characters/blossom.js';
+import { createFlyingTransition } from './transition.js';
 
 // Renderer
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -116,6 +117,39 @@ function makePinkDoorTexture(tex) {
   return newTex;
 }
 
+let houseModel = null;
+const flyingTransition = createFlyingTransition();
+const clickRaycaster = new THREE.Raycaster();
+const clickPointer = new THREE.Vector2();
+let downX = 0;
+let downY = 0;
+
+function isPointerOnHouse(e) {
+  if (!houseModel) return false;
+  const rect = renderer.domElement.getBoundingClientRect();
+  clickPointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  clickPointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  clickRaycaster.setFromCamera(clickPointer, camera);
+  return clickRaycaster.intersectObject(houseModel, true).length > 0;
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  downX = e.clientX;
+  downY = e.clientY;
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  renderer.domElement.style.cursor = isPointerOnHouse(e) ? 'pointer' : '';
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (e.button !== 0) return;
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  if (isPointerOnHouse(e)) {
+    flyingTransition.play('../../room/kamar_blsm/index.html');
+  }
+});
+
 function loadHomeModel(file, x = 0, z = 0, rotY = 0, pinkWall = false, scale = 1, getSurfaceY = null) {
   gltfLoader.load('../../template/Home_Pack/Assets/gltf/' + file, (gltf) => {
     const model = gltf.scene;
@@ -145,6 +179,7 @@ function loadHomeModel(file, x = 0, z = 0, rotY = 0, pinkWall = false, scale = 1
     const ySurface = getSurfaceY ? getSurfaceY(x, z, size.x * 0.4, size.z * 0.4) : 0;
     model.position.set(x, ySurface - box.min.y - 0.04, z);
     floatingGroup.add(model);
+    if (file === 'house.gltf') houseModel = model;
   });
 }
 

@@ -1,226 +1,67 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Room Interior</title>
+  <title>Kamar Blossom - Room Interior</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; }
-    #canvas { display: block; cursor: grab; touch-action: none; }
-    #canvas:active { cursor: grabbing; }
-    .guide-note {
-      position: fixed;
-      left: 24px;
-      top: 28px;
-      width: 274px;
-      min-height: 180px;
-      z-index: 28;
-      padding: 24px 16px 16px;
-      border-radius: 10px 14px 12px 10px;
-      background-color: #fffbf2;
-      background-image: repeating-linear-gradient(to bottom,
-          transparent 0,
-          transparent 23px,
-          rgba(155, 180, 227, 0.22) 24px);
-      border: 1.5px solid #dce6f5;
-      color: #39485e;
-      font-family: 'Inter', system-ui, sans-serif;
-      font-size: 12.5px;
-      line-height: 1.45;
-      pointer-events: auto;
-      box-sizing: border-box;
-    }
-    .guide-ribbon {
-      position: absolute;
-      top: -13px;
-      left: 50%;
-      transform: translateX(-50%) rotate(-1.5deg);
-      padding: 5px 18px;
-      border-radius: 6px;
-      background: #7db8e8;
-      color: #ffffff;
-      font: 800 12px/1 'Poppins', 'Inter', sans-serif;
-      letter-spacing: 0.8px;
-      user-select: none;
-    }
-    .guide-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin: 2px 0 0;
-      padding: 0;
-    }
-    .guide-list li {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .guide-dot {
-      flex: 0 0 7px;
-      width: 7px;
-      height: 7px;
-      margin-top: 6px;
-      border-radius: 50%;
-      background: #7db8e8;
-    }
-    .guide-list kbd {
-      display: inline-block;
-      padding: 1px 5px;
-      border-radius: 5px;
-      background: #e9f2fe;
-      border: 1px solid #bfd6f4;
-      color: #2f4b70;
-      font: 700 11px/1.25 'Inter', sans-serif;
-    }
-    .overlay-box {
-      position: fixed;
-      left: 24px;
-      right: 24px;
-      bottom: 20px;
-      min-height: 215px;
-      background: rgba(255, 255, 255, 0.42);
-      border: none;
-      border-radius: 24px;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      display: flex;
-      align-items: center;
-      padding: 12px 14px;
-      box-sizing: border-box;
-      user-select: none;
-      overflow: hidden;
-      pointer-events: auto;
-    }
-    .tray-scroll {
-      flex: 1 1 auto;
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      padding: 2px 6px;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scroll-behavior: smooth;
-      cursor: grab;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-    .tray-scroll:active { cursor: grabbing; }
-    .tray-scroll::-webkit-scrollbar {
-      display: none;
-      width: 0;
-      height: 0;
-    }
-    .tray-arrow {
-      flex: 0 0 auto;
-      width: 40px;
-      height: 40px;
-      border: none;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.8);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
-      color: #4f3a43;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      padding: 0;
-      margin: 0 2px;
-      transition: transform 0.15s ease, background 0.15s ease;
-    }
-    .tray-arrow:hover {
-      transform: scale(1.1);
-      background: rgba(255, 255, 255, 0.96);
-      color: #2f2027;
-    }
-    .tray-arrow svg {
-      width: 20px;
-      height: 20px;
-      display: block;
-    }
-    .tray-arrow.hidden {
-      display: none;
-    }
-    .inv-item {
-      flex: 0 0 auto;
-      width: 174px;
-      height: auto;
-      background: transparent;
-      border: none;
-      padding: 0;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0;
-      cursor: pointer;
-      transition: transform 0.15s ease;
-    }
-    .inv-item:hover {
-      transform: scale(1.06);
-    }
-    .inv-item:active {
-      transform: scale(0.97);
-    }
-    .inv-item img {
-      width: 182px;
-      height: 182px;
-      object-fit: contain;
-      pointer-events: none;
-      -webkit-user-drag: none;
-      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.16));
-    }
-    .inv-label {
-      margin-top: -12px;
-      font: 700 13.5px/1.15 system-ui, -apple-system, sans-serif;
-      color: #2f2027;
-      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-    .cursor-preview {
-      position: fixed;
-      left: 0;
-      top: 0;
-      width: 140px;
-      height: 140px;
-      object-fit: contain;
-      pointer-events: none;
-      user-select: none;
-      -webkit-user-drag: none;
-      transform: translate(-50%, -50%);
-      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.28));
-      z-index: 9999;
-      display: none;
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="index.css" />
 </head>
 <body>
-  <canvas id="canvas"></canvas>
-  <img id="cursor-preview" class="cursor-preview" alt="" />
-  <section id="guide-card" class="guide-note" aria-label="Panduan kontrol">
+  <div id="scene-container">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <aside id="catalog-panel" class="catalog-panel">
+    <div id="inventory-tray" class="catalog-grid"></div>
+  </aside>
+
+  <div id="item-actions" class="item-actions hidden">
+    <button type="button" id="btn-rotate-left" class="item-act-btn" title="Putar kiri (Q)" aria-label="Putar kiri">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+    </button>
+    <button type="button" id="btn-rotate-right" class="item-act-btn" title="Putar kanan (E)" aria-label="Putar kanan">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+    </button>
+    <button type="button" id="btn-delete-item" class="item-act-btn hapus" title="Buang barang (Del)" aria-label="Buang barang">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+    </button>
+  </div>
+
+  <section id="guide-note" class="guide-note" aria-label="Panduan kontrol">
     <div class="guide-ribbon">INSTRUKSI</div>
     <ul class="guide-list">
-      <li><span class="guide-dot"></span><span>Drag furnitur dari katalog bawah ke dalam kamar.</span></li>
+      <li><span class="guide-dot"></span><span>Klik furnitur dari katalog kiri lalu klik di kamar untuk menaruhnya.</span></li>
       <li><span class="guide-dot"></span><span>Klik barang untuk geser, putar (<kbd>Q</kbd> / <kbd>E</kbd>), atau naik-turun (<kbd>R</kbd> / <kbd>F</kbd>).</span></li>
       <li><span class="guide-dot"></span><span>Tekan <kbd>Del</kbd> untuk menghapus atau <kbd>Esc</kbd> untuk batal.</span></li>
     </ul>
   </section>
-  <div id="overlay-box" class="overlay-box">
-    <button id="tray-prev" class="tray-arrow hidden" type="button" aria-label="Geser kiri">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+
+  <div id="celebration-overlay" class="celebration-overlay hidden">
+    <canvas id="blossom-canvas"></canvas>
+    <div class="celebration-card">
+      <svg class="card-star star-bl-1" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 C17 11 21 15 30 16 C21 17 17 21 16 30 C15 21 11 17 2 16 C11 15 15 11 16 2 Z" fill="#ffe066" stroke="#7a2548" stroke-width="2.2" stroke-linejoin="round"/></svg>
+      <svg class="card-star star-bl-2" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 C17 11 21 15 30 16 C21 17 17 21 16 30 C15 21 11 17 2 16 C11 15 15 11 16 2 Z" fill="#ffe066" stroke="#7a2548" stroke-width="2.4" stroke-linejoin="round"/></svg>
+      <svg class="card-star star-tr-1" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 C17 11 21 15 30 16 C21 17 17 21 16 30 C15 21 11 17 2 16 C11 15 15 11 16 2 Z" fill="#ffe066" stroke="#7a2548" stroke-width="2.2" stroke-linejoin="round"/></svg>
+      <svg class="card-star star-tr-2" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 C17 11 21 15 30 16 C21 17 17 21 16 30 C15 21 11 17 2 16 C11 15 15 11 16 2 Z" fill="#ffe066" stroke="#7a2548" stroke-width="2.4" stroke-linejoin="round"/></svg>
+      <div class="celebration-title">Wah, Kamu Keren Banget!</div>
+      <div class="celebration-subtitle">Kamar Blossom sudah selesai didekorasi dengan super cantik</div>
+      <div class="celebration-actions">
+        <button type="button" id="btn-edit-again" class="cel-btn cel-btn-edit">Edit Lagi</button>
+        <a href="../../home/home_blsm/index.html" class="cel-btn cel-btn-home">Kembali ke Home</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-right-actions">
+    <button type="button" id="btn-finish" class="finish-btn" title="Selesai menata kamar">
+      &#10003; Selesai
     </button>
-    <div id="inventory-tray" class="tray-scroll"></div>
-    <button id="tray-next" class="tray-arrow hidden" type="button" aria-label="Geser kanan">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-    </button>
+    <a href="../../home/home_blsm/index.html" class="back-home-btn" title="Kembali ke halaman rumah Blossom">
+      &larr; Kembali ke Home
+    </a>
   </div>
 
   <script type="importmap">
