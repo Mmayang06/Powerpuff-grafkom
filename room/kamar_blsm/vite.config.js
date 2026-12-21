@@ -6,6 +6,8 @@ const roomDir = path.resolve(process.cwd(), '..');
 const currentDir = process.cwd();
 
 const MIME_TYPES = {
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json',
   '.bin': 'application/octet-stream',
@@ -18,6 +20,11 @@ const MIME_TYPES = {
 };
 
 module.exports = {
+  server: {
+    fs: {
+      allow: [rootDir],
+    },
+  },
   plugins: [
     {
       name: 'serve-room-assets',

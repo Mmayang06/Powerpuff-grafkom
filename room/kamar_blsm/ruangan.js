@@ -1,5 +1,5 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js';
-import { RoundedBoxGeometry } from 'https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/geometries/RoundedBoxGeometry.js';
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 export function buatRuangan(scene) {
   scene.add(new THREE.AmbientLight(0xfff8f0, 0.55));
@@ -92,54 +92,117 @@ export function buatRuangan(scene) {
     scene.add(papan);
   }
 
-  // dinding belakang
+  // helper membangun geometri dinding berlubang jendela dinamis
   const totalTinggiDinding = tinggi + tinggiAlas;
-  const dindingBelakangGeo = new THREE.BoxGeometry(lebar + tebalDinding, totalTinggiDinding, tebalDinding);
-  const dindingBelakang = new THREE.Mesh(dindingBelakangGeo, backWallMaterials);
-  dindingBelakang.position.set(lebar / 2 - tebalDinding / 2, (tinggi - tinggiAlas) / 2, -tebalDinding / 2);
+
+  function buatGeoDinding(lebarDinding, uvSpan, daftarLubang = []) {
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.lineTo(lebarDinding, 0);
+    shape.lineTo(lebarDinding, totalTinggiDinding);
+    shape.lineTo(0, totalTinggiDinding);
+    shape.closePath();
+
+    const accepted = [];
+    for (const h of daftarLubang) {
+      const x1 = THREE.MathUtils.clamp(h.x1, 0.12, lebarDinding - 0.12);
+      const x2 = THREE.MathUtils.clamp(h.x2, 0.12, lebarDinding - 0.12);
+      const y1 = THREE.MathUtils.clamp(h.y1, tinggiAlas + 0.08, totalTinggiDinding - 0.12);
+      const y2 = THREE.MathUtils.clamp(h.y2, tinggiAlas + 0.08, totalTinggiDinding - 0.12);
+      if (x2 - x1 < 0.2 || y2 - y1 < 0.2) continue;
+      // hindari lubang saling bertumpuk agar ExtrudeGeometry tetap rapi
+      const overlap = accepted.some((a) => !(x2 <= a.x1 + 0.05 || x1 >= a.x2 - 0.05 || y2 <= a.y1 + 0.05 || y1 >= a.y2 - 0.05));
+      if (overlap) continue;
+      accepted.push({ x1, x2, y1, y2 });
+
+      const hole = new THREE.Path();
+      hole.moveTo(x1, y1);
+      hole.lineTo(x2, y1);
+      hole.lineTo(x2, y2);
+      hole.lineTo(x1, y2);
+      hole.closePath();
+      shape.holes.push(hole);
+    }
+
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: tebalDinding, bevelEnabled: false });
+    const pos = geo.attributes.position;
+    const norm = geo.attributes.normal;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      uv.setXY(i, pos.getX(i) / uvSpan, (pos.getY(i) - tinggiAlas) / tinggi);
+    }
+    uv.needsUpdate = true;
+
+    geo.clearGroups();
+    const triCount = pos.count / 3;
+    for (let t = 0; t < triCount; t++) {
+      const nz = norm.getZ(t * 3);
+      geo.addGroup(t * 3, 3, nz > 0.9 ? 0 : 1);
+    }
+    return geo;
+  }
+
+  // dinding belakang
+  const dindingBelakang = new THREE.Mesh(
+    buatGeoDinding(lebar + tebalDinding, lebar, []),
+    [wallInnerMat, wallMat]
+  );
+  dindingBelakang.position.set(-tebalDinding, -tinggiAlas, -tebalDinding);
   dindingBelakang.castShadow = true;
   dindingBelakang.receiveShadow = true;
   scene.add(dindingBelakang);
 
-  // dinding kiri (berlubang di z = 6 untuk jendela di bawah AC)
-  const shapeDindingKiri = new THREE.Shape();
-  shapeDindingKiri.moveTo(0, 0);
-  shapeDindingKiri.lineTo(kedalaman, 0);
-  shapeDindingKiri.lineTo(kedalaman, totalTinggiDinding);
-  shapeDindingKiri.lineTo(0, totalTinggiDinding);
-  shapeDindingKiri.closePath();
-
-  const lubangJendela = new THREE.Path();
-  lubangJendela.moveTo(kedalaman - 6.55, 1.64 + tinggiAlas);
-  lubangJendela.lineTo(kedalaman - 5.45, 1.64 + tinggiAlas);
-  lubangJendela.lineTo(kedalaman - 5.45, 3.03 + tinggiAlas);
-  lubangJendela.lineTo(kedalaman - 6.55, 3.03 + tinggiAlas);
-  lubangJendela.closePath();
-  shapeDindingKiri.holes.push(lubangJendela);
-
-  const dindingKiriGeo = new THREE.ExtrudeGeometry(shapeDindingKiri, { depth: tebalDinding, bevelEnabled: false });
-  {
-    const pos = dindingKiriGeo.attributes.position;
-    const norm = dindingKiriGeo.attributes.normal;
-    const uv = dindingKiriGeo.attributes.uv;
-    for (let i = 0; i < pos.count; i++) {
-      uv.setXY(i, pos.getX(i) / kedalaman, (pos.getY(i) - tinggiAlas) / tinggi);
-    }
-    uv.needsUpdate = true;
-
-    dindingKiriGeo.clearGroups();
-    const triCount = pos.count / 3;
-    for (let t = 0; t < triCount; t++) {
-      const nz = norm.getZ(t * 3);
-      dindingKiriGeo.addGroup(t * 3, 3, nz > 0.9 ? 0 : 1);
-    }
-  }
-  const dindingKiri = new THREE.Mesh(dindingKiriGeo, [wallInnerMat, wallMat]);
+  // dinding kiri (berlubang default di z = 6 untuk jendela di bawah AC + lubang dinamis untuk jendela tambahan)
+  const lubangDefaultKiri = {
+    x1: kedalaman - 6.55,
+    x2: kedalaman - 5.45,
+    y1: 1.64 + tinggiAlas,
+    y2: 3.03 + tinggiAlas,
+  };
+  const dindingKiri = new THREE.Mesh(
+    buatGeoDinding(kedalaman, kedalaman, [lubangDefaultKiri]),
+    [wallInnerMat, wallMat]
+  );
   dindingKiri.rotation.y = Math.PI / 2;
   dindingKiri.position.set(-tebalDinding, -tinggiAlas, kedalaman);
   dindingKiri.castShadow = true;
   dindingKiri.receiveShadow = true;
   scene.add(dindingKiri);
+
+  // update lubang jendela secara dinamis di dinding kiri / belakang
+  function updateWindowHoles(extraWindows = []) {
+    const leftHoles = [lubangDefaultKiri];
+    const backHoles = [];
+
+    for (const w of extraWindows) {
+      const halfW = w.halfW ?? 0.55;
+      const y1 = w.yBottom + (w.offsetBottom ?? 0.14) + tinggiAlas;
+      const y2 = w.yBottom + (w.offsetTop ?? 1.53) + tinggiAlas;
+      if (w.wall === 'left') {
+        leftHoles.push({
+          x1: kedalaman - (w.coord + halfW),
+          x2: kedalaman - (w.coord - halfW),
+          y1,
+          y2,
+        });
+      } else if (w.wall === 'back') {
+        backHoles.push({
+          x1: w.coord - halfW + tebalDinding,
+          x2: w.coord + halfW + tebalDinding,
+          y1,
+          y2,
+        });
+      }
+    }
+
+    const oldKiri = dindingKiri.geometry;
+    dindingKiri.geometry = buatGeoDinding(kedalaman, kedalaman, leftHoles);
+    oldKiri.dispose();
+
+    const oldBelakang = dindingBelakang.geometry;
+    dindingBelakang.geometry = buatGeoDinding(lebar + tebalDinding, lebar, backHoles);
+    oldBelakang.dispose();
+  }
 
   // list atas dinding (samakan dengan room_bbl & room_btc)
   const tinggiList = 0.14;
@@ -390,5 +453,5 @@ export function buatRuangan(scene) {
   );
   buatPagarKurva(jalurPagarTangga, 9, true, false);
 
-  return { lebar, kedalaman, tinggi, tinggiLantai2, pusatLengkungX };
+  return { lebar, kedalaman, tinggi, tinggiLantai2, pusatLengkungX, zMaksL2, batasXLantai2, updateWindowHoles };
 }

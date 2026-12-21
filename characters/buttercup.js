@@ -119,8 +119,34 @@ export function createButtercup() {
     const geo_item = new THREE.SphereGeometry(1.010, 48, 24, 0, Math.PI * 2, 0, 0.235);
     geo_item.rotateX(Math.PI / 2);
 
+    const geo_item_starry = new THREE.SphereGeometry(1.012, 48, 24, 0, Math.PI * 2, 0, 0.285);
+    geo_item_starry.rotateX(Math.PI / 2);
+
     const geo_putih_dalem = new THREE.SphereGeometry(1.015, 48, 24, 0, Math.PI * 2, 0, 0.085);
     geo_putih_dalem.rotateX(Math.PI / 2);
+
+    // bentuk bintang 4 ujung buat ekspresi mata berbinar
+    function buatGeoBintangKilau(rLuar, rDalam) {
+        const s = new THREE.Shape();
+        for (let i = 0; i < 8; i++) {
+            const r = i % 2 === 0 ? rLuar : rDalam;
+            const a = (i * Math.PI) / 4;
+            const x = Math.cos(a) * r;
+            const y = Math.sin(a) * r;
+            if (i === 0) s.moveTo(x, y);
+            else s.lineTo(x, y);
+        }
+        s.closePath();
+        return new THREE.ShapeGeometry(s);
+    }
+
+    const mat_bintang_kuning = new THREE.MeshBasicMaterial({ color: 0xffe44d, side: THREE.DoubleSide });
+    const mat_bintang_putih = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide });
+    const geo_bintang_besar = buatGeoBintangKilau(0.115, 0.046);
+    const geo_bintang_sedang = buatGeoBintangKilau(0.085, 0.035);
+    const geo_bintang_kecil = buatGeoBintangKilau(0.042, 0.016);
+    const geo_kilau_bulat_besar = new THREE.CircleGeometry(0.068, 24);
+    const geo_kilau_bulat_kecil = new THREE.CircleGeometry(0.036, 20);
 
     const geo_kelopak = new THREE.SphereGeometry(1.020, 48, 24, Math.PI, Math.PI, 0, 0.46);
     geo_kelopak.rotateX(Math.PI / 2);
@@ -139,6 +165,8 @@ export function createButtercup() {
 
     const lidList = [];
     const kedipList = [];
+    const starryList = [];
+    const starrySparkles = [];
 
         function buatMata(sisi) {
         const mata = new THREE.Group();
@@ -151,10 +179,37 @@ export function createButtercup() {
         iris.rotation.set(-0.02, -sisi * 0.05, 0);
 
         const pupil = new THREE.Mesh(geo_item, material_mata_hitam);
-        pupil.rotation.set(-0.055, -sisi * 0.07, 0); // agak naik melirik ke atas
+        pupil.rotation.set(-0.055, -sisi * 0.07, 0); 
 
         const highlight = new THREE.Mesh(geo_putih_dalem, material_mata_putih);
         highlight.rotation.set(-0.07, -sisi * 0.06, 0);
+
+        // mata bintang stary
+        const starryGroup = new THREE.Group();
+        const pupilBesar = new THREE.Mesh(geo_item_starry, material_mata_hitam);
+        pupilBesar.rotation.set(-0.045, -sisi * 0.05, 0);
+        starryGroup.add(pupilBesar);
+
+        const daftarKilau = [
+            { geo: geo_bintang_besar, mat: mat_bintang_kuning, rx: -0.05, ry: -sisi * 0.08, rotZ: 0.14, twinkle: true },
+            { geo: geo_bintang_sedang, mat: mat_bintang_kuning, rx: 0.08, ry: -sisi * 0.01, rotZ: -0.12, twinkle: true },
+            { geo: geo_kilau_bulat_besar, mat: mat_bintang_putih, rx: -0.15, ry: sisi * 0.05, rotZ: 0, twinkle: false },
+            { geo: geo_kilau_bulat_kecil, mat: mat_bintang_putih, rx: -0.05, ry: sisi * 0.12, rotZ: 0, twinkle: false },
+            { geo: geo_bintang_kecil, mat: mat_bintang_putih, rx: 0.05, ry: sisi * 0.11, rotZ: 0, twinkle: true },
+            { geo: geo_bintang_kecil, mat: mat_bintang_putih, rx: 0.07, ry: -sisi * 0.14, rotZ: 0, twinkle: true },
+        ];
+        daftarKilau.forEach((k) => {
+            const holder = new THREE.Group();
+            holder.rotation.set(k.rx, k.ry, 0);
+            const star = new THREE.Mesh(k.geo, k.mat);
+            star.position.z = 1.022;
+            star.rotation.z = k.rotZ;
+            holder.add(star);
+            starryGroup.add(holder);
+            if (k.twinkle) starrySparkles.push(star);
+        });
+        starryGroup.visible = false;
+        starryList.push({ starryGroup, highlight, pupil });
 
         // kelopak garis miring
         const lidGroup = new THREE.Group();
@@ -174,7 +229,7 @@ export function createButtercup() {
         kedipGroup.visible = false;
         kedipList.push(kedipGroup);
 
-        mata.add(outline, sklera, iris, pupil, highlight, lidGroup, kedipGroup);
+        mata.add(outline, sklera, iris, pupil, highlight, starryGroup, lidGroup, kedipGroup);
         return mata;
     }
 
@@ -187,6 +242,59 @@ export function createButtercup() {
         mulut.rotation.z = Math.PI;
         mulut.rotation.x = 0.38;
         kepalaGroup.add(mulut);
+
+    // mulut terbuka ceria + tangan bulat ber-outline di depan pipi buat mode kagum
+    const mulutSenangGroup = new THREE.Group();
+    const mulutShape = new THREE.Shape();
+    mulutShape.moveTo(-0.18, 0.05);
+    mulutShape.quadraticCurveTo(0, 0.09, 0.18, 0.05);
+    mulutShape.quadraticCurveTo(0.19, -0.22, 0, -0.24);
+    mulutShape.quadraticCurveTo(-0.19, -0.22, -0.18, 0.05);
+
+    const mulutOutline = new THREE.Mesh(
+        new THREE.ShapeGeometry(mulutShape),
+        new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.DoubleSide })
+    );
+    mulutOutline.scale.setScalar(1.16);
+    mulutOutline.position.z = -0.004;
+
+    const mulutDalam = new THREE.Mesh(
+        new THREE.ShapeGeometry(mulutShape),
+        new THREE.MeshBasicMaterial({ color: 0x8b2c3b, side: THREE.DoubleSide })
+    );
+
+    const lidahShape = new THREE.Shape();
+    lidahShape.absellipse(0, -0.13, 0.12, 0.085, 0, Math.PI * 2, false, 0);
+    const lidah = new THREE.Mesh(
+        new THREE.ShapeGeometry(lidahShape),
+        new THREE.MeshBasicMaterial({ color: 0xf48da0, side: THREE.DoubleSide })
+    );
+    lidah.position.z = 0.005;
+
+    mulutSenangGroup.add(mulutOutline, mulutDalam, lidah);
+    mulutSenangGroup.position.set(0, -0.44, 1.095);
+    mulutSenangGroup.rotation.x = 0.34;
+    mulutSenangGroup.visible = false;
+    kepalaGroup.add(mulutSenangGroup);
+
+    const cheekHandsGroup = new THREE.Group();
+    const cheekHands = [];
+    [-1, 1].forEach((sisi) => {
+        const handPivot = new THREE.Group();
+        handPivot.position.set(sisi * 0.22, -0.94, 0.94);
+        handPivot.rotation.set(0.32, -sisi * 0.18, -sisi * 0.28);
+
+        const handMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.165, 0.14, 16, 24), material_kulit);
+        handMesh.scale.set(0.95, 1.12, 0.72);
+        const handOutline = new THREE.Mesh(new THREE.CapsuleGeometry(0.176, 0.145, 16, 24), material_bayangan_kulit);
+        handOutline.scale.set(0.96, 1.13, 0.74);
+
+        handPivot.add(handMesh, handOutline);
+        cheekHandsGroup.add(handPivot);
+        cheekHands.push({ handPivot, sisi, baseY: -0.94, baseRotZ: -sisi * 0.28 });
+    });
+    cheekHandsGroup.visible = false;
+    kepalaGroup.add(cheekHandsGroup);
 
     grup_mata.add(mata_kiri, mata_kanan);
     kepalaGroup.add(grup_mata);
@@ -249,6 +357,18 @@ export function createButtercup() {
         const qBahuIdle = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, sisi * 0.42));
         const qElbowIdle = new THREE.Quaternion();
 
+        // pose tangan nangkup pipi dari samping biar jelas kepisah dari dagu
+        const bahuIdlePos = bahu.position.clone();
+        const bahuPipiPos = new THREE.Vector3(sisi * 0.34, -1.14, 0.14);
+        const dirUpperPipi = new THREE.Vector3(sisi * 0.68, 0.34, 0.64).normalize();
+        const qBahuPipi = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dirUpperPipi);
+        const elbowPipiWorld = bahuPipiPos.clone().addScaledVector(dirUpperPipi, 0.18);
+        const dirForePipi = new THREE.Vector3(sisi * 0.66, -0.68, 0.62)
+            .sub(elbowPipiWorld)
+            .normalize()
+            .applyQuaternion(qBahuPipi.clone().invert());
+        const qElbowPipi = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dirForePipi);
+
         const qBahuSidakep = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.30, -sisi * 0.18, -sisi * 0.12));
         bahu.quaternion.copy(qBahuSidakep);
         bahu.updateMatrixWorld(true);
@@ -257,7 +377,18 @@ export function createButtercup() {
         const dirLocal = targetWrist.sub(elbowWorld).normalize().applyQuaternion(qBahuSidakep.clone().invert());
         const qElbowSidakep = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dirLocal);
 
-        armPoses.push({ bahu, elbow, qBahuIdle, qElbowIdle, qBahuSidakep, qElbowSidakep });
+        armPoses.push({
+            bahu,
+            elbow,
+            bahuIdlePos,
+            bahuPipiPos,
+            qBahuIdle,
+            qElbowIdle,
+            qBahuPipi,
+            qElbowPipi,
+            qBahuSidakep,
+            qElbowSidakep,
+        });
         return bahu;
     }
     const armL = buatTangan(-1, true);
@@ -313,6 +444,60 @@ export function createButtercup() {
         mulut.rotation.z = Math.PI - THREE.MathUtils.lerp(0, 0.10, p);
     };
     buttercup.userData.setPose(1);
+
+    // nyalain/matiin ekspresi mata berbinar + tangan di pipi + mulut senang
+    buttercup.userData.setStarry = (aktif = true) => {
+        if (aktif) buttercup.userData.setPose(0);
+        armPoses.forEach(({ bahu, bahuIdlePos }) => {
+            bahu.position.copy(bahuIdlePos);
+            bahu.visible = !aktif;
+        });
+        cheekHandsGroup.visible = aktif;
+        mulut.visible = !aktif;
+        mulutSenangGroup.visible = aktif;
+        lidList.forEach(({ lidGroup }) => { lidGroup.visible = !aktif; });
+        starryList.forEach(({ starryGroup, highlight, pupil }) => {
+            starryGroup.visible = aktif;
+            highlight.visible = !aktif;
+            pupil.visible = !aktif;
+        });
+        kepalaGroup.rotation.x = aktif ? -0.26 : 0;
+        if (!aktif) {
+            legL.rotation.x = 0;
+            legR.rotation.x = 0;
+            legL.position.y = -1.96;
+            legR.position.y = -1.96;
+        }
+    };
+
+    // animasi kedip bintang di mata + tangan rapet di dagu + hentak kaki cepat bergantian
+    buttercup.userData.updateStarry = (elapsed, active = true) => {
+        starrySparkles.forEach((star, idx) => {
+            const s = 1 + Math.sin(elapsed * 5.2 + idx * 1.4) * 0.14;
+            star.scale.setScalar(s);
+        });
+        if (!active) {
+            legL.rotation.x = 0;
+            legR.rotation.x = 0;
+            legL.position.y = -1.96;
+            legR.position.y = -1.96;
+            return;
+        }
+        const stomp = elapsed * 18;
+        const liftL = Math.max(0, Math.sin(stomp));
+        const liftR = Math.max(0, -Math.sin(stomp));
+
+        legL.rotation.x = -liftL * 0.95;
+        legR.rotation.x = -liftR * 0.95;
+        legL.position.y = -1.96 + liftL * 0.22;
+        legR.position.y = -1.96 + liftR * 0.22;
+
+        const wiggle = Math.sin(stomp);
+        cheekHands.forEach(({ handPivot, sisi, baseY, baseRotZ }) => {
+            handPivot.position.y = baseY + Math.abs(wiggle) * 0.04;
+            handPivot.rotation.z = baseRotZ + sisi * wiggle * 0.08;
+        });
+    };
 
     return buttercup;
 }
