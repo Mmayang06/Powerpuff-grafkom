@@ -366,7 +366,7 @@ export function buatRuangan(scene, gltfLoader) {
 
 
   // 4c. Jendela bertirai di dinding kiri bagian art corner (window.glb)
-  gltfLoader.load('./window.glb', (gltf) => {
+  gltfLoader.load('../template/bbl/room/window.glb', (gltf) => {
     const win = gltf.scene;
     const warnaWin = {
       lambert2: 0xE4BEAE, // batang gorden -> krem kayu
@@ -400,7 +400,7 @@ export function buatRuangan(scene, gltfLoader) {
 
   // 4d. Window frame + blind di sebelah kasur pada dinding belakang loft (window_frame.glb + window_blind_-_3mb.glb)
   const jendelaLoftX = 15.6;
-  gltfLoader.load('./window_frame.glb', (gltf) => {
+  gltfLoader.load('../template/bbl/room/window_frame.glb', (gltf) => {
     const winFrame = gltf.scene;
     winFrame.traverse((child) => {
       if (child.isMesh && child.material) {
@@ -431,7 +431,7 @@ export function buatRuangan(scene, gltfLoader) {
     panggungGroup.add(winFrame);
   });
 
-  gltfLoader.load('./window_blind_-_3mb.glb', (gltf) => {
+  gltfLoader.load('../template/bbl/room/window_blind_-_3mb.glb', (gltf) => {
     const blind = gltf.scene;
     blind.traverse((child) => {
       if (child.isMesh && child.material) {

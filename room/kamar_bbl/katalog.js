@@ -435,6 +435,49 @@ export function setupKatalog({ scene, camera, canvas, room, getDragApi }) {
     return { item, img };
   }
 
+  const variantEntries = new Map();
+
+  function registerVariant(groupKey, catalogLabel, variantKey, variantLabel, sourceObj, { extraRotY = 0, keepLocalPos = false, thumbSourceObj = null, zoomFactor = 1, onPlace = null } = {}) {
+    if (!inventoryTray) return null;
+
+    if (!variantEntries.has(groupKey)) {
+      const ui = createTileElement(catalogLabel);
+      const entry = {
+        label: catalogLabel,
+        variants: [],
+        activeKey: null,
+        activeInstance: null,
+        guideInstance: null,
+        guideLevel: 'floor',
+        ...ui,
+      };
+      ui.item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (entry.variants.length > 1) openVariantPicker(entry);
+      });
+      variantEntries.set(groupKey, entry);
+    }
+
+    const entry = variantEntries.get(groupKey);
+    const thumbURL = renderThumbDataURL(thumbSourceObj || sourceObj, extraRotY, keepLocalPos, zoomFactor);
+    const variant = { key: variantKey, label: variantLabel, sourceObj, keepLocalPos, thumbURL, onPlace };
+
+    const posAcak = Math.floor(Math.random() * (entry.variants.length + 1));
+    entry.variants.splice(posAcak, 0, variant);
+
+    if (variantKey === 'bubbles' && !entry.guideInstance) {
+      entry.img.src = thumbURL;
+      placeGuideSilhouette(entry, variant);
+    }
+
+    const isMulti = entry.variants.length > 1;
+    entry.item.classList.toggle('multi', isMulti);
+    entry.item.classList.toggle('tunggal', !isMulti);
+
+    if (openEntry === entry) renderVariantPicker(entry);
+    return entry;
+  }
+
   function registerBoxItem(label, sourceObj, opts = {}) {
     if (!inventoryTray) return null;
     const { extraRotY = 0, keepLocalPos = false, thumbSourceObj = null, zoomFactor = 1, onPlace = null } = opts;
@@ -462,24 +505,56 @@ export function setupKatalog({ scene, camera, canvas, room, getDragApi }) {
     return entry;
   }
 
+  function buildCompactThumbGroup(objs, spread = 1) {
+    const group = new THREE.Group();
+    const rawCombined = new THREE.Group();
+    objs.forEach((o) => rawCombined.add(o.clone(true)));
+    rawCombined.updateMatrixWorld(true);
+    const c = new THREE.Box3().setFromObject(rawCombined).getCenter(new THREE.Vector3());
+
+    objs.forEach((o) => {
+      const cl = o.clone(true);
+      if (spread !== 1) {
+        cl.position.x = c.x + (cl.position.x - c.x) * spread;
+        cl.position.z = c.z + (cl.position.z - c.z) * spread;
+      }
+      group.add(cl);
+    });
+    return group;
+  }
+
   const inventoryGroups = new Map();
-  function registerBoxGroup(groupKey, label, expectedCount, obj, thumbZoom = 1) {
+  function registerBoxGroup(groupKey, label, expectedCount, obj, thumbZoom = 1, compactSpread = 1, variantOpts = null) {
     if (!inventoryTray) return;
     if (!inventoryGroups.has(groupKey)) {
-      inventoryGroups.set(groupKey, { label, expectedCount, objs: [], entry: null, thumbZoom });
+      inventoryGroups.set(groupKey, { label, expectedCount, objs: [], entry: null, combined: null, thumbZoom, compactSpread, variantOpts });
     }
     const g = inventoryGroups.get(groupKey);
     g.objs.push(obj);
     if (g.objs.length === g.expectedCount) {
       const combined = new THREE.Group();
       g.objs.forEach((o) => combined.add(o.clone(true)));
-      g.entry = registerBoxItem(g.label, combined, { keepLocalPos: true, zoomFactor: g.thumbZoom });
+      g.combined = combined;
+      const thumbObj = g.compactSpread !== 1 ? buildCompactThumbGroup(g.objs, g.compactSpread) : combined;
+      if (g.variantOpts) {
+        g.entry = registerVariant(
+          g.variantOpts.groupKey,
+          g.label,
+          g.variantOpts.variantKey,
+          g.variantOpts.variantLabel,
+          combined,
+          { keepLocalPos: true, thumbSourceObj: thumbObj, zoomFactor: g.thumbZoom }
+        );
+      } else {
+        g.entry = registerBoxItem(g.label, combined, { keepLocalPos: true, thumbSourceObj: thumbObj, zoomFactor: g.thumbZoom });
+      }
     }
   }
 
   return {
     registerBoxItem,
     registerBoxGroup,
+    registerVariant,
     renderThumbDataURL,
     getPendingPlacement: () => pendingPlacement,
     placePendingAtPointer,

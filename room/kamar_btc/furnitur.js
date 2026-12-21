@@ -730,7 +730,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       registerVariant('tv', 'Set Meja & TV', 'blossom', 'Blossom', setBlsm, { keepLocalPos: true, zoomFactor: 1.15 });
     });
 
-    gltfLoader.load('../kamar_bbl/tele.glb', (gltfBbl) => {
+    gltfLoader.load('../template/bbl/room/tele.glb', (gltfBbl) => {
       const tvBbl = gltfBbl.scene;
       tvBbl.traverse((child) => {
         if (child.isMesh) {
@@ -792,7 +792,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     registerVariant('cermin', 'Cermin', 'blossom', 'Blossom', miror);
   });
 
-  gltfLoader.load('../kamar_bbl/mirror.glb', (gltf) => {
+  gltfLoader.load('../template/bbl/room/mirror.glb', (gltf) => {
     const miror = gltf.scene;
     miror.traverse((child) => {
       if (!child.isMesh) return;
@@ -1137,7 +1137,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     registerVariant('jendela', 'Jendela', 'blossom', 'Blossom', win);
   });
 
-  gltfLoader.load('../kamar_bbl/window.glb', (gltf) => {
+  gltfLoader.load('../template/bbl/room/window.glb', (gltf) => {
     const win = gltf.scene;
     const warnaWin = { lambert2: 0xE4BEAE, lambert3: 0x89C7E7, lambert7: 0xFFF7EC, blinn1: 0xFFFFFF };
     win.traverse((child) => {

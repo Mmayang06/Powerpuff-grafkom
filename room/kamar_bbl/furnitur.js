@@ -1,6 +1,74 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+function buatShapeMembulat(pts, t = 0.2) {
+  const n = pts.length;
+  const lerpPt = (a, b, f) => new THREE.Vector2(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f);
+  const shape = new THREE.Shape();
+  const start = lerpPt(pts[0], pts[1], t);
+  shape.moveTo(start.x, start.y);
+  for (let i = 1; i <= n; i++) {
+    const curr = pts[i % n];
+    const prev = pts[(i - 1 + n) % n];
+    const next = pts[(i + 1) % n];
+    const enter = lerpPt(curr, prev, t);
+    const exit = lerpPt(curr, next, t);
+    shape.lineTo(enter.x, enter.y);
+    shape.quadraticCurveTo(curr.x, curr.y, exit.x, exit.y);
+  }
+  shape.closePath();
+  return shape;
+}
+
+function buatGeometriStarburst(jumlahUjung, rLuar, rDalam, scaleX, scaleY, depth, bevel = 0.008) {
+  const totalTitik = jumlahUjung * 2;
+  const pts = [];
+  for (let i = 0; i < totalTitik; i++) {
+    const r = i % 2 === 0 ? rLuar : rDalam;
+    const a = Math.PI / 2 + (i * Math.PI) / jumlahUjung;
+    pts.push(new THREE.Vector2(Math.cos(a) * r * scaleX, Math.sin(a) * r * scaleY));
+  }
+  const shape = buatShapeMembulat(pts, 0.28);
+  return new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 3,
+    curveSegments: 16,
+  });
+}
+
+function buatKarpetStarburstButtercup() {
+  const karpet = new THREE.Group();
+  const matLuar = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.92 });
+  const matDalam = new THREE.MeshStandardMaterial({ color: 0xC6EECA, roughness: 0.92 });
+  const matAksen = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.90 });
+
+  const luar = new THREE.Mesh(buatGeometriStarburst(10, 1.95, 1.42, 1.12, 0.86, 0.034, 0.010), matLuar);
+  luar.rotation.x = -Math.PI / 2;
+  luar.position.y = 0.010;
+  karpet.add(luar);
+
+  const dalam = new THREE.Mesh(buatGeometriStarburst(10, 1.66, 1.18, 1.12, 0.86, 0.018, 0.008), matDalam);
+  dalam.rotation.x = -Math.PI / 2;
+  dalam.position.y = 0.048;
+  karpet.add(dalam);
+
+  const aksen = new THREE.Mesh(buatGeometriStarburst(10, 0.48, 0.31, 1.12, 0.86, 0.003, 0), matAksen);
+  aksen.rotation.x = -Math.PI / 2;
+  aksen.position.y = 0.073;
+  karpet.add(aksen);
+
+  karpet.traverse((child) => {
+    if (child.isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+  return karpet;
+}
+
 export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   const { lebar, kedalaman, permukaanLantai2: tinggiPanggung, batasDepanLantai2: dalamPanggung } = room;
 
@@ -31,22 +99,22 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   function buatKasurAwan() {
     const kasur = new THREE.Group();
 
-    const matDipan       = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.80 });
-    const matKasur       = new THREE.MeshStandardMaterial({ color: 0xF2F9FF, roughness: 0.88 });
-    const matSelimut     = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.85 });
-    const matBiruMuda    = new THREE.MeshStandardMaterial({ color: 0xC4EBF1, roughness: 0.84 });
-    const matKuningSoft  = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.85 });
+    const matDipan = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.80 });
+    const matKasur = new THREE.MeshStandardMaterial({ color: 0xF2F9FF, roughness: 0.88 });
+    const matSelimut = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.85 });
+    const matBiruMuda = new THREE.MeshStandardMaterial({ color: 0xC4EBF1, roughness: 0.84 });
+    const matKuningSoft = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.85 });
     const matKuningCerah = new THREE.MeshStandardMaterial({ color: 0xF7DEA0, roughness: 0.72 });
-    const matMata        = new THREE.MeshStandardMaterial({ color: 0x2B253A, roughness: 0.30 });
-    const matPutih       = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.25 });
-    const matPipi        = new THREE.MeshStandardMaterial({ color: 0xFFE699, roughness: 0.82 });
+    const matMata = new THREE.MeshStandardMaterial({ color: 0x2B253A, roughness: 0.30 });
+    const matPutih = new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.25 });
+    const matPipi = new THREE.MeshStandardMaterial({ color: 0xFFE699, roughness: 0.82 });
 
     const kakiGeo = new THREE.SphereGeometry(0.32, 20, 16);
     const posisiKaki = [
       [-3.15, 0.22, -2.05],
-      [ 3.15, 0.22, -2.05],
-      [-3.15, 0.22,  2.05],
-      [ 3.15, 0.22,  2.05],
+      [3.15, 0.22, -2.05],
+      [-3.15, 0.22, 2.05],
+      [3.15, 0.22, 2.05],
     ];
     for (const [kx, ky, kz] of posisiKaki) {
       const kaki = new THREE.Mesh(kakiGeo, matDipan);
@@ -64,11 +132,11 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     kasur.add(papanHeadboard);
 
     const gumpalanAwan = [
-      { r: 1.22, y: 2.72, z:  0.00 },
+      { r: 1.22, y: 2.72, z: 0.00 },
       { r: 0.96, y: 2.50, z: -1.25 },
-      { r: 0.96, y: 2.50, z:  1.25 },
+      { r: 0.96, y: 2.50, z: 1.25 },
       { r: 0.76, y: 2.12, z: -2.08 },
-      { r: 0.76, y: 2.12, z:  2.08 },
+      { r: 0.76, y: 2.12, z: 2.08 },
     ];
     for (const g of gumpalanAwan) {
       const awan = new THREE.Mesh(new THREE.SphereGeometry(g.r, 28, 22), matDipan);
@@ -82,9 +150,9 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     kasur.add(papanFootboard);
 
     const lekukFoot = [
-      { r: 0.48, y: 1.38, z:  0.00 },
+      { r: 0.48, y: 1.38, z: 0.00 },
       { r: 0.38, y: 1.30, z: -1.35 },
-      { r: 0.38, y: 1.30, z:  1.35 },
+      { r: 0.38, y: 1.30, z: 1.35 },
     ];
     for (const f of lekukFoot) {
       const bump = new THREE.Mesh(new THREE.SphereGeometry(f.r, 20, 16), matDipan);
@@ -122,10 +190,10 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     const gelembungList = [
       { x: 0.35, z: -1.25, r: 0.30, mat: matBiruMuda },
       { x: 1.45, z: -0.55, r: 0.24, mat: matKuningSoft },
-      { x: 2.25, z:  1.15, r: 0.32, mat: matBiruMuda },
-      { x: 0.70, z:  1.40, r: 0.22, mat: matKuningSoft },
+      { x: 2.25, z: 1.15, r: 0.32, mat: matBiruMuda },
+      { x: 0.70, z: 1.40, r: 0.22, mat: matKuningSoft },
       { x: 2.35, z: -1.35, r: 0.20, mat: matBiruMuda },
-      { x: 1.55, z:  0.65, r: 0.18, mat: matPutih },
+      { x: 1.55, z: 0.65, r: 0.18, mat: matPutih },
     ];
     for (const b of gelembungList) {
       const bubble = new THREE.Mesh(new THREE.SphereGeometry(b.r, 18, 14), b.mat);
@@ -165,25 +233,99 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   kasurAwan.scale.setScalar(0.86);
   kasurAwan.rotation.y = 0;
   kasurAwan.position.set(15.65, tinggiPanggung, 2.95);
-  katalog.registerBoxItem('Kasur Awan', kasurAwan, { keepLocalPos: true });
+  katalog.registerVariant('kasur', 'Kasur', 'bubbles', 'Bubbles', kasurAwan, { keepLocalPos: true });
+
+  // Varian Kasur Blossom (kids_bedroom.glb)
+  gltfLoader.load('../template/kids_bedroom.glb', (gltf) => {
+    const bed = gltf.scene;
+    const warnaKidsBed = {
+      M_7____c: 0xffffff,
+      M_7_Mat3d66_1155616_29_8705: 0xffffff,
+      M_7_Mat3d66_1155616_33_920: 0xffd1dc,
+      M_7_Mat3d66_1155616_108_8725: 0xff8da1,
+      M_7_Mat3d66_1155616_28_8405: 0xfffaf3,
+      M_7_Mat3d66_1155616_31_6027: 0xff82af,
+      M_7_Mat3d66_1155616_31_6027_1: 0xffb6c1,
+    };
+    bed.traverse((child) => {
+      if (!child.isMesh || !child.material) return;
+      child.castShadow = true;
+      child.receiveShadow = true;
+      const matName = child.material.name;
+      let hexBaru = warnaKidsBed[matName];
+      if (child.name.includes('Mesh3')) hexBaru = 0x89c7e7;
+      else if (child.name.includes('Mesh4')) hexBaru = 0xfff2a6;
+      else if (child.name.includes('Mesh5')) hexBaru = 0xffffff;
+      else if (child.name.includes('Mesh8')) hexBaru = 0xffc2d1;
+      else if (child.name.includes('Mesh9')) hexBaru = 0xfff099;
+      if (hexBaru !== undefined) {
+        const isEar = matName === 'M_7____c' && (child.name.includes('Mesh2') || child.name.includes('Mesh7'));
+        child.material = new THREE.MeshStandardMaterial({
+          color: isEar ? 0xffb6c1 : hexBaru,
+          metalness: 0,
+          roughness: 0.92,
+          side: THREE.DoubleSide,
+        });
+      }
+    });
+    bed.rotation.y = Math.PI / 2;
+    bed.updateMatrixWorld(true);
+    const rawSize = new THREE.Box3().setFromObject(bed).getSize(new THREE.Vector3());
+    const sx = 6.2 / (rawSize.x || 1);
+    const sz = 4.4 / (rawSize.z || 1);
+    bed.scale.set(sx, (sx + sz) * 0.5, sz);
+    bed.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(bed);
+    const center = box.getCenter(new THREE.Vector3());
+    bed.position.set(15.65 - center.x, tinggiPanggung - box.min.y, 2.95 - center.z);
+    katalog.registerVariant('kasur', 'Kasur', 'blossom', 'Blossom', bed, { keepLocalPos: true });
+  });
+
+  // Varian Kasur Buttercup (single_bed.glb)
+  gltfLoader.load('../template/furniture_pack/models/gltf_format/single_bed.glb', (gltf) => {
+    const bed = gltf.scene;
+    const warnaBtc = {
+      'Material.019': 0x6ab089,
+      'Material.007': 0xb8e6b8,
+      'Material.003': 0xE4BEAE,
+      'Material.004': 0xE4BEAE,
+      'Material.005': 0xD4AC96,
+    };
+    bed.traverse((child) => {
+      if (!child.isMesh) return;
+      child.castShadow = true;
+      child.receiveShadow = true;
+      if (child.material && warnaBtc[child.material.name]) {
+        child.material = child.material.clone();
+        child.material.color.setHex(warnaBtc[child.material.name]);
+        child.material.roughness = 0.82;
+      }
+    });
+    bed.scale.setScalar(5.0);
+    bed.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(bed);
+    const center = box.getCenter(new THREE.Vector3());
+    bed.position.set(15.65 - center.x, tinggiPanggung - box.min.y, 2.95 - center.z);
+    katalog.registerVariant('kasur', 'Kasur', 'buttercup', 'Buttercup', bed, { keepLocalPos: true });
+  });
 
   // Karpet awan empuk di lantai utama
   function buatKarpetAwan() {
     const karpet = new THREE.Group();
 
-    const matLuar   = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.92 });
-    const matDalam  = new THREE.MeshStandardMaterial({ color: 0xC4EBF1, roughness: 0.92 });
-    const matAksen  = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.90 });
+    const matLuar = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.92 });
+    const matDalam = new THREE.MeshStandardMaterial({ color: 0xC4EBF1, roughness: 0.92 });
+    const matAksen = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.90 });
 
     // Lapisan dasar karpet berbentuk awan (gabungan silinder pipih lembut)
     const gumpalan = [
-      { x:  0.0, z:  0.0, r: 3.1 },
-      { x: -2.4, z:  0.2, r: 2.2 },
-      { x:  2.4, z:  0.2, r: 2.2 },
+      { x: 0.0, z: 0.0, r: 3.1 },
+      { x: -2.4, z: 0.2, r: 2.2 },
+      { x: 2.4, z: 0.2, r: 2.2 },
       { x: -1.4, z: -1.5, r: 2.0 },
-      { x:  1.4, z: -1.5, r: 2.0 },
-      { x: -1.3, z:  1.6, r: 1.9 },
-      { x:  1.3, z:  1.6, r: 1.9 },
+      { x: 1.4, z: -1.5, r: 2.0 },
+      { x: -1.3, z: 1.6, r: 1.9 },
+      { x: 1.3, z: 1.6, r: 1.9 },
     ];
 
     for (const g of gumpalan) {
@@ -215,16 +357,42 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   const karpetAwan = buatKarpetAwan();
   karpetAwan.scale.set(0.78, 1.0, 0.82);
   karpetAwan.position.set(15.0, tinggiPanggung, 4.45);
-  katalog.registerBoxItem('Karpet Awan', karpetAwan, { keepLocalPos: true });
+  katalog.registerVariant('karpet', 'Karpet', 'bubbles', 'Bubbles', karpetAwan, { keepLocalPos: true });
+
+  // Varian Karpet Blossom (rugs_pack.glb)
+  gltfLoader.load('../template/rugs_pack.glb', (gltf) => {
+    const rugs = gltf.scene;
+    const yangDihapus = [];
+    rugs.traverse((child) => {
+      if (child.name.startsWith('Round')) yangDihapus.push(child);
+      else if (child.isMesh) child.receiveShadow = true;
+    });
+    yangDihapus.forEach((node) => node.parent?.remove(node));
+    const rawSize = new THREE.Box3().setFromObject(rugs).getSize(new THREE.Vector3());
+    const rsx = 7.4 / (rawSize.x || 1);
+    const rsz = 5.4 / (rawSize.z || 1);
+    rugs.scale.set(rsx, Math.min(rsx, rsz), rsz);
+    rugs.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(rugs);
+    const center = box.getCenter(new THREE.Vector3());
+    rugs.position.set(15.0 - center.x, tinggiPanggung - box.min.y, 4.45 - center.z);
+    katalog.registerVariant('karpet', 'Karpet', 'blossom', 'Blossom', rugs, { keepLocalPos: true });
+  });
+
+  // Varian Karpet Buttercup (starburst hijau)
+  const karpetBtc = buatKarpetStarburstButtercup();
+  karpetBtc.scale.set(1.75, 1.0, 1.75);
+  karpetBtc.position.set(15.0, tinggiPanggung, 4.45);
+  katalog.registerVariant('karpet', 'Karpet', 'buttercup', 'Buttercup', karpetBtc, { keepLocalPos: true });
 
   // Helper geometri hati 3D empuk untuk aksen vanity & kursi
   function buatGeometriHati(skala = 1, tebal = 0.14) {
     const s = new THREE.Shape();
     s.moveTo(0, -0.55 * skala);
-    s.bezierCurveTo( 0.65 * skala, -0.10 * skala,  0.75 * skala,  0.55 * skala,  0.32 * skala,  0.58 * skala);
-    s.bezierCurveTo( 0.12 * skala,  0.60 * skala,  0.00,          0.40 * skala,  0.00,          0.32 * skala);
-    s.bezierCurveTo( 0.00,          0.40 * skala, -0.12 * skala,  0.60 * skala, -0.32 * skala,  0.58 * skala);
-    s.bezierCurveTo(-0.75 * skala,  0.55 * skala, -0.65 * skala, -0.10 * skala,  0.00,         -0.55 * skala);
+    s.bezierCurveTo(0.65 * skala, -0.10 * skala, 0.75 * skala, 0.55 * skala, 0.32 * skala, 0.58 * skala);
+    s.bezierCurveTo(0.12 * skala, 0.60 * skala, 0.00, 0.40 * skala, 0.00, 0.32 * skala);
+    s.bezierCurveTo(0.00, 0.40 * skala, -0.12 * skala, 0.60 * skala, -0.32 * skala, 0.58 * skala);
+    s.bezierCurveTo(-0.75 * skala, 0.55 * skala, -0.65 * skala, -0.10 * skala, 0.00, -0.55 * skala);
     const geo = new THREE.ExtrudeGeometry(s, {
       depth: tebal,
       bevelEnabled: true,
@@ -240,16 +408,16 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   function buatSayapMalaikat(sisi, matUtama, matBulu, skala = 1) {
     const sayap = new THREE.Group();
     const buluUtama = [
-      { x: 0.35, y:  0.42, rx: 0.62, ry: 0.22, rz: -0.28 },
-      { x: 0.56, y:  0.22, rx: 0.72, ry: 0.21, rz: -0.52 },
+      { x: 0.35, y: 0.42, rx: 0.62, ry: 0.22, rz: -0.28 },
+      { x: 0.56, y: 0.22, rx: 0.72, ry: 0.21, rz: -0.52 },
       { x: 0.62, y: -0.02, rx: 0.70, ry: 0.20, rz: -0.78 },
       { x: 0.54, y: -0.26, rx: 0.64, ry: 0.19, rz: -1.00 },
       { x: 0.42, y: -0.48, rx: 0.56, ry: 0.17, rz: -1.18 },
       { x: 0.28, y: -0.66, rx: 0.46, ry: 0.15, rz: -1.32 },
     ];
     const buluDalam = [
-      { x: 0.22, y:  0.22, rx: 0.44, ry: 0.17, rz: -0.40 },
-      { x: 0.32, y:  0.00, rx: 0.45, ry: 0.16, rz: -0.68 },
+      { x: 0.22, y: 0.22, rx: 0.44, ry: 0.17, rz: -0.40 },
+      { x: 0.32, y: 0.00, rx: 0.45, ry: 0.16, rz: -0.68 },
       { x: 0.28, y: -0.22, rx: 0.40, ry: 0.15, rz: -0.92 },
     ];
 
@@ -274,13 +442,13 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   // Vanity sayap malaikat & hati bergaya Bubbles (biru langit, krem-putih, kuning emas)
   function buatVanityPastel() {
     const vanity = new THREE.Group();
-    const matCream      = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.78 });
-    const matCreamWarm  = new THREE.MeshStandardMaterial({ color: 0xF5E7D2, roughness: 0.80 });
-    const matBiru       = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.70 });
-    const matBiruMuda   = new THREE.MeshStandardMaterial({ color: 0xADD8E5, roughness: 0.75 });
+    const matCream = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.78 });
+    const matCreamWarm = new THREE.MeshStandardMaterial({ color: 0xF5E7D2, roughness: 0.80 });
+    const matBiru = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.70 });
+    const matBiruMuda = new THREE.MeshStandardMaterial({ color: 0xADD8E5, roughness: 0.75 });
     const matKuningSoft = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.78 });
-    const matGold       = new THREE.MeshStandardMaterial({ color: 0xF7DEA0, roughness: 0.42, metalness: 0.22 });
-    const matMirror     = new THREE.MeshStandardMaterial({
+    const matGold = new THREE.MeshStandardMaterial({ color: 0xF7DEA0, roughness: 0.42, metalness: 0.22 });
+    const matMirror = new THREE.MeshStandardMaterial({
       color: 0xE6F6FF,
       roughness: 0.10,
       metalness: 0.28,
@@ -452,10 +620,10 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   // Kursi vanity serasi bergaya Bubbles (dudukan empuk biru + sandaran hati krem & emas)
   function buatKursiVanity() {
     const kursi = new THREE.Group();
-    const matCream      = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.78 });
-    const matBiru       = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.75 });
+    const matCream = new THREE.MeshStandardMaterial({ color: 0xFFF7EC, roughness: 0.78 });
+    const matBiru = new THREE.MeshStandardMaterial({ color: 0x89C7E7, roughness: 0.75 });
     const matKuningSoft = new THREE.MeshStandardMaterial({ color: 0xFFF39C, roughness: 0.78 });
-    const matGold       = new THREE.MeshStandardMaterial({ color: 0xF7DEA0, roughness: 0.42, metalness: 0.22 });
+    const matGold = new THREE.MeshStandardMaterial({ color: 0xF7DEA0, roughness: 0.42, metalness: 0.22 });
 
     // 4 kaki kursi melengkung
     const sudutKaki = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
@@ -551,7 +719,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   }
 
   // Bedside table di kiri vanity, dekat back wall loft.
-  gltfLoader.load('./heaps_and_woods_zoe_bedside_table.glb', (gltf) => {
+  gltfLoader.load('../template/bbl/room/heaps_and_woods_zoe_bedside_table.glb', (gltf) => {
     const table = gltf.scene;
     table.traverse((child) => {
       if (child.isMesh) {
@@ -587,7 +755,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     katalog.registerBoxItem('Nakas', table, { keepLocalPos: true });
 
     const placedTableBox = new THREE.Box3().setFromObject(table);
-    gltfLoader.load('./moon_lamp.glb', (lampGltf) => {
+    gltfLoader.load('../template/bbl/room/moon_lamp.glb', (lampGltf) => {
       const lamp = lampGltf.scene;
       lamp.traverse((child) => {
         if (child.isMesh) {
@@ -630,46 +798,46 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
 
   // wardrobe 1
   const warnaChildrenWardrobe = {
-    vray_shelf:               0xFFF7EC, // rak utama rumah-rumahan -> krem-putih (sama dengan first_wardrobe)
-    'vray_18_-_Default345':   0xFFF7EC, // badan & laci bawah -> krem-putih (sama dengan first_wardrobe)
-    'vray_02_-_Default345':   0xFFF7EC, // detail badan lemari -> krem-putih
-    'vray_04_-_Default5467':  0xFFF7EC, // kaki/hanger -> krem-putih
-    'vray_17_-_Default':      0xFFF39C, // aksen kuning pastel
-    vray_Material_167:        0xADD8E5, // kotak/keranjang -> biru muda
-    vray_Material_167_0:      0xFFF39C, // kotak/keranjang -> kuning pastel
+    vray_shelf: 0xFFF7EC, // rak utama rumah-rumahan -> krem-putih (sama dengan first_wardrobe)
+    'vray_18_-_Default345': 0xFFF7EC, // badan & laci bawah -> krem-putih (sama dengan first_wardrobe)
+    'vray_02_-_Default345': 0xFFF7EC, // detail badan lemari -> krem-putih
+    'vray_04_-_Default5467': 0xFFF7EC, // kaki/hanger -> krem-putih
+    'vray_17_-_Default': 0xFFF39C, // aksen kuning pastel
+    vray_Material_167: 0xADD8E5, // kotak/keranjang -> biru muda
+    vray_Material_167_0: 0xFFF39C, // kotak/keranjang -> kuning pastel
     vray_Material_2143575057: 0xC4EBF1, // aksen biru es
-    Line001__0:               0xE4BEAE, // gantungan/tiang
-    vray_Farb:                0x89C7E7, // mainan/aksen biru Bubbles
-    vray_Farb254:             0xF7DEA0, // mainan/aksen kuning cerah
-    vray_dress1:              0x89C7E7, // dress gantung -> biru Bubbles
-    vray_Fabric4173287:       0xFFF39C, // baju gantung -> kuning pastel
-    vray_Fabric4241:          0xADD8E5, // baju gantung -> biru muda
-    vray_Fabric256:           0xFFF39C, // baju gantung -> kuning pastel lembut
-    vray_Fabric417:           0xC4EBF1, // baju/kain -> biru es
-    vray_Fabric41732:         0xF7DEA0, // aksen kain -> kuning cerah
-    vray_Fabric4242:          0x89C7E7, // kain -> biru Bubbles
-    vray_Fabric4242665:       0xFFF39C, // kain -> kuning pastel
-    vray_Fabric2:             0xADD8E5, // kain -> biru muda
-    vray_Fabric2_0:           0xADD8E5, // kain -> biru muda pastel
-    vray_Fabric22:            0xC4EBF1, // kain -> biru es
-    vray_Fabric2222:          0xFFF7EC, // kain -> krem putih
-    vray_Fabric25634:         0x89C7E7, // kain -> biru Bubbles
-    vray_Fabric259:           0xFFF39C, // kain -> kuning pastel
-    vray_Fabric259_0:         0xADD8E5, // kain -> biru muda
-    vray_linens:              0xFFF7EC, // lipatan baju -> krem putih
-    vray_linens_0:            0xC4EBF1, // lipatan baju -> biru es
-    vray_linens5:             0xFFF39C, // lipatan baju -> kuning pastel
-    vray_vray_White_bottom:   0xFFFBF2, // bagian bawah putih hangat
-    vray_vray_White_fabric:   0xFFFFFF, // kain putih bersih
-    vray_vray_Black_fabric:   0x5A7EA8, // kain biru tua lembut
-    vray_vray_Fibers:         0xE4BEAE, // keranjang anyaman krem kayu
-    vray_vray_Plastic:        0xF7DEA0, // aksen plastik kuning cerah
-    Kedi2_Slot_4:             0x2B253A, // mata boneka kucing
-    Kedi2_Slot_4_0:           0x2B253A, // detail boneka kucing
-    vray__null:               0xFFF7EC,
+    Line001__0: 0xE4BEAE, // gantungan/tiang
+    vray_Farb: 0x89C7E7, // mainan/aksen biru Bubbles
+    vray_Farb254: 0xF7DEA0, // mainan/aksen kuning cerah
+    vray_dress1: 0x89C7E7, // dress gantung -> biru Bubbles
+    vray_Fabric4173287: 0xFFF39C, // baju gantung -> kuning pastel
+    vray_Fabric4241: 0xADD8E5, // baju gantung -> biru muda
+    vray_Fabric256: 0xFFF39C, // baju gantung -> kuning pastel lembut
+    vray_Fabric417: 0xC4EBF1, // baju/kain -> biru es
+    vray_Fabric41732: 0xF7DEA0, // aksen kain -> kuning cerah
+    vray_Fabric4242: 0x89C7E7, // kain -> biru Bubbles
+    vray_Fabric4242665: 0xFFF39C, // kain -> kuning pastel
+    vray_Fabric2: 0xADD8E5, // kain -> biru muda
+    vray_Fabric2_0: 0xADD8E5, // kain -> biru muda pastel
+    vray_Fabric22: 0xC4EBF1, // kain -> biru es
+    vray_Fabric2222: 0xFFF7EC, // kain -> krem putih
+    vray_Fabric25634: 0x89C7E7, // kain -> biru Bubbles
+    vray_Fabric259: 0xFFF39C, // kain -> kuning pastel
+    vray_Fabric259_0: 0xADD8E5, // kain -> biru muda
+    vray_linens: 0xFFF7EC, // lipatan baju -> krem putih
+    vray_linens_0: 0xC4EBF1, // lipatan baju -> biru es
+    vray_linens5: 0xFFF39C, // lipatan baju -> kuning pastel
+    vray_vray_White_bottom: 0xFFFBF2, // bagian bawah putih hangat
+    vray_vray_White_fabric: 0xFFFFFF, // kain putih bersih
+    vray_vray_Black_fabric: 0x5A7EA8, // kain biru tua lembut
+    vray_vray_Fibers: 0xE4BEAE, // keranjang anyaman krem kayu
+    vray_vray_Plastic: 0xF7DEA0, // aksen plastik kuning cerah
+    Kedi2_Slot_4: 0x2B253A, // mata boneka kucing
+    Kedi2_Slot_4_0: 0x2B253A, // detail boneka kucing
+    vray__null: 0xFFF7EC,
   };
 
-  muatModelLoft('./childrens_wardrobe.glb', 4.6, Math.PI / 2, (model, box, center) => {
+  muatModelLoft('../template/bbl/room/childrens_wardrobe.glb', 4.6, Math.PI / 2, (model, box, center) => {
     model.traverse((child) => {
       if (child.isMesh && child.material) {
         const hex = warnaChildrenWardrobe[child.material.name];
@@ -683,7 +851,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   }, 'Lemari Rak');
 
   // wardrobe 2
-  muatModelLoft('./first_wardrobe.glb', 4.0, 0, (model, box, center) => {
+  muatModelLoft('../template/bbl/room/first_wardrobe.glb', 4.0, 0, (model, box, center) => {
     model.position.set(6.35 - center.x, tinggiPanggung - box.min.y, 0.25 - box.min.z);
     model.updateMatrixWorld(true);
 
@@ -725,7 +893,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
           }
 
           tmpCol.setHex(hex);
-          colors[i * 3]     = tmpCol.r;
+          colors[i * 3] = tmpCol.r;
           colors[i * 3 + 1] = tmpCol.g;
           colors[i * 3 + 2] = tmpCol.b;
         }
@@ -741,23 +909,69 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     });
   }, 'Lemari Geser');
 
-  // kaca
-  muatModelLoft('./mirror.glb', 4.8, Math.PI / 4, (model, box, center) => {
+  // kaca 3 varian (Bubbles, Blossom, Buttercup)
+  gltfLoader.load('../template/bbl/room/mirror.glb', (gltf) => {
+    const model = gltf.scene;
     model.traverse((child) => {
-      if (child.isMesh && child.material) {
-        if (child.material.name === 'Base') {
-          child.material.color.setHex(0xFFF7EC); // bingkai krem-putih sama dengan kedua wardrobe
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.material?.name === 'Base') {
+          child.material.color.setHex(0xFFF7EC);
           child.material.roughness = 0.72;
-        } else if (child.material.name === 'Espejo') {
-          child.material.color.setHex(0xE8F4FF); // kaca cermin biru es cerah mengilap
+        } else if (child.material?.name === 'Espejo') {
+          child.material.color.setHex(0xE8F4FF);
           child.material.metalness = 0.25;
           child.material.roughness = 0.15;
           child.material.side = THREE.DoubleSide;
         }
       }
     });
+    const rawSize = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    model.scale.setScalar(4.8 / (rawSize.y || 1));
+    model.rotation.y = Math.PI / 4;
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
     model.position.set(2.05 - center.x, tinggiPanggung - box.min.y, 2.5 - center.z);
-  }, 'Cermin');
+    katalog.registerVariant('cermin', 'Cermin', 'bubbles', 'Bubbles', model, { keepLocalPos: true });
+  });
+
+  gltfLoader.load('../template/standing_mirror.glb', (gltf) => {
+    const miror = gltf.scene;
+    miror.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    const rawSize = new THREE.Box3().setFromObject(miror).getSize(new THREE.Vector3());
+    miror.scale.setScalar(4.8 / (rawSize.y || 1));
+    miror.rotation.y = Math.PI / 4;
+    miror.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(miror);
+    const center = box.getCenter(new THREE.Vector3());
+    miror.position.set(2.05 - center.x, tinggiPanggung - box.min.y, 2.5 - center.z);
+    katalog.registerVariant('cermin', 'Cermin', 'blossom', 'Blossom', miror, { keepLocalPos: true });
+  });
+
+  gltfLoader.load('../template/standing miror.glb', (gltf) => {
+    const miror = gltf.scene;
+    miror.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    const rawSize = new THREE.Box3().setFromObject(miror).getSize(new THREE.Vector3());
+    miror.scale.setScalar(4.8 / (rawSize.y || 1));
+    miror.rotation.y = Math.PI / 4;
+    miror.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(miror);
+    const center = box.getCenter(new THREE.Vector3());
+    miror.position.set(2.05 - center.x, tinggiPanggung - box.min.y, 2.5 - center.z);
+    katalog.registerVariant('cermin', 'Cermin', 'buttercup', 'Buttercup', miror, { keepLocalPos: true });
+  });
 
   // Helper muat furnitur di lantai bawah (y = 0)
   function muatModelLantaiBawah(file, targetHeight, rotY, alignFn, label) {
@@ -793,25 +1007,76 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     Denver_Sofa_2_Fabric_5: 0xFFF7EC, // bantal -> krem putih
     Denver_Sofa_3_Fabric_6: 0xF7DEA0, // bantal aksen -> kuning cerah
     Denver_Sofa_2_Fabric_7: 0xFFF39C, // bantal kecil -> kuning pastel
-    Denver_Sofa_2_m1:       0xE4BEAE, // detail kayu/list -> krem kayu
-    Denver_Sofa_2_m2:       0xE4BEAE, // kaki/detail -> krem kayu
+    Denver_Sofa_2_m1: 0xE4BEAE, // detail kayu/list -> krem kayu
+    Denver_Sofa_2_m2: 0xE4BEAE, // kaki/detail -> krem kayu
   };
 
-  muatModelLantaiBawah('./denver_sofa_2_seat.glb', 2.5, Math.PI, (model, box, center) => {
+  gltfLoader.load('../template/bbl/room/denver_sofa_2_seat.glb', (gltf) => {
+    const model = gltf.scene;
     model.traverse((child) => {
-      if (child.isMesh && child.material) {
-        child.material = child.material.clone();
-        const hex = warnaDenverSofa[child.material.name];
-        if (hex !== undefined) {
-          child.material.map = null;
-          child.material.color.setHex(hex);
-          child.material.roughness = 0.85;
-          child.material.needsUpdate = true;
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.material) {
+          child.material = child.material.clone();
+          const hex = warnaDenverSofa[child.material.name];
+          if (hex !== undefined) {
+            child.material.map = null;
+            child.material.color.setHex(hex);
+            child.material.roughness = 0.85;
+            child.material.needsUpdate = true;
+          }
         }
       }
     });
+    const rawSize = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    model.scale.setScalar(2.5 / (rawSize.y || 1));
+    model.rotation.y = Math.PI;
+    model.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
     model.position.set(13.8 - center.x, 0 - box.min.y, 17.6 - center.z);
-  }, 'Sofa');
+    katalog.registerVariant('sofa', 'Sofa & Kursi', 'bubbles', 'Bubbles', model, { keepLocalPos: true });
+  });
+
+  // Varian Kursi Santai Blossom & Buttercup
+  gltfLoader.load('../template/Kursi_ruang tengah .glb', (gltf) => {
+    const raw = gltf.scene;
+    const rawSize = new THREE.Box3().setFromObject(raw).getSize(new THREE.Vector3());
+    const s = 2.2 / (rawSize.y || 1);
+
+    const kursiBlsm = raw.clone(true);
+    kursiBlsm.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        child.material = new THREE.MeshStandardMaterial({ color: 0xffb3c6, roughness: 0.82 });
+      }
+    });
+    kursiBlsm.scale.setScalar(s);
+    kursiBlsm.rotation.y = Math.PI;
+    kursiBlsm.updateMatrixWorld(true);
+    const bBlsm = new THREE.Box3().setFromObject(kursiBlsm);
+    const cBlsm = bBlsm.getCenter(new THREE.Vector3());
+    kursiBlsm.position.set(13.8 - cBlsm.x, 0 - bBlsm.min.y, 17.6 - cBlsm.z);
+    katalog.registerVariant('sofa', 'Sofa & Kursi', 'blossom', 'Blossom', kursiBlsm, { keepLocalPos: true });
+
+    const kursiBtc = raw.clone(true);
+    kursiBtc.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        child.material = new THREE.MeshStandardMaterial({ color: 0x7bc496, roughness: 0.82 });
+      }
+    });
+    kursiBtc.scale.setScalar(s);
+    kursiBtc.rotation.y = Math.PI;
+    kursiBtc.updateMatrixWorld(true);
+    const bBtc = new THREE.Box3().setFromObject(kursiBtc);
+    const cBtc = bBtc.getCenter(new THREE.Vector3());
+    kursiBtc.position.set(13.8 - cBtc.x, 0 - bBtc.min.y, 17.6 - cBtc.z);
+    katalog.registerVariant('sofa', 'Sofa & Kursi', 'buttercup', 'Buttercup', kursiBtc, { keepLocalPos: true });
+  });
 
   // Karpet lembut di bawah sofa.
   const rugGeo = new THREE.CircleGeometry(4.2, 64);
@@ -827,7 +1092,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   katalog.registerBoxItem('Karpet Sofa', sofaRug, { keepLocalPos: true });
 
   // 4b. Corner Art (painter_tools.glb) di sudut kiri lantai bawah
-  muatModelLantaiBawah('./painter_tools.glb', 4.2, Math.PI / 2, (model, box, center) => {
+  muatModelLantaiBawah('../template/bbl/room/painter_tools.glb', 4.2, Math.PI / 2, (model, box, center) => {
     const paletArt = [0x89C7E7, 0xFFF39C, 0xFFF7EC, 0xF7DEA0, 0xADD8E5];
     let idx = 0;
     model.traverse((child) => {
@@ -870,7 +1135,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       if (r > g + 18 && b > g + 6) {
         const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
         const shade = 0.72 + 0.42 * lum;
-        d[i]     = Math.min(255, Math.round(0x89 * shade));
+        d[i] = Math.min(255, Math.round(0x89 * shade));
         d[i + 1] = Math.min(255, Math.round(0xC7 * shade));
         d[i + 2] = Math.min(255, Math.round(0xE7 * shade));
       }
@@ -891,7 +1156,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     Material_60: 0xC4EBF1, // ungu -> biru es muda
   };
 
-  muatModelLantaiBawah('./desktop_cute.glb', 3.6, 0, (model, box, center) => {
+  muatModelLantaiBawah('../template/bbl/room/desktop_cute.glb', 3.6, 0, (model, box, center) => {
     const remappedMaps = new Map();
     model.traverse((child) => {
       if (child.isMesh && child.material) {
@@ -915,7 +1180,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
 
   // Speaker set: rapi berpasangan di kiri-kanan meja TV (stereo hitam dihapus)
 
-  gltfLoader.load('./speaker_set.glb', (gltf) => {
+  gltfLoader.load('../template/bbl/room/speaker_set.glb', (gltf) => {
     const src = gltf.scene;
     const meshes = [];
     src.traverse((child) => {
@@ -964,7 +1229,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   });
 
   // Bookcase art supplies: dipotong menjadi 1 rak terbesar saja + warna pastel tema Bubbles
-  gltfLoader.load('./bookcase_for_art_supplies.glb', (gltf) => {
+  gltfLoader.load('../template/bbl/room/bookcase_for_art_supplies.glb', (gltf) => {
     const shelf = gltf.scene;
     shelf.updateMatrixWorld(true);
 
@@ -1053,7 +1318,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   }, 'Boneka Gajah');
 
   // Domba di lantai bawah dekat sofa
-  muatModelLantaiBawah('./stuffed_sheep.glb', 1.4, -0.5, (model, box, center) => {
+  muatModelLantaiBawah('../template/bbl/room/stuffed_sheep.glb', 1.4, -0.5, (model, box, center) => {
     model.traverse((child) => {
       if (child.isMesh && child.material) {
         child.material = child.material.clone();
@@ -1067,12 +1332,12 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   }, 'Boneka Domba');
 
   // Boneka merah di pojok depan area art
-  muatModelLantaiBawah('./handmade_stuffed_toy_red.glb', 1.35, 0.6, (model, box, center) => {
+  muatModelLantaiBawah('../template/bbl/room/handmade_stuffed_toy_red.glb', 1.35, 0.6, (model, box, center) => {
     model.position.set(4.8 - center.x, 0 - box.min.y, 17.6 - center.z);
   }, 'Boneka Merah');
 
 
-  gltfLoader.load('./cube_shelf.glb', (gltf) => {
+  gltfLoader.load('../template/bbl/room/cube_shelf.glb', (gltf) => {
     const baseModel = gltf.scene;
     baseModel.visible = true;
     baseModel.traverse((child) => {
@@ -1130,10 +1395,20 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     tvTable.updateMatrixWorld(true);
     const placedTvTableBox = new THREE.Box3().setFromObject(tvTable);
     const tvTableTopY = placedTvTableBox.max.y;
-    katalog.registerBoxItem('Meja TV', tvTable, { keepLocalPos: true });
 
-    // tv
-    gltfLoader.load('./tele.glb', (tvGltf) => {
+    function cloneMejaTV(hexColor) {
+      const m = tvTable.clone(true);
+      m.traverse((child) => {
+        if (child.isMesh && child.material) {
+          child.material = child.material.clone();
+          child.material.color.setHex(hexColor);
+        }
+      });
+      return m;
+    }
+
+    // tv 3 varian (Bubbles, Blossom, Buttercup)
+    gltfLoader.load('../template/bbl/room/tele.glb', (tvGltf) => {
       const tv = tvGltf.scene;
       tv.visible = true;
       tv.traverse((child) => {
@@ -1156,14 +1431,57 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
         tvTableTopY - scaledTvBox.min.y,
         dalamPanggung + 0.65 - scaledTvCenter.z
       );
-      katalog.registerBoxItem('TV', tv, { keepLocalPos: true });
+
+      const setBubbles = new THREE.Group();
+      setBubbles.add(tvTable, tv);
+      katalog.registerVariant('tv', 'Set Meja & TV', 'bubbles', 'Bubbles', setBubbles, { keepLocalPos: true });
 
       // Dinosaurus duduk di sebelah TV di atas meja TV
-      muatModelLantaiBawah('./stuffed_animal_dinosaur.glb', 1.15, -0.35, (dino, dBox, dCenter) => {
+      muatModelLantaiBawah('../template/bbl/room/stuffed_animal_dinosaur.glb', 1.15, -0.35, (dino, dBox, dCenter) => {
         dino.position.set(11.9 - dCenter.x, tvTableTopY - dBox.min.y, dalamPanggung + 0.65 - dCenter.z);
       }, 'Boneka Dino');
     }, undefined, (error) => {
       console.error('[kamar_bbl] Failed to load tele.glb', error);
+    });
+
+    gltfLoader.load('../template/Screen TV.glb', (tvGltf) => {
+      const tvBlsm = tvGltf.scene;
+      tvBlsm.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+      const rawSize = new THREE.Box3().setFromObject(tvBlsm).getSize(new THREE.Vector3());
+      tvBlsm.scale.setScalar(2.4 / (rawSize.y || 1));
+      tvBlsm.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(tvBlsm);
+      const c = b.getCenter(new THREE.Vector3());
+      tvBlsm.position.set(14.3 - c.x, tvTableTopY - b.min.y, dalamPanggung + 0.65 - c.z);
+
+      const setBlossom = new THREE.Group();
+      setBlossom.add(cloneMejaTV(0xffc8d6), tvBlsm);
+      katalog.registerVariant('tv', 'Set Meja & TV', 'blossom', 'Blossom', setBlossom, { keepLocalPos: true });
+    });
+
+    gltfLoader.load('../template/TV.glb', (tvGltf) => {
+      const tvBtc = tvGltf.scene;
+      tvBtc.scale.setScalar(1.45);
+      tvBtc.rotation.y = Math.PI / 2;
+      tvBtc.traverse((child) => {
+        if (child.isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+      tvBtc.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(tvBtc);
+      const c = b.getCenter(new THREE.Vector3());
+      tvBtc.position.set(14.3 - c.x, tvTableTopY - b.min.y, dalamPanggung + 0.65 - c.z);
+
+      const setButtercup = new THREE.Group();
+      setButtercup.add(cloneMejaTV(0x9fd3b4), tvBtc);
+      katalog.registerVariant('tv', 'Set Meja & TV', 'buttercup', 'Buttercup', setButtercup, { keepLocalPos: true });
     });
   }, undefined, (error) => {
     console.error('[kamar_bbl] Failed to load cube_shelf.glb', error);
