@@ -117,7 +117,7 @@ function makePinkDoorTexture(tex) {
 }
 
 function loadHomeModel(file, x = 0, z = 0, rotY = 0, pinkWall = false, scale = 1, getSurfaceY = null) {
-  gltfLoader.load('../Home_Pack/Assets/gltf/' + file, (gltf) => {
+  gltfLoader.load('../../template/Home_Pack/Assets/gltf/' + file, (gltf) => {
     const model = gltf.scene;
     model.rotation.y = rotY;
     model.scale.setScalar(scale);
@@ -149,7 +149,7 @@ function loadHomeModel(file, x = 0, z = 0, rotY = 0, pinkWall = false, scale = 1
 }
 
 // Alas pulau melayang disamakan dengan home lain (little_floating_island.glb)
-gltfLoader.load('./little_floating_island.glb', (gltf) => {
+gltfLoader.load('../../template/blsm/home/little_floating_island.glb', (gltf) => {
   const islandModel = gltf.scene;
   const builtInToRemove = new Set([
     'Cube.001_1', 'Cube.002_2', 'Cube.003_3', 'Cube.004_4',
@@ -224,7 +224,7 @@ gltfLoader.load('./little_floating_island.glb', (gltf) => {
   loadHomeModel('house.gltf', -0.7, -1.8, 0, true, 0.72, getGroundY);
 
   // Memuat kolam bunga (flower_pool.glb) & beberapa bunga pilihan dari flowers_pack_3.glb di pinggir kolam
-  gltfLoader.load('./flower_pool.glb', (gPool) => {
+  gltfLoader.load('../../template/blsm/home/flower_pool.glb', (gPool) => {
     const pool = gPool.scene;
     pool.traverse((child) => {
       if (child.isMesh) {
@@ -255,7 +255,7 @@ gltfLoader.load('./little_floating_island.glb', (gltf) => {
     floatingGroup.add(pool);
 
     // Ambil 4 bunga dari flowers_pack_3.glb lalu sebar acak di sekitar kolam
-    gltfLoader.load('./flowers_pack_3.glb', (gPack) => {
+    gltfLoader.load('../../template/blsm/home/flowers_pack_3.glb', (gPack) => {
       gPack.scene.updateMatrixWorld(true);
       const bungaDipilih = new Map();
       const targetNama = new Set([
@@ -311,7 +311,7 @@ gltfLoader.load('./little_floating_island.glb', (gltf) => {
   });
 
   // Lampu taman (lamp.glb) di depan kanan area berumput (sesuai tanda lingkaran)
-  gltfLoader.load('./lamp.glb', (gLamp) => {
+  gltfLoader.load('../../template/blsm/home/lamp.glb', (gLamp) => {
     const lamp = gLamp.scene;
     lamp.traverse((child) => {
       if (!child.isMesh) return;
@@ -379,7 +379,7 @@ gltfLoader.load('./little_floating_island.glb', (gltf) => {
     return newTex;
   };
 
-  gltfLoader.load('./chair_monster.glb', (gChair) => {
+  gltfLoader.load('../../template/blsm/home/chair_monster.glb', (gChair) => {
     const kursiList = [
       { rgb: [255, 130, 175], x: -2.40, z: 1.10, rotY: 0.65 },  // pink Blossom
       { rgb: [98, 174, 235], x: -3.20, z: 1.65, rotY: 0.85 },   // biru Bubbles
@@ -416,7 +416,7 @@ gltfLoader.load('./little_floating_island.glb', (gltf) => {
   });
 
   // Jalur batu pijakan (stepping_stones.glb) lurus di depan teras pintu rumah
-  gltfLoader.load('./stepping_stones.glb', (gStones) => {
+  gltfLoader.load('../../template/blsm/home/stepping_stones.glb', (gStones) => {
     gStones.scene.updateMatrixWorld(true);
     const rawBox = new THREE.Box3().setFromObject(gStones.scene);
     const rawCenter = rawBox.getCenter(new THREE.Vector3());

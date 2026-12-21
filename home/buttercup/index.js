@@ -863,18 +863,18 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
   }
 
   // Jalan setapak batu
-  loadMany('./assets/cobble_stones.gltf', [
+  loadMany('../../template/btc/home/cobble_stones.gltf', [
     { x: -0.44, z: 1.66, rotY: 0.15, scale: 0.56, yOffset: -0.025 },
     { x: -0.34, z: 2.08, rotY: -0.25, scale: 0.52, yOffset: -0.025 },
     { x: -0.22, z: 2.48, rotY: 0.35, scale: 0.48, yOffset: -0.025 },
   ]);
 
-  loadMany('./assets/cobblestones.gltf', [
+  loadMany('../../template/btc/home/cobblestones.gltf', [
     { x: -1.18, z: 1.52, rotY: 0.4, scale: 0.34, yOffset: -0.025 },
   ]);
 
   // Lampu taman klasik
-  loadMany('./assets/street_lantern.gltf', [
+  loadMany('../../template/btc/home/street_lantern.gltf', [
     { x: -0.96, z: 1.88, rotY: 0.4, scale: 0.27 },
     { x: 0.24, z: 2.16, rotY: -0.5, scale: 0.27 },
   ], (_inst, cfg) => {
@@ -911,7 +911,7 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
     return out;
   }
 
-  loadMany('./assets/bench_A.gltf', [
+  loadMany('../../template/btc/home/bench_A.gltf', [
     { x: -1.84, z: 1.44, rotY: Math.PI / 4.5, scale: 0.36, yOffset: -0.04, alignToSlope: true },
   ], (inst) => {
     inst.traverse((c) => {
@@ -923,29 +923,29 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
     });
   });
 
-  loadMany('./assets/mailbox.gltf', [
+  loadMany('../../template/btc/home/mailbox.gltf', [
     { x: 0.18, z: 2.52, rotY: -0.3, scale: 0.28 },
   ]);
 
   // Pagar semak kiri
-  loadMany('./assets/hedge_straight.gltf', [
+  loadMany('../../template/btc/home/hedge_straight.gltf', [
     { x: -2.26, z: -0.38, rotY: Math.PI / 2, scale: 0.33 },
   ]);
 
   // Semak & tanaman hias
-  loadMany('./assets/bush.gltf', [
+  loadMany('../../template/btc/home/bush.gltf', [
     { x: -2.06, z: 0.42, rotY: 0.4, scale: 0.40 },
     { x: 0.62, z: 1.18, rotY: -0.3, scale: 0.38 },
     { x: -1.78, z: -0.92, rotY: 1.1, scale: 0.42 },
     { x: 2.08, z: -2.22, rotY: 0.8, scale: 0.34 },
   ]);
 
-  loadMany('./assets/foliage_A.gltf', [
+  loadMany('../../template/btc/home/foliage_A.gltf', [
     { x: -0.96, z: 1.24, rotY: 0.2, scale: 0.42 },
     { x: 0.28, z: 1.22, rotY: -0.4, scale: 0.40 },
   ]);
 
-  loadMany('./assets/fountain.gltf', [
+  loadMany('../../template/btc/home/fountain.gltf', [
     { x: 1.18, z: 2.05, rotY: -0.35, scale: 0.28, yOffset: -0.025 },
   ], (inst) => {
     const water = inst.getObjectByName('fountain_water');
@@ -962,21 +962,21 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
   });
 
   // Bunga-bunga
-  loadMany('./assets/flower_A.gltf', [
+  loadMany('../../template/btc/home/flower_A.gltf', [
     { x: -0.78, z: 1.62, rotY: 0.2, scale: 0.72 },
     { x: -0.02, z: 1.88, rotY: 1.0, scale: 0.70 },
     { x: -1.96, z: 0.84, rotY: 0.5, scale: 0.72 },
     { x: 0.56, z: 1.58, rotY: 0.8, scale: 0.68 },
   ]);
 
-  loadMany('./assets/flower_B.gltf', [
+  loadMany('../../template/btc/home/flower_B.gltf', [
     { x: -0.68, z: 2.26, rotY: 0.4, scale: 0.75 },
     { x: -2.18, z: 0.54, rotY: 1.2, scale: 0.75 },
     { x: 1.48, z: 0.68, rotY: 0.3, scale: 0.72 },
   ]);
 
   // Ring basket outdoor
-  gltfLoader.load('./assets/bola basket net.glb', (gltf) => {
+  gltfLoader.load('../../template/btc/home/bola basket net.glb', (gltf) => {
     gltf.scene.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = true;
@@ -1083,7 +1083,7 @@ floatingGroup.add(house);
 const gltfLoader = new GLTFLoader();
 let yard = null;
 
-gltfLoader.load('./little_floating_island.glb', (gltf) => {
+gltfLoader.load('../../template/btc/home/little_floating_island.glb', (gltf) => {
   const islandModel = gltf.scene;
 
   const builtInToRemove = new Set([

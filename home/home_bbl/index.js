@@ -146,7 +146,7 @@
     }
 
     // Load pulau melayang (diperbesar menjadi 13.0)
-    gltfLoader.load('./little_floating_island.glb', (gltf) => {
+    gltfLoader.load('../../template/bbl/home/little_floating_island.glb', (gltf) => {
       islandModel = gltf.scene;
 
       // Hapus rumah bawaan island (dinding, pilar, atap merah, pintu, alas ungu)
@@ -228,7 +228,7 @@
     }
 
     // Load rumah low-poly
-    gltfLoader.load('./cute_low_poly_house.glb', (gltf) => {
+    gltfLoader.load('../../template/bbl/home/cute_low_poly_house.glb', (gltf) => {
       houseModel = gltf.scene;
 
       // Hapus alas bawaan rumah
@@ -291,9 +291,9 @@
       });
     }
 
-    loadYardProp('./little_pond__fish.glb', (m) => { pondModel = m; });
-    loadYardProp('./wooden_bench_swing.glb', (m) => { swingModel = m; });
-    loadYardProp('./picnic_blanket.glb', (m) => { blanketModel = m; });
+    loadYardProp('../../template/bbl/home/little_pond__fish.glb', (m) => { pondModel = m; });
+    loadYardProp('../../template/bbl/home/wooden_bench_swing.glb', (m) => { swingModel = m; });
+    loadYardProp('../../template/bbl/home/picnic_blanket.glb', (m) => { blanketModel = m; });
     const warnaDessert = {
       pancake1:       0xF2BA72,
       pancake2:       0xFCE2A6,
@@ -318,7 +318,7 @@
       material:       0xFFF7EC,
     };
 
-    loadYardProp('./picnic_dessert.glb', (m) => {
+    loadYardProp('../../template/bbl/home/picnic_dessert.glb', (m) => {
       m.traverse((child) => {
         if (child.isMesh && child.material) {
           child.material = child.material.clone();
