@@ -269,7 +269,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
 
   // fungsi bantu buat muat model dari folder furniture_pack & langsung atur warna/posisi
   function loadModel(file, x, y, z, rotY = 0, rotX = 0, warnaBaru = {}, skala = 1, label = '', onLoaded = null) {
-    gltfLoader.load('../template/furniture_pack/models/gltf_format/' + file, (gltf) => {
+    gltfLoader.load('../../template/furniture_pack/models/gltf_format/' + file, (gltf) => {
       const model = gltf.scene;
       model.scale.set(skala, skala, skala);
       model.rotation.set(rotX, rotY, 0);
@@ -303,7 +303,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     'Material.005': 0xD4AC96,
   }, 2.0, '', (obj) => registerVariant('kasur', 'Kasur', 'buttercup', 'Buttercup', obj));
 
-  gltfLoader.load('../template/kids_bedroom.glb', (gltf) => {
+  gltfLoader.load('../../template/kids_bedroom.glb', (gltf) => {
     const bed = gltf.scene;
     const warnaKidsBed = {
       M_7____c: 0xffffff,
@@ -385,7 +385,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   }, 1.6, 'Lampu Meja');
 
   // Rak dinding & Hirono
-  gltfLoader.load('../template/Wall Shelf.glb', (gltf) => {
+  gltfLoader.load('../../template/btc/room/Wall Shelf.glb', (gltf) => {
     const warnaRak = { Top: 0xD2A98E, Supports: 0xE4BEAE };
     const rak = gltf.scene;
     rak.scale.set(0.42, 0.55, 0.72);
@@ -412,7 +412,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     ['hirono_cute.glb', 'Hirono Cute', 5.82, 2.45, 0.19, 0.12, 0.45],
     ['hirono_reshape_figure.glb', 'Hirono Reshape', 6.58, 2.45, 0.19, -0.12, 0.45],
   ].forEach(([file, label, x, y, z, rotY, targetTinggi]) => {
-    gltfLoader.load('../template/' + file, (gltf) => {
+    gltfLoader.load('../../template/btc/room/' + file, (gltf) => {
       const figure = gltf.scene;
       figure.rotation.y = rotY;
       figure.traverse((child) => {
@@ -437,11 +437,11 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     cozyThumbRefreshers.forEach((fn) => fn());
   };
 
-  const cozyPaletteTex = new THREE.TextureLoader().load('../template/CozyInteriors_Models/Palettes/CI_Theme_Sage.png', refreshCozyThumbs);
+  const cozyPaletteTex = new THREE.TextureLoader().load('../../template/btc/room/CozyInteriors_Models/Palettes/CI_Theme_Sage.png', refreshCozyThumbs);
   cozyPaletteTex.flipY = false;
   cozyPaletteTex.colorSpace = THREE.SRGBColorSpace;
 
-  const cozyWoodLightTex = new THREE.TextureLoader().load('../template/CozyInteriors_Models/Palettes/CI_Theme_Sage.png', (tex) => {
+  const cozyWoodLightTex = new THREE.TextureLoader().load('../../template/btc/room/CozyInteriors_Models/Palettes/CI_Theme_Sage.png', (tex) => {
     const img = tex.image;
     const c = document.createElement('canvas');
     c.width = img.width;
@@ -469,7 +469,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   cozyWoodLightTex.colorSpace = THREE.SRGBColorSpace;
 
   function loadCozyModel(subPath, x, y, z, rotY = 0, skala = 1, tintOrTex = 0xffffff, label = '') {
-    gltfLoader.load('../template/CozyInteriors_Models/GLB/' + subPath, (gltf) => {
+    gltfLoader.load('../../template/btc/room/CozyInteriors_Models/GLB/' + subPath, (gltf) => {
       const model = gltf.scene;
       model.scale.setScalar(skala);
       model.rotation.y = rotY;
@@ -528,7 +528,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   karpetButtercup.position.set(3.45, dasarLantai1, 6.15);
   registerVariant('karpet', 'Karpet', 'buttercup', 'Buttercup', karpetButtercup);
 
-  gltfLoader.load('../template/rugs_pack.glb', (gltf) => {
+  gltfLoader.load('../../template/rugs_pack.glb', (gltf) => {
     const rugs = gltf.scene;
     const yangDihapus = [];
     rugs.traverse((child) => {
@@ -601,7 +601,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     registerBoxGroup('dumbbells', 'Set Dumbbell', 2, dumbbell, 1.35, 1);
   });
 
-  gltfLoader.load('../template/punching_bag.glb', (gltf) => {
+  gltfLoader.load('../../template/btc/room/punching_bag.glb', (gltf) => {
     const punchingBag = gltf.scene;
     const initialBox = new THREE.Box3().setFromObject(punchingBag);
     const initialSize = initialBox.getSize(new THREE.Vector3());
@@ -641,7 +641,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   });
 
   // Set Meja & TV 3 varian (Buttercup, Blossom, Bubbles)
-  gltfLoader.load('../template/meja TV.glb', (gltfMeja) => {
+  gltfLoader.load('../../template/btc/room/meja TV.glb', (gltfMeja) => {
     const mejaTV = gltfMeja.scene;
     mejaTV.scale.set(2.1, 1.5, 1.9);
     mejaTV.rotation.y = Math.PI;
@@ -682,7 +682,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       return m;
     }
 
-    gltfLoader.load('../template/TV.glb', (gltfTV) => {
+    gltfLoader.load('../../template/TV.glb', (gltfTV) => {
       const tv = gltfTV.scene;
       tv.scale.setScalar(0.50);
       tv.rotation.y = Math.PI / 2;
@@ -708,7 +708,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       });
     });
 
-    gltfLoader.load('../template/Screen TV.glb', (gltfBlsm) => {
+    gltfLoader.load('../../template/Screen TV.glb', (gltfBlsm) => {
       const tvBlsm = gltfBlsm.scene;
       tvBlsm.traverse((child) => {
         if (child.isMesh) {
@@ -730,7 +730,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       registerVariant('tv', 'Set Meja & TV', 'blossom', 'Blossom', setBlsm, { keepLocalPos: true, zoomFactor: 1.15 });
     });
 
-    gltfLoader.load('../template/bbl/room/tele.glb', (gltfBbl) => {
+    gltfLoader.load('../../template/bbl/room/tele.glb', (gltfBbl) => {
       const tvBbl = gltfBbl.scene;
       tvBbl.traverse((child) => {
         if (child.isMesh) {
@@ -754,7 +754,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   });
 
   // Cermin 3 varian (Buttercup, Blossom, Bubbles)
-  gltfLoader.load('../template/standing miror.glb', (gltf) => {
+  gltfLoader.load('../../template/standing miror.glb', (gltf) => {
     const miror = gltf.scene;
     miror.rotation.y = 0;
     miror.traverse((child) => {
@@ -773,7 +773,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     registerVariant('cermin', 'Cermin', 'buttercup', 'Buttercup', miror);
   });
 
-  gltfLoader.load('../template/standing_mirror.glb', (gltf) => {
+  gltfLoader.load('../../template/standing_mirror.glb', (gltf) => {
     const miror = gltf.scene;
     miror.traverse((child) => {
       if (child.isMesh) {
@@ -792,7 +792,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     registerVariant('cermin', 'Cermin', 'blossom', 'Blossom', miror);
   });
 
-  gltfLoader.load('../template/bbl/room/mirror.glb', (gltf) => {
+  gltfLoader.load('../../template/bbl/room/mirror.glb', (gltf) => {
     const miror = gltf.scene;
     miror.traverse((child) => {
       if (!child.isMesh) return;
@@ -852,7 +852,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   registerBoxItem('Kotak Sepatu', grupSepatu);
 
   // Tumpukan bantal
-  gltfLoader.load('../template/bantal berantakan.glb', (gltf) => {
+  gltfLoader.load('../../template/btc/room/bantal berantakan.glb', (gltf) => {
     const bantal = gltf.scene;
     bantal.rotation.y = 0.35;
     bantal.traverse((child) => {
@@ -878,7 +878,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   });
 
   // Gitar elektrik
-  gltfLoader.load('../template/gitar elektrik.glb', (gltf) => {
+  gltfLoader.load('../../template/btc/room/gitar elektrik.glb', (gltf) => {
     const gitar = gltf.scene;
     gitar.scale.set(0.068, 0.068, 0.068);
     gitar.rotation.x = -0.22;
@@ -902,7 +902,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     [3.5, dasarLantai1, 7.2, Math.PI, 0x8CD9A3],
     [4.6, dasarLantai1, 7.2, Math.PI + 0.6, 0x89C7E7],
   ].forEach(([x, y, z, rotY, color]) => {
-    gltfLoader.load('../template/Kursi_ruang tengah .glb', (gltf) => {
+    gltfLoader.load('../../template/Kursi_ruang tengah .glb', (gltf) => {
       const beanBag = gltf.scene;
       beanBag.traverse((child) => {
         if (child.isMesh) {
@@ -930,7 +930,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   });
 
   // Mainan kereta
-  gltfLoader.load('../template/toy_train.glb', (gltf) => {
+  gltfLoader.load('../../template/btc/room/toy_train.glb', (gltf) => {
     const train = gltf.scene;
 
     const isUnderRail = (obj) => {
@@ -1088,7 +1088,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   const yBottom = 1.85;
   const yTop = 3.35;
 
-  gltfLoader.load('../template/jendela geret.glb', (gltf) => {
+  gltfLoader.load('../../template/btc/room/jendela geret.glb', (gltf) => {
     const jendela = gltf.scene;
     jendela.scale.set(1.10, 0.46, 0.85);
     jendela.rotation.y = -Math.PI / 2;
@@ -1105,7 +1105,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     registerVariant('jendela', 'Jendela', 'buttercup', 'Buttercup', jendela);
   });
 
-  gltfLoader.load('../kamar_blsm/window.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/window.glb', (gltf) => {
     const win = gltf.scene;
     const warnaWin = { lambert2: 0xFFFFFF, lambert3: 0xFF82AF, lambert7: 0xFFFFFF, blinn1: 0xFFFFFF };
     win.traverse((child) => {
@@ -1137,7 +1137,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     registerVariant('jendela', 'Jendela', 'blossom', 'Blossom', win);
   });
 
-  gltfLoader.load('../template/bbl/room/window.glb', (gltf) => {
+  gltfLoader.load('../../template/bbl/room/window.glb', (gltf) => {
     const win = gltf.scene;
     const warnaWin = { lambert2: 0xE4BEAE, lambert3: 0x89C7E7, lambert7: 0xFFF7EC, blinn1: 0xFFFFFF };
     win.traverse((child) => {
@@ -1167,7 +1167,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   });
 
   // Bola basket
-  gltfLoader.load('../template/bola basket net.glb', (gltf) => {
+  gltfLoader.load('../../template/btc/room/bola basket net.glb', (gltf) => {
     gltf.scene.traverse((child) => {
       if (child.isMesh) {
         child.castShadow = true;

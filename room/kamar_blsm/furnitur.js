@@ -4,7 +4,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   const { lebar, kedalaman, tinggi, tinggiLantai2, pusatLengkungX } = room;
 
   // manggil template kids_bedroom dengan warna disesuaikan tema kamar Blossom (putih & pink pastel), matte
-  gltfLoader.load('../template/kids_bedroom.glb', (gltf) => {
+  gltfLoader.load('../../template/kids_bedroom.glb', (gltf) => {
     const bed = gltf.scene;
     const warnaKidsBed = {
       M_7____c: 0xffffff, // rangka & headboard putih
@@ -62,7 +62,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   });
 
   // manggil template desktop_design_cute warna pink (hilangkan bagian ungu) mepet tembok belakang
-  gltfLoader.load('../template/desktop_design_cute.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/desktop_design_cute.glb', (gltf) => {
     const desk = gltf.scene;
     const warnaPinkDesk = {
       Material_76: 0xffc2cd, // meja
@@ -108,7 +108,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
 
   // fungsi untuk muat file .glb langsung dari folder template/
   function loadTemplateGLB(file, x, y, z, rotY = 0, ukuran = 1.5, warnaBaru = {}, textureBaru = {}, matte = false, label = '', onLoaded = null) {
-    gltfLoader.load('../template/' + file, (gltf) => {
+    gltfLoader.load('../../template/' + file, (gltf) => {
       const obj = gltf.scene;
       obj.traverse((child) => {
         if (child.isMesh) {
@@ -151,7 +151,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   });
   ppgCanvasTex.colorSpace = THREE.SRGBColorSpace;
   ppgCanvasTex.flipY = true;
-  gltfLoader.load('../template/Canvas.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/Canvas.glb', (gltf) => {
     const obj = gltf.scene;
     obj.traverse((child) => {
       if (!child.isMesh) return;
@@ -195,7 +195,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   loadTemplateGLB('standing_mirror.glb', 1.88, tinggiLantai2, 0.35, 0, 1.35, {}, {}, false, 'Cermin');
 
   // rak buku lantai 2
-  gltfLoader.load('../template/bookshelf.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/bookshelf.glb', (gltf) => {
     const shelf = gltf.scene;
 
     shelf.traverse((child) => {
@@ -225,7 +225,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   });
 
   // wall moldings putih di bagian bawah tembok (hanya 1 model panel bingkai dari stavros_brussels_collection_wall_moldings)
-  gltfLoader.load('../template/stavros_brussels_collection_wall_moldings.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/stavros_brussels_collection_wall_moldings.glb', (gltf) => {
     const templateMolding = gltf.scene;
     const panelDipakai = new Set(['Object_12', 'Object_13', 'Object_14', 'Object_15', 'Object_16', 'Object_17']);
     const dihapus = [];
@@ -298,7 +298,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   });
 
   // polaroid dikeataskan di dinding belakang
-  loadTemplateGLB('Polaroids by Jarlan Perez - 6BgcoF0LL6y.glb', 6.55, tinggiLantai2 + 1.35, 0.06, -Math.PI / 2, 0.9, {}, {}, false, 'Polaroid');
+  loadTemplateGLB('blsm/room/Polaroids by Jarlan Perez - 6BgcoF0LL6y.glb', 6.55, tinggiLantai2 + 1.35, 0.06, -Math.PI / 2, 0.9, {}, {}, false, 'Polaroid');
 
   // TV
   const tvX = pusatLengkungX;
@@ -346,7 +346,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   }
 
   // kulkas 
-  gltfLoader.load('../template/little_yellow_fridge.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/little_yellow_fridge.glb', (gltf) => {
     const fridge = gltf.scene;
     fridge.traverse((child) => {
       if (!child.isMesh) return;
@@ -374,7 +374,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   });
 
   // karpet lantai 1
-  gltfLoader.load('../template/rugs_pack.glb', (gltf) => {
+  gltfLoader.load('../../template/rugs_pack.glb', (gltf) => {
     const rugs = gltf.scene;
     const yangDihapus = [];
     rugs.traverse((child) => {
@@ -399,7 +399,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   });
 
   // meja depan tv
-  gltfLoader.load('../template/Table Large Circular by CreativeTrio - aG6qYcqcI0.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/Table Large Circular by CreativeTrio - aG6qYcqcI0.glb', (gltf) => {
     const meja = gltf.scene;
     meja.traverse((child) => {
       if (!child.isMesh) return;
@@ -426,32 +426,32 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
     const tableTopY = new THREE.Box3().setFromObject(meja).max.y;
 
     // PS3
-    loadTemplateGLB('PS3 Slim by mason - 7n7w9AvZSKP.glb', pusatLengkungX - 0.32, tableTopY, 5.85, 0.25, 0.80, {}, {}, false, '', (obj) => addToInventoryGroup('mejaSnack', 'Set Meja & Snack', 5, obj));
+    loadTemplateGLB('blsm/room/PS3 Slim by mason - 7n7w9AvZSKP.glb', pusatLengkungX - 0.32, tableTopY, 5.85, 0.25, 0.80, {}, {}, false, '', (obj) => addToInventoryGroup('mejaSnack', 'Set Meja & Snack', 5, obj));
 
     // Pizza & pizza box
-    loadTemplateGLB('Pizza Box by Kenney - PSqXX0pj5o.glb', pusatLengkungX + 0.28, tableTopY, 6.20, -0.35, 0.55, {}, {}, false, '', (obj) => addToInventoryGroup('mejaSnack', 'Set Meja & Snack', 5, obj));
-    loadTemplateGLB('Pizza by Lyle Entwistle - a_MxQCzFhNF.glb', pusatLengkungX + 0.28, tableTopY + 0.02, 6.20, -0.35, 0.42, {}, {}, false, '', (obj) => addToInventoryGroup('mejaSnack', 'Set Meja & Snack', 5, obj));
+    loadTemplateGLB('blsm/room/Pizza Box by Kenney - PSqXX0pj5o.glb', pusatLengkungX + 0.28, tableTopY, 6.20, -0.35, 0.55, {}, {}, false, '', (obj) => addToInventoryGroup('mejaSnack', 'Set Meja & Snack', 5, obj));
+    loadTemplateGLB('blsm/room/Pizza by Lyle Entwistle - a_MxQCzFhNF.glb', pusatLengkungX + 0.28, tableTopY + 0.02, 6.20, -0.35, 0.42, {}, {}, false, '', (obj) => addToInventoryGroup('mejaSnack', 'Set Meja & Snack', 5, obj));
 
     // Sushi
-    loadTemplateGLB('SUSHI .glb', pusatLengkungX - 0.22, tableTopY, 6.32, 0.4, 0.75, {}, {}, false, '', (obj) => addToInventoryGroup('mejaSnack', 'Set Meja & Snack', 5, obj));
+    loadTemplateGLB('blsm/room/SUSHI .glb', pusatLengkungX - 0.22, tableTopY, 6.32, 0.4, 0.75, {}, {}, false, '', (obj) => addToInventoryGroup('mejaSnack', 'Set Meja & Snack', 5, obj));
   });
 
   // karpet lantai 2 
-  loadTemplateGLB('Carpet.glb', pusatLengkungX, tinggiLantai2 + 0.01, 2.5, 0, 3, {
+  loadTemplateGLB('blsm/room/Carpet.glb', pusatLengkungX, tinggiLantai2 + 0.01, 2.5, 0, 3, {
     carpet: 0xffb6c1,
     carpetDarker: 0xff5c8a,
   }, {}, false, 'Karpet Atas');
 
-  loadTemplateGLB('books_books.glb', pusatLengkungX, tinggiLantai2 + 0.039, 3.35, 0.35, 0.58, {}, {}, false, 'Buku Atas');
+  loadTemplateGLB('blsm/room/books_books.glb', pusatLengkungX, tinggiLantai2 + 0.039, 3.35, 0.35, 0.58, {}, {}, false, 'Buku Atas');
 
   // tumpukan buku lantai 1 
-  loadTemplateGLB('pila_de_libros__stack_of_books.glb', 2.05, 0.015, 4.95, -0.35, 0.75, {}, {}, false, 'Tumpukan Buku');
+  loadTemplateGLB('blsm/room/pila_de_libros__stack_of_books.glb', 2.05, 0.015, 4.95, -0.35, 0.75, {}, {}, false, 'Tumpukan Buku');
 
   // lemari lantai 2 
-  loadTemplateGLB('baby_girl_closet.glb', 0.88, tinggiLantai2, 0.35, -0.1314, 2.05, {}, {}, false, 'Lemari');
+  loadTemplateGLB('blsm/room/baby_girl_closet.glb', 0.88, tinggiLantai2, 0.35, -0.1314, 2.05, {}, {}, false, 'Lemari');
 
   //AC
-  gltfLoader.load('../template/AC.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/AC.glb', (gltf) => {
     const ac = gltf.scene;
     ac.traverse((child) => {
       if (!child.isMesh) return;
@@ -477,7 +477,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   });
 
   // jendela bertirai di bawah AC (kusen & batang putih, gorden pink senada selimut kasur)
-  gltfLoader.load('./window.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/window.glb', (gltf) => {
     const win = gltf.scene;
     const warnaWin = {
       lambert2: 0xFFFFFF, // batang gorden -> putih
@@ -564,7 +564,7 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   }
 
   // rak buku bookcase_with_books dengan warna disesuaikan tema kamar
-  gltfLoader.load('../template/bookcase_with_books.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/bookcase_with_books.glb', (gltf) => {
     const rak = gltf.scene;
     const paletBuku = [0xff82af, 0x89c7e7, 0xfff099, 0xffb6c1, 0xfffaf3];
 
@@ -609,14 +609,14 @@ export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray,
   });
 
   // step stool 
-  loadTemplateGLB('step_stool.glb', 2.05, 0, 3.70, 0.3, 0.45, {
+  loadTemplateGLB('blsm/room/step_stool.glb', 2.05, 0, 3.70, 0.3, 0.45, {
     'Material.003': 0xffb6c1,
   }, {
     'Material.003': null,
   }, true, '', (obj) => addToInventoryGroup('rakBawah', 'Set Rak & Bangku', 2, obj));
 
   // Alat lukis dari
-  gltfLoader.load('../template/painting_prop_set.glb', (gltf) => {
+  gltfLoader.load('../../template/blsm/room/painting_prop_set.glb', (gltf) => {
     const propSet = gltf.scene;
     const yangDihapus = [];
     propSet.traverse((child) => {

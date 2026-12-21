@@ -236,7 +236,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   katalog.registerVariant('kasur', 'Kasur', 'bubbles', 'Bubbles', kasurAwan, { keepLocalPos: true });
 
   // Varian Kasur Blossom (kids_bedroom.glb)
-  gltfLoader.load('../template/kids_bedroom.glb', (gltf) => {
+  gltfLoader.load('../../template/kids_bedroom.glb', (gltf) => {
     const bed = gltf.scene;
     const warnaKidsBed = {
       M_7____c: 0xffffff,
@@ -282,7 +282,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   });
 
   // Varian Kasur Buttercup (single_bed.glb)
-  gltfLoader.load('../template/furniture_pack/models/gltf_format/single_bed.glb', (gltf) => {
+  gltfLoader.load('../../template/furniture_pack/models/gltf_format/single_bed.glb', (gltf) => {
     const bed = gltf.scene;
     const warnaBtc = {
       'Material.019': 0x6ab089,
@@ -360,7 +360,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   katalog.registerVariant('karpet', 'Karpet', 'bubbles', 'Bubbles', karpetAwan, { keepLocalPos: true });
 
   // Varian Karpet Blossom (rugs_pack.glb)
-  gltfLoader.load('../template/rugs_pack.glb', (gltf) => {
+  gltfLoader.load('../../template/rugs_pack.glb', (gltf) => {
     const rugs = gltf.scene;
     const yangDihapus = [];
     rugs.traverse((child) => {
@@ -719,7 +719,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   }
 
   // Bedside table di kiri vanity, dekat back wall loft.
-  gltfLoader.load('../template/bbl/room/heaps_and_woods_zoe_bedside_table.glb', (gltf) => {
+  gltfLoader.load('../../template/bbl/room/heaps_and_woods_zoe_bedside_table.glb', (gltf) => {
     const table = gltf.scene;
     table.traverse((child) => {
       if (child.isMesh) {
@@ -755,7 +755,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     katalog.registerBoxItem('Nakas', table, { keepLocalPos: true });
 
     const placedTableBox = new THREE.Box3().setFromObject(table);
-    gltfLoader.load('../template/bbl/room/moon_lamp.glb', (lampGltf) => {
+    gltfLoader.load('../../template/bbl/room/moon_lamp.glb', (lampGltf) => {
       const lamp = lampGltf.scene;
       lamp.traverse((child) => {
         if (child.isMesh) {
@@ -837,7 +837,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     vray__null: 0xFFF7EC,
   };
 
-  muatModelLoft('../template/bbl/room/childrens_wardrobe.glb', 4.6, Math.PI / 2, (model, box, center) => {
+  muatModelLoft('../../template/bbl/room/childrens_wardrobe.glb', 4.6, Math.PI / 2, (model, box, center) => {
     model.traverse((child) => {
       if (child.isMesh && child.material) {
         const hex = warnaChildrenWardrobe[child.material.name];
@@ -851,7 +851,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   }, 'Lemari Rak');
 
   // wardrobe 2
-  muatModelLoft('../template/bbl/room/first_wardrobe.glb', 4.0, 0, (model, box, center) => {
+  muatModelLoft('../../template/bbl/room/first_wardrobe.glb', 4.0, 0, (model, box, center) => {
     model.position.set(6.35 - center.x, tinggiPanggung - box.min.y, 0.25 - box.min.z);
     model.updateMatrixWorld(true);
 
@@ -910,7 +910,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   }, 'Lemari Geser');
 
   // kaca 3 varian (Bubbles, Blossom, Buttercup)
-  gltfLoader.load('../template/bbl/room/mirror.glb', (gltf) => {
+  gltfLoader.load('../../template/bbl/room/mirror.glb', (gltf) => {
     const model = gltf.scene;
     model.traverse((child) => {
       if (child.isMesh) {
@@ -937,7 +937,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     katalog.registerVariant('cermin', 'Cermin', 'bubbles', 'Bubbles', model, { keepLocalPos: true });
   });
 
-  gltfLoader.load('../template/standing_mirror.glb', (gltf) => {
+  gltfLoader.load('../../template/standing_mirror.glb', (gltf) => {
     const miror = gltf.scene;
     miror.traverse((child) => {
       if (child.isMesh) {
@@ -955,7 +955,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     katalog.registerVariant('cermin', 'Cermin', 'blossom', 'Blossom', miror, { keepLocalPos: true });
   });
 
-  gltfLoader.load('../template/standing miror.glb', (gltf) => {
+  gltfLoader.load('../../template/standing miror.glb', (gltf) => {
     const miror = gltf.scene;
     miror.traverse((child) => {
       if (child.isMesh) {
@@ -1011,7 +1011,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     Denver_Sofa_2_m2: 0xE4BEAE, // kaki/detail -> krem kayu
   };
 
-  gltfLoader.load('../template/bbl/room/denver_sofa_2_seat.glb', (gltf) => {
+  gltfLoader.load('../../template/bbl/room/denver_sofa_2_seat.glb', (gltf) => {
     const model = gltf.scene;
     model.traverse((child) => {
       if (child.isMesh) {
@@ -1040,7 +1040,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   });
 
   // Varian Kursi Santai Blossom & Buttercup
-  gltfLoader.load('../template/Kursi_ruang tengah .glb', (gltf) => {
+  gltfLoader.load('../../template/Kursi_ruang tengah .glb', (gltf) => {
     const raw = gltf.scene;
     const rawSize = new THREE.Box3().setFromObject(raw).getSize(new THREE.Vector3());
     const s = 2.2 / (rawSize.y || 1);
@@ -1092,7 +1092,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   katalog.registerBoxItem('Karpet Sofa', sofaRug, { keepLocalPos: true });
 
   // 4b. Corner Art (painter_tools.glb) di sudut kiri lantai bawah
-  muatModelLantaiBawah('../template/bbl/room/painter_tools.glb', 4.2, Math.PI / 2, (model, box, center) => {
+  muatModelLantaiBawah('../../template/bbl/room/painter_tools.glb', 4.2, Math.PI / 2, (model, box, center) => {
     const paletArt = [0x89C7E7, 0xFFF39C, 0xFFF7EC, 0xF7DEA0, 0xADD8E5];
     let idx = 0;
     model.traverse((child) => {
@@ -1156,7 +1156,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     Material_60: 0xC4EBF1, // ungu -> biru es muda
   };
 
-  muatModelLantaiBawah('../template/bbl/room/desktop_cute.glb', 3.6, 0, (model, box, center) => {
+  muatModelLantaiBawah('../../template/bbl/room/desktop_cute.glb', 3.6, 0, (model, box, center) => {
     const remappedMaps = new Map();
     model.traverse((child) => {
       if (child.isMesh && child.material) {
@@ -1180,7 +1180,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
 
   // Speaker set: rapi berpasangan di kiri-kanan meja TV (stereo hitam dihapus)
 
-  gltfLoader.load('../template/bbl/room/speaker_set.glb', (gltf) => {
+  gltfLoader.load('../../template/bbl/room/speaker_set.glb', (gltf) => {
     const src = gltf.scene;
     const meshes = [];
     src.traverse((child) => {
@@ -1229,7 +1229,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   });
 
   // Bookcase art supplies: dipotong menjadi 1 rak terbesar saja + warna pastel tema Bubbles
-  gltfLoader.load('../template/bbl/room/bookcase_for_art_supplies.glb', (gltf) => {
+  gltfLoader.load('../../template/bbl/room/bookcase_for_art_supplies.glb', (gltf) => {
     const shelf = gltf.scene;
     shelf.updateMatrixWorld(true);
 
@@ -1318,7 +1318,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   }, 'Boneka Gajah');
 
   // Domba di lantai bawah dekat sofa
-  muatModelLantaiBawah('../template/bbl/room/stuffed_sheep.glb', 1.4, -0.5, (model, box, center) => {
+  muatModelLantaiBawah('../../template/bbl/room/stuffed_sheep.glb', 1.4, -0.5, (model, box, center) => {
     model.traverse((child) => {
       if (child.isMesh && child.material) {
         child.material = child.material.clone();
@@ -1332,12 +1332,12 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
   }, 'Boneka Domba');
 
   // Boneka merah di pojok depan area art
-  muatModelLantaiBawah('../template/bbl/room/handmade_stuffed_toy_red.glb', 1.35, 0.6, (model, box, center) => {
+  muatModelLantaiBawah('../../template/bbl/room/handmade_stuffed_toy_red.glb', 1.35, 0.6, (model, box, center) => {
     model.position.set(4.8 - center.x, 0 - box.min.y, 17.6 - center.z);
   }, 'Boneka Merah');
 
 
-  gltfLoader.load('../template/bbl/room/cube_shelf.glb', (gltf) => {
+  gltfLoader.load('../../template/bbl/room/cube_shelf.glb', (gltf) => {
     const baseModel = gltf.scene;
     baseModel.visible = true;
     baseModel.traverse((child) => {
@@ -1408,7 +1408,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
     }
 
     // tv 3 varian (Bubbles, Blossom, Buttercup)
-    gltfLoader.load('../template/bbl/room/tele.glb', (tvGltf) => {
+    gltfLoader.load('../../template/bbl/room/tele.glb', (tvGltf) => {
       const tv = tvGltf.scene;
       tv.visible = true;
       tv.traverse((child) => {
@@ -1437,14 +1437,14 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       katalog.registerVariant('tv', 'Set Meja & TV', 'bubbles', 'Bubbles', setBubbles, { keepLocalPos: true });
 
       // Dinosaurus duduk di sebelah TV di atas meja TV
-      muatModelLantaiBawah('../template/bbl/room/stuffed_animal_dinosaur.glb', 1.15, -0.35, (dino, dBox, dCenter) => {
+      muatModelLantaiBawah('../../template/bbl/room/stuffed_animal_dinosaur.glb', 1.15, -0.35, (dino, dBox, dCenter) => {
         dino.position.set(11.9 - dCenter.x, tvTableTopY - dBox.min.y, dalamPanggung + 0.65 - dCenter.z);
       }, 'Boneka Dino');
     }, undefined, (error) => {
       console.error('[kamar_bbl] Failed to load tele.glb', error);
     });
 
-    gltfLoader.load('../template/Screen TV.glb', (tvGltf) => {
+    gltfLoader.load('../../template/Screen TV.glb', (tvGltf) => {
       const tvBlsm = tvGltf.scene;
       tvBlsm.traverse((child) => {
         if (child.isMesh) {
@@ -1464,7 +1464,7 @@ export function loadSemuaFurnitur({ gltfLoader, room, katalog }) {
       katalog.registerVariant('tv', 'Set Meja & TV', 'blossom', 'Blossom', setBlossom, { keepLocalPos: true });
     });
 
-    gltfLoader.load('../template/TV.glb', (tvGltf) => {
+    gltfLoader.load('../../template/TV.glb', (tvGltf) => {
       const tvBtc = tvGltf.scene;
       tvBtc.scale.setScalar(1.45);
       tvBtc.rotation.y = Math.PI / 2;
