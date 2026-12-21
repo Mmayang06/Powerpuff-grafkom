@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const rootDir = path.resolve(process.cwd(), '../..');
 const roomDir = path.resolve(process.cwd(), '..');
 const currentDir = process.cwd();
 
@@ -35,18 +36,20 @@ module.exports = {
           const localFile = path.resolve(currentDir, urlPath);
           if (fs.existsSync(localFile)) return next();
 
-          const parentFile = path.resolve(roomDir, urlPath);
-          if (
-            parentFile.startsWith(roomDir + path.sep) &&
-            fs.existsSync(parentFile) &&
-            fs.statSync(parentFile).isFile()
-          ) {
-            const ext = path.extname(parentFile).toLowerCase();
-            if (MIME_TYPES[ext]) {
-              res.setHeader('Content-Type', MIME_TYPES[ext]);
+          for (const baseDir of [roomDir, rootDir]) {
+            const candidate = path.resolve(baseDir, urlPath);
+            if (
+              candidate.startsWith(baseDir + path.sep) &&
+              fs.existsSync(candidate) &&
+              fs.statSync(candidate).isFile()
+            ) {
+              const ext = path.extname(candidate).toLowerCase();
+              if (MIME_TYPES[ext]) {
+                res.setHeader('Content-Type', MIME_TYPES[ext]);
+              }
+              fs.createReadStream(candidate).pipe(res);
+              return;
             }
-            fs.createReadStream(parentFile).pipe(res);
-            return;
           }
 
           next();
