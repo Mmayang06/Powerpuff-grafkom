@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Buttercup Home – Floating Island & Cute House</title>
+  <title>Rumah Buttercup - Floating Island</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -14,8 +14,14 @@
   </script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
     canvas { display: block; }
+
     .guide-note {
       position: fixed;
       top: 28px;
@@ -24,19 +30,21 @@
       z-index: 10;
       padding: 24px 16px 16px;
       border-radius: 10px 14px 12px 10px;
-      background-color: #fffbf2;
+      background-color: #fcf6e8;
       background-image: repeating-linear-gradient(to bottom,
           transparent 0,
           transparent 23px,
-          rgba(155, 180, 227, 0.22) 24px);
-      border: 1.5px solid #dce6f5;
-      color: #39485e;
+          rgba(182, 168, 142, 0.2) 24px);
+      border: 1.5px solid #e4d8be;
+      box-shadow: 0 12px 28px rgba(42, 46, 38, 0.14);
+      color: #4a4033;
       font-family: 'Inter', system-ui, sans-serif;
       font-size: 12.5px;
       line-height: 1.45;
       pointer-events: none;
       user-select: none;
     }
+
     .guide-ribbon {
       position: absolute;
       top: -13px;
@@ -44,23 +52,249 @@
       transform: translateX(-50%) rotate(-1.5deg);
       padding: 5px 18px;
       border-radius: 6px;
-      background: #7db8e8;
+      background: #7ec792;
       color: #ffffff;
       font: 800 12px/1 'Poppins', 'Inter', sans-serif;
       letter-spacing: 0.8px;
+      box-shadow: 0 3px 8px rgba(68, 118, 82, 0.25);
       user-select: none;
     }
-    .guide-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
-    .guide-list li { display: flex; align-items: flex-start; gap: 8px; }
-    .guide-dot { flex: 0 0 7px; width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: #7db8e8; }
+
+    .guide-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .guide-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .guide-dot {
+      flex: 0 0 7px;
+      width: 7px;
+      height: 7px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: #75be89;
+    }
+
     .guide-list kbd {
       display: inline-block;
       padding: 1px 5px;
       border-radius: 5px;
-      background: #e9f2fe;
-      border: 1px solid #bfd6f4;
-      color: #2f4b70;
+      background: #e9f6ec;
+      border: 1px solid #b9dfc3;
+      color: #2f5539;
       font: 700 11px/1.25 'Inter', sans-serif;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(29, 54, 38, 0.48);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+      opacity: 0;
+    }
+
+    .profile-modal {
+      position: relative;
+      width: min(840px, 100%);
+      background-color: #fcf6e8;
+      background-image: repeating-linear-gradient(to bottom,
+          transparent 0,
+          transparent 23px,
+          rgba(182, 168, 142, 0.16) 24px);
+      border: 1.5px solid #e4d8be;
+      border-radius: 16px;
+      padding: 22px 24px 20px;
+      color: #4a4033;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid #cce6d3;
+      background: #ffffff;
+      color: #3c6e4b;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .modal-close:hover {
+      background: #eaf7ee;
+      transform: scale(1.06);
+    }
+
+    .modal-columns {
+      display: grid;
+      grid-template-columns: 245px 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .col-left {
+      background: #ffffff;
+      border: 1.5px solid #dcebe0;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .char-preview-wrap {
+      width: 100%;
+      height: 168px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 50% 42%, #f0fbf3 0%, #c8ebd2 100%);
+      overflow: hidden;
+      border: 1.5px solid #d7ebdc;
+    }
+
+    #buttercup-preview-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .bio-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+
+    .bio-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: #f4fbf6;
+    }
+
+    .bio-label {
+      font-family: 'Poppins', 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #539b67;
+    }
+
+    .bio-value {
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      color: #364d3c;
+      line-height: 1.3;
+    }
+
+    .col-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+
+    .story-title {
+      font-family: 'Poppins', 'Inter', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: #2c4a35;
+      line-height: 1.25;
+    }
+
+    .story-text {
+      font-family: 'Inter', sans-serif;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #435246;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1.5px dashed #d8d0bc;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      padding: 11px 20px;
+      border-radius: 14px;
+      border: 2px solid #cce6d3;
+      background: #ffffff;
+      color: #3a6948;
+      font-family: 'Poppins', 'Inter', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #eef9f1;
+    }
+
+    .btn-primary {
+      padding: 12px 24px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #74c489 0%, #52a46a 100%);
+      color: #ffffff;
+      font-family: 'Poppins', 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+    }
+
+    @media (max-width: 720px) {
+      .modal-columns {
+        grid-template-columns: 1fr;
+      }
+      .modal-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        text-align: center;
+      }
     }
   </style>
 </head>
@@ -69,9 +303,61 @@
     <div class="guide-ribbon">PETUNJUK</div>
     <ul class="guide-list">
       <li><span class="guide-dot"></span><span><kbd>Drag</kbd> untuk memutar kamera dan <kbd>Scroll</kbd> untuk zoom.</span></li>
-      <li><span class="guide-dot"></span><span>Jelajahi halaman depan rumah Buttercup di atas pulau melayang.</span></li>
+      <li><span class="guide-dot"></span><span><kbd>Klik</kbd> rumah hijau untuk melihat profil &amp; backstory Buttercup.</span></li>
     </ul>
   </section>
+
+  <div id="house-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="story-title">
+    <div class="profile-modal">
+      <button type="button" id="modal-close-btn" class="modal-close" aria-label="Tutup">&times;</button>
+      <div class="modal-columns">
+        <div class="col-left">
+          <div class="char-preview-wrap">
+            <canvas id="buttercup-preview-canvas"></canvas>
+          </div>
+          <div class="bio-list">
+            <div class="bio-item">
+              <span class="bio-label">Nama</span>
+              <span class="bio-value">Buttercup</span>
+            </div>
+            <div class="bio-item">
+              <span class="bio-label">Warna Favorit</span>
+              <span class="bio-value">Hijau Mint &amp; Hijau Army</span>
+            </div>
+            <div class="bio-item">
+              <span class="bio-label">Hobi</span>
+              <span class="bio-value">Main Basket, Olahraga &amp; Main Gitar</span>
+            </div>
+            <div class="bio-item">
+              <span class="bio-label">Sifat</span>
+              <span class="bio-value">Berani, Energik, Setia Kawan &amp; Tangguh</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <h2 id="story-title" class="story-title">Rumah Hijau &amp; Markas Santai Buttercup</h2>
+          <div class="story-text">
+            <p>
+              Di atas pulau melayang yang sejuk jauh dari hiruk-pikuk Kota Townsville, Buttercup membangun rumah hijau bergaya klasik modern yang tetap hangat dan nyaman. Di halaman depan, ia memasang ring basket untuk latihan sekaligus sudut piknik santai untuk berkumpul bersama Blossom dan Bubbles.
+            </p>
+            <p>
+              Walau paling tangguh dan penuh semangat, Buttercup tetap suka ruang pribadi yang rapi dan keren—lengkap dengan sudut olahraga, gitar elektrik, pemutar vinyl, koleksi figur Hirono, serta area santai untuk menonton dan main bareng.
+            </p>
+            <p>
+              Rumahnya sudah berdiri siap di atas pulau, tapi isi kamarnya masih menunggu sentuhanmu. Yuk masuk dan bantu Buttercup menata kamarnya!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="modal-cancel-btn" class="btn-secondary">Tutup</button>
+        <a href="../../room/kamar_btc/index.html" class="btn-primary">Mulai Dekorasi Kamar &rarr;</a>
+      </div>
+    </div>
+  </div>
+
   <script type="importmap">
     {
       "imports": {
@@ -80,7 +366,6 @@
       }
     }
   </script>
-
-  <script type="module" src="index.js"></script>
+  <script type="module" src="./index.js"></script>
 </body>
 </html>

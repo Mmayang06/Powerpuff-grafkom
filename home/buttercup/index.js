@@ -1186,6 +1186,103 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+// preview mini karakter Buttercup di dalam popup profil
+const previewCanvas = document.getElementById('buttercup-preview-canvas');
+let previewRenderer = null;
+let previewScene = null;
+let previewCamera = null;
+let previewButtercup = null;
+
+if (previewCanvas) {
+  previewRenderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias: true, alpha: true });
+  previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  previewRenderer.setSize(221, 168, false);
+  previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  previewScene = new THREE.Scene();
+  previewCamera = new THREE.PerspectiveCamera(34, 221 / 168, 0.1, 50);
+  previewCamera.position.set(0, 0.15, 5.2);
+  previewCamera.lookAt(0, 0, 0);
+
+  previewScene.add(new THREE.AmbientLight(0xffffff, 0.95));
+  const pKey = new THREE.DirectionalLight(0xfff7e6, 1.35);
+  pKey.position.set(3, 5, 4);
+  previewScene.add(pKey);
+  const pFill = new THREE.DirectionalLight(0xdff7e6, 0.65);
+  pFill.position.set(-3, 2, -2);
+  previewScene.add(pFill);
+
+  const rawButtercup = createButtercup();
+  const pRawBox = new THREE.Box3().setFromObject(rawButtercup);
+  const pRawSize = pRawBox.getSize(new THREE.Vector3());
+  rawButtercup.scale.setScalar(2.45 / (pRawSize.y || 1));
+  rawButtercup.updateMatrixWorld(true);
+  const pBox = new THREE.Box3().setFromObject(rawButtercup);
+  const pCenter = pBox.getCenter(new THREE.Vector3());
+  rawButtercup.position.sub(pCenter);
+
+  previewButtercup = new THREE.Group();
+  previewButtercup.add(rawButtercup);
+  previewScene.add(previewButtercup);
+}
+
+// klik rumah buat buka popup profil & tombol masuk ke kamar
+const modal = document.getElementById('house-modal');
+const closeBtn = document.getElementById('modal-close-btn');
+const cancelBtn = document.getElementById('modal-cancel-btn');
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+let downPos = null;
+
+function openHouseModal() {
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  controls.enabled = false;
+}
+
+function closeHouseModal() {
+  if (!modal) return;
+  modal.classList.add('hidden');
+  controls.enabled = true;
+}
+
+closeBtn?.addEventListener('click', closeHouseModal);
+cancelBtn?.addEventListener('click', closeHouseModal);
+modal?.addEventListener('click', (e) => {
+  if (e.target === modal) closeHouseModal();
+});
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+    closeHouseModal();
+  }
+});
+
+function isHitHouse(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  return raycaster.intersectObject(house, true).length > 0;
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (e.button === 0) downPos = { x: e.clientX, y: e.clientY };
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (modal && !modal.classList.contains('hidden')) return;
+  renderer.domElement.style.cursor = isHitHouse(e.clientX, e.clientY) ? 'pointer' : 'grab';
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (e.button !== 0 || !downPos) return;
+  const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  downPos = null;
+  if (dist < 6 && isHitHouse(e.clientX, e.clientY)) {
+    openHouseModal();
+  }
+});
+
 const clock = new THREE.Clock();
 
 function animate() {
@@ -1195,6 +1292,11 @@ function animate() {
   floatingGroup.position.y = Math.sin(elapsed * 1.5) * 0.25;
   house.userData.update?.(elapsed);
   yard?.userData.update?.(elapsed);
+
+  if (previewRenderer && previewButtercup && modal && !modal.classList.contains('hidden')) {
+    previewButtercup.rotation.y = Math.sin(elapsed * 1.2) * 0.35;
+    previewRenderer.render(previewScene, previewCamera);
+  }
 
   controls.update();
   renderer.render(scene, camera);

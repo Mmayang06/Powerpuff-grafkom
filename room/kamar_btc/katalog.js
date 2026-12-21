@@ -182,7 +182,7 @@ export function setupKatalog({ scene, camera, canvas, room, getDragApi }) {
 
     renderVariantPicker(entry);
     const rect = entry.item.getBoundingClientRect();
-    const panelRight = window.innerWidth <= 900 ? 250 : 344;
+    const panelRight = window.innerWidth <= 900 ? 286 : 368;
     variantPicker.style.left = `${panelRight}px`;
     variantPicker.style.top = `${Math.min(rect.top, window.innerHeight - 150)}px`;
     variantPicker.classList.remove('hidden');
