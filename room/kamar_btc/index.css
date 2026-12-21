@@ -278,18 +278,18 @@ body {
   top: 28px;
   right: 22px;
   width: 274px;
-  min-height: 220px;
+  min-height: 180px;
   z-index: 28;
   padding: 24px 16px 16px;
   border-radius: 10px 14px 12px 10px;
-  background-color: #fcf6e8;
+  background-color: #fffbf2;
   background-image: repeating-linear-gradient(to bottom,
       transparent 0,
       transparent 23px,
-      rgba(182, 168, 142, 0.2) 24px);
-  border: 1.5px solid #e4d8be;
-  box-shadow: 0 12px 28px rgba(42, 46, 38, 0.18), 0 2px 0 #e6dcc6;
-  color: #4a4033;
+      rgba(155, 180, 227, 0.22) 24px);
+  border: 1.5px solid #dce6f5;
+  color: #39485e;
+  font-family: 'Inter', system-ui, sans-serif;
   font-size: 12.5px;
   line-height: 1.45;
 }
@@ -301,11 +301,10 @@ body {
   transform: translateX(-50%) rotate(-1.5deg);
   padding: 5px 18px;
   border-radius: 6px;
-  background: #7ec792;
+  background: #7db8e8;
   color: #ffffff;
-  font: 800 12px/1 system-ui, -apple-system, sans-serif;
+  font: 800 12px/1 'Poppins', 'Inter', sans-serif;
   letter-spacing: 0.8px;
-  box-shadow: 0 3px 8px rgba(68, 118, 82, 0.25);
   user-select: none;
 }
 
@@ -329,17 +328,17 @@ body {
   height: 7px;
   margin-top: 6px;
   border-radius: 50%;
-  background: #75be89;
+  background: #7db8e8;
 }
 
 .guide-list kbd {
   display: inline-block;
   padding: 1px 5px;
   border-radius: 5px;
-  background: #efe6d2;
-  border: 1px solid #d5c6a7;
-  color: #3f362b;
-  font: 700 11px/1.25 system-ui, sans-serif;
+  background: #e9f2fe;
+  border: 1px solid #bfd6f4;
+  color: #2f4b70;
+  font: 700 11px/1.25 'Inter', sans-serif;
 }
 
 @media (max-width: 900px) {

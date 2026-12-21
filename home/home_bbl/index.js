@@ -343,6 +343,96 @@
 
     const clock = new THREE.Clock();
 
+    // Mini preview bubble
+    const previewCanvas = document.getElementById('bubbles-preview-canvas');
+    let previewRenderer = null;
+    let previewScene = null;
+    let previewCamera = null;
+    let previewBubbles = null;
+
+    if (previewCanvas) {
+      previewRenderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias: true, alpha: true });
+      previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      previewRenderer.setSize(221, 168, false);
+      previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
+
+      previewScene = new THREE.Scene();
+      previewCamera = new THREE.PerspectiveCamera(34, 221 / 168, 0.1, 50);
+      previewCamera.position.set(0, 0.95, 5.2);
+      previewCamera.lookAt(0, 0.78, 0);
+
+      previewScene.add(new THREE.AmbientLight(0xffffff, 0.95));
+      const pKey = new THREE.DirectionalLight(0xfff7e6, 1.35);
+      pKey.position.set(3, 5, 4);
+      previewScene.add(pKey);
+      const pFill = new THREE.DirectionalLight(0xd9eeff, 0.65);
+      pFill.position.set(-3, 2, -2);
+      previewScene.add(pFill);
+
+      previewBubbles = createBubbles();
+      previewBubbles.scale.setScalar(0.84);
+      previewBubbles.position.set(0, -0.35, 0);
+      previewScene.add(previewBubbles);
+    }
+
+    // Raycasting klik pada rumah untuk membuka popup profil & backstory
+    const modal = document.getElementById('house-modal');
+    const closeBtn = document.getElementById('modal-close-btn');
+    const cancelBtn = document.getElementById('modal-cancel-btn');
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = null;
+
+    function openHouseModal() {
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      controls.enabled = false;
+    }
+
+    function closeHouseModal() {
+      if (!modal) return;
+      modal.classList.add('hidden');
+      controls.enabled = true;
+    }
+
+    closeBtn?.addEventListener('click', closeHouseModal);
+    cancelBtn?.addEventListener('click', closeHouseModal);
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) closeHouseModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+        closeHouseModal();
+      }
+    });
+
+    function isHitHouse(clientX, clientY) {
+      if (!houseModel) return false;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      return raycaster.intersectObject(houseModel, true).length > 0;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button === 0) downPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (modal && !modal.classList.contains('hidden')) return;
+      renderer.domElement.style.cursor = isHitHouse(e.clientX, e.clientY) ? 'pointer' : 'grab';
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (e.button !== 0 || !downPos) return;
+      const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+      downPos = null;
+      if (dist < 6 && isHitHouse(e.clientX, e.clientY)) {
+        openHouseModal();
+      }
+    });
+
     function animate() {
       requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
@@ -353,6 +443,11 @@
       if (islandModel) {
         bubblesChar.position.y = bubblesBaseY + Math.sin(elapsed * 2.6) * 0.03;
         bubblesChar.rotation.y = bubblesBaseRotY + Math.sin(elapsed * 1.35) * 0.14;
+      }
+
+      if (previewRenderer && previewBubbles && modal && !modal.classList.contains('hidden')) {
+        previewBubbles.rotation.y = Math.sin(elapsed * 1.2) * 0.35;
+        previewRenderer.render(previewScene, previewCamera);
       }
 
       controls.update();

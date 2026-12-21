@@ -4,28 +4,77 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Room Interior</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; }
+    html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; }
     #canvas { display: block; cursor: grab; touch-action: none; }
     #canvas:active { cursor: grabbing; }
-    .guide-card {
+    .guide-note {
       position: fixed;
       left: 24px;
-      top: 20px;
-      width: 26vw;
-      min-width: 240px;
-      max-width: 360px;
-      height: 44vh;
-      min-height: 200px;
-      max-height: 360px;
-      background: rgba(255, 255, 255, 0.42);
-      border: none;
-      border-radius: 24px;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      padding: 18px 20px;
-      box-sizing: border-box;
+      top: 28px;
+      width: 274px;
+      min-height: 180px;
+      z-index: 28;
+      padding: 24px 16px 16px;
+      border-radius: 10px 14px 12px 10px;
+      background-color: #fffbf2;
+      background-image: repeating-linear-gradient(to bottom,
+          transparent 0,
+          transparent 23px,
+          rgba(155, 180, 227, 0.22) 24px);
+      border: 1.5px solid #dce6f5;
+      color: #39485e;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      line-height: 1.45;
       pointer-events: auto;
+      box-sizing: border-box;
+    }
+    .guide-ribbon {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      padding: 5px 18px;
+      border-radius: 6px;
+      background: #7db8e8;
+      color: #ffffff;
+      font: 800 12px/1 'Poppins', 'Inter', sans-serif;
+      letter-spacing: 0.8px;
+      user-select: none;
+    }
+    .guide-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 2px 0 0;
+      padding: 0;
+    }
+    .guide-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .guide-dot {
+      flex: 0 0 7px;
+      width: 7px;
+      height: 7px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: #7db8e8;
+    }
+    .guide-list kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #e9f2fe;
+      border: 1px solid #bfd6f4;
+      color: #2f4b70;
+      font: 700 11px/1.25 'Inter', sans-serif;
     }
     .overlay-box {
       position: fixed;
@@ -156,7 +205,14 @@
 <body>
   <canvas id="canvas"></canvas>
   <img id="cursor-preview" class="cursor-preview" alt="" />
-  <div id="guide-card" class="guide-card"></div>
+  <section id="guide-card" class="guide-note" aria-label="Panduan kontrol">
+    <div class="guide-ribbon">INSTRUKSI</div>
+    <ul class="guide-list">
+      <li><span class="guide-dot"></span><span>Drag furnitur dari katalog bawah ke dalam kamar.</span></li>
+      <li><span class="guide-dot"></span><span>Klik barang untuk geser, putar (<kbd>Q</kbd> / <kbd>E</kbd>), atau naik-turun (<kbd>R</kbd> / <kbd>F</kbd>).</span></li>
+      <li><span class="guide-dot"></span><span>Tekan <kbd>Del</kbd> untuk menghapus atau <kbd>Esc</kbd> untuk batal.</span></li>
+    </ul>
+  </section>
   <div id="overlay-box" class="overlay-box">
     <button id="tray-prev" class="tray-arrow hidden" type="button" aria-label="Geser kiri">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>

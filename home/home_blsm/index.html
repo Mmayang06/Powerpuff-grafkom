@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Home Pack – Alas Rumah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
   <script>
     if (!location.pathname.endsWith('/') && !location.pathname.endsWith('.html')) {
       location.replace(location.pathname + '/' + location.search + location.hash);
@@ -11,11 +14,64 @@
   </script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; }
     canvas { display: block; }
+    .guide-note {
+      position: fixed;
+      top: 28px;
+      right: 22px;
+      width: 274px;
+      z-index: 10;
+      padding: 24px 16px 16px;
+      border-radius: 10px 14px 12px 10px;
+      background-color: #fffbf2;
+      background-image: repeating-linear-gradient(to bottom,
+          transparent 0,
+          transparent 23px,
+          rgba(155, 180, 227, 0.22) 24px);
+      border: 1.5px solid #dce6f5;
+      color: #39485e;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      line-height: 1.45;
+      pointer-events: none;
+      user-select: none;
+    }
+    .guide-ribbon {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      padding: 5px 18px;
+      border-radius: 6px;
+      background: #7db8e8;
+      color: #ffffff;
+      font: 800 12px/1 'Poppins', 'Inter', sans-serif;
+      letter-spacing: 0.8px;
+      user-select: none;
+    }
+    .guide-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+    .guide-list li { display: flex; align-items: flex-start; gap: 8px; }
+    .guide-dot { flex: 0 0 7px; width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: #7db8e8; }
+    .guide-list kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #e9f2fe;
+      border: 1px solid #bfd6f4;
+      color: #2f4b70;
+      font: 700 11px/1.25 'Inter', sans-serif;
+    }
   </style>
 </head>
 <body>
+  <section class="guide-note" aria-label="Petunjuk kontrol">
+    <div class="guide-ribbon">PETUNJUK</div>
+    <ul class="guide-list">
+      <li><span class="guide-dot"></span><span><kbd>Drag</kbd> untuk memutar kamera dan <kbd>Scroll</kbd> untuk zoom.</span></li>
+      <li><span class="guide-dot"></span><span>Jelajahi taman dan rumah Blossom di atas pulau melayang.</span></li>
+    </ul>
+  </section>
   <script type="importmap">
     {
       "imports": {

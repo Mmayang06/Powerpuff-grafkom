@@ -1,16 +1,369 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Floating Island & Cute House</title>
+  <title>Rumah Bubbles - Floating Island</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; overflow: hidden; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
     canvas { display: block; }
+
+    .guide-note {
+      position: fixed;
+      top: 28px;
+      right: 22px;
+      width: 274px;
+      z-index: 10;
+      padding: 24px 16px 16px;
+      border-radius: 10px 14px 12px 10px;
+      background-color: #fffbf2;
+      background-image: repeating-linear-gradient(to bottom,
+          transparent 0,
+          transparent 23px,
+          rgba(155, 180, 227, 0.22) 24px);
+      border: 1.5px solid #dce6f5;
+      color: #39485e;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: 12.5px;
+      line-height: 1.45;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .guide-ribbon {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%) rotate(-1.5deg);
+      padding: 5px 18px;
+      border-radius: 6px;
+      background: #7db8e8;
+      color: #ffffff;
+      font: 800 12px/1 'Poppins', 'Inter', sans-serif;
+      letter-spacing: 0.8px;
+      user-select: none;
+    }
+
+    .guide-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .guide-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .guide-dot {
+      flex: 0 0 7px;
+      width: 7px;
+      height: 7px;
+      margin-top: 6px;
+      border-radius: 50%;
+      background: #7db8e8;
+    }
+
+    .guide-list kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #e9f2fe;
+      border: 1px solid #bfd6f4;
+      color: #2f4b70;
+      font: 700 11px/1.25 'Inter', sans-serif;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 48, 78, 0.48);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+      opacity: 0;
+    }
+
+    .profile-modal {
+      position: relative;
+      width: min(840px, 100%);
+      background-color: #fffbf2;
+      background-image: repeating-linear-gradient(to bottom,
+          transparent 0,
+          transparent 23px,
+          rgba(155, 180, 227, 0.16) 24px);
+      border: 1.5px solid #dce6f5;
+      border-radius: 16px;
+      padding: 22px 24px 20px;
+      color: #39485e;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1.5px solid #cfe4f7;
+      background: #ffffff;
+      color: #456891;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .modal-close:hover {
+      background: #e9f4ff;
+      transform: scale(1.06);
+    }
+
+    .modal-columns {
+      display: grid;
+      grid-template-columns: 245px 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .col-left {
+      background: #ffffff;
+      border: 1.5px solid #dce6f5;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .char-preview-wrap {
+      width: 100%;
+      height: 168px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 50% 42%, #eef8ff 0%, #cce9fb 100%);
+      overflow: hidden;
+      border: 1.5px solid #dce6f5;
+    }
+
+    #bubbles-preview-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .bio-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+
+    .bio-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: #f5f9ff;
+    }
+
+    .bio-label {
+      font-family: 'Poppins', 'Inter', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #5b8ec4;
+    }
+
+    .bio-value {
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      color: #39485e;
+      line-height: 1.3;
+    }
+
+    .col-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+
+    .story-badge {
+      align-self: flex-start;
+      padding: 4px 12px;
+      border-radius: 6px;
+      background: #7db8e8;
+      color: #ffffff;
+      font-family: 'Poppins', 'Inter', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+    }
+
+    .story-title {
+      font-family: 'Poppins', 'Inter', sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      color: #2c4362;
+      line-height: 1.25;
+    }
+
+    .story-text {
+      font-family: 'Inter', sans-serif;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #39485e;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1.5px dashed #dce6f5;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      padding: 11px 20px;
+      border-radius: 14px;
+      border: 2px solid #cfe4f7;
+      background: #ffffff;
+      color: #3f6087;
+      font-family: 'Poppins', 'Inter', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #eef6ff;
+    }
+
+    .btn-primary {
+      padding: 12px 24px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #6bb8eb 0%, #4b9cd8 100%);
+      color: #ffffff;
+      font-family: 'Poppins', 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+    }
+
+    @media (max-width: 720px) {
+      .modal-columns {
+        grid-template-columns: 1fr;
+      }
+      .modal-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        text-align: center;
+      }
+    }
   </style>
 </head>
 <body>
+  <section class="guide-note" aria-label="Petunjuk kontrol">
+    <div class="guide-ribbon">PETUNJUK</div>
+    <ul class="guide-list">
+      <li><span class="guide-dot"></span><span><kbd>Drag</kbd> untuk memutar kamera dan <kbd>Scroll</kbd> untuk zoom.</span></li>
+      <li><span class="guide-dot"></span><span><kbd>Klik</kbd> rumah biru untuk melihat profil &amp; backstory Bubbles.</span></li>
+    </ul>
+  </section>
+
+  <div id="house-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="story-title">
+    <div class="profile-modal">
+      <button type="button" id="modal-close-btn" class="modal-close" aria-label="Tutup">&times;</button>
+      <div class="modal-columns">
+        <div class="col-left">
+          <div class="char-preview-wrap">
+            <canvas id="bubbles-preview-canvas"></canvas>
+          </div>
+          <div class="bio-list">
+            <div class="bio-item">
+              <span class="bio-label">Nama</span>
+              <span class="bio-value">Bubbles</span>
+            </div>
+            <div class="bio-item">
+              <span class="bio-label">Warna Favorit</span>
+              <span class="bio-value">Biru Langit & Kuning Pastel</span>
+            </div>
+            <div class="bio-item">
+              <span class="bio-label">Hobi</span>
+              <span class="bio-value">Melukis, Bermain Musik & Merawat Boneka</span>
+            </div>
+            <div class="bio-item">
+              <span class="bio-label">Sifat</span>
+              <span class="bio-value">Ceria, Lembut, Kreatif & Penyayang</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <h2 id="story-title" class="story-title">Rumah Awan & Studio Seni Bubbles</h2>
+          <div class="story-text">
+            <p>
+              Di atas pulau melayang yang tenang jauh dari hiruk-pikuk Kota Townsville, Bubbles membangun pondok biru langit impiannya. Di halaman depan, ia menaruh kolam ikan kecil, ayunan kayu, dan karpet piknik untuk bersantai sambil menggambar pemandangan awan.
+            </p>
+            <p>
+              Walau tampak lembut dan ceria, Bubbles selalu penuh imajinasi. Ia ingin kamar tidurnya di dalam rumah ini terasa seperti dunia awan yang hangat—lengkap dengan kasur empuk, sudut melukis, meja rias pastel, dan rak penuh boneka kesayangannya.
+            </p>
+            <p>
+              Sekarang pondoknya sudah siap, tapi isi kamarnya masih menunggu sentuhanmu. Yuk masuk dan bantu Bubbles menata kamarnya!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="modal-cancel-btn" class="btn-secondary">Tutup</button>
+        <a href="../../room/kamar_bbl/index.html" class="btn-primary">Mulai Dekorasi Kamar &rarr;</a>
+      </div>
+    </div>
+  </div>
+
   <script type="importmap">
     {
       "imports": {

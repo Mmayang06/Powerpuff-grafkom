@@ -11,7 +11,7 @@ body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background: radial-gradient(circle at 50% 48%, #c9dcfa 0%, #ACC4F1 58%, #93b2ea 100%);
 }
 
@@ -290,8 +290,8 @@ body {
       transparent 23px,
       rgba(155, 180, 227, 0.22) 24px);
   border: 1.5px solid #dce6f5;
-  box-shadow: 0 12px 28px rgba(42, 64, 98, 0.18), 0 2px 0 #d5e1f2;
   color: #39485e;
+  font-family: 'Inter', system-ui, sans-serif;
   font-size: 12.5px;
   line-height: 1.45;
 }
@@ -305,9 +305,8 @@ body {
   border-radius: 6px;
   background: #7db8e8;
   color: #ffffff;
-  font: 800 12px/1 system-ui, -apple-system, sans-serif;
+  font: 800 12px/1 'Poppins', 'Inter', sans-serif;
   letter-spacing: 0.8px;
-  box-shadow: 0 3px 8px rgba(68, 108, 148, 0.28);
   user-select: none;
 }
 
@@ -363,4 +362,31 @@ body {
     width: 56px;
     height: 56px;
   }
+}
+
+.back-home-btn {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 20;
+  padding: 11px 18px;
+  border-radius: 10px 14px 12px 10px;
+  background-color: #fffbf2;
+  background-image: repeating-linear-gradient(to bottom,
+      transparent 0,
+      transparent 23px,
+      rgba(155, 180, 227, 0.22) 24px);
+  border: 1.5px solid #dce6f5;
+  color: #39485e;
+  font: 700 13px/1 'Poppins', 'Inter', sans-serif;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.back-home-btn:hover {
+  border-color: #7db8e8;
+  transform: translateY(-1px);
 }
