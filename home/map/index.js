@@ -8,6 +8,7 @@ import { buatSuasanaLangit } from './suasana.js';
 import { buatPulauTengah } from './tamanTengah.js';
 import { buatSemuaJembatan } from './jembatan.js';
 import { initStoryModal } from './story.js';
+import { setupProfessorGuide } from '../../characters/professorGuide.js';
 
 // setup renderer transparan biar background CSS kelihatan
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -128,6 +129,24 @@ export const { mapPathCurve } = buatSemuaJembatan(mapWorld, centerPos, ISLAND_CO
 // popup profil & story
 const storyModal = initStoryModal(controls);
 
+// Guide Professor Utonium di peta pulau
+const professorGuide = setupProfessorGuide({
+  position: 'bottom-left',
+  startOpen: true,
+  steps: [
+    {
+      badge: 'Professor Utonium',
+      text: 'Selamat datang di Pulau Powerpuff Girls! Aku Professor Utonium, pemandumu hari ini.',
+      pose: 'wave',
+    },
+    {
+      badge: 'Tips Peta',
+      text: 'Putar peta dengan drag, lalu klik salah satu pulau untuk mengenal karakter dan mendekorasi kamarnya!',
+      pose: 'point',
+    },
+  ],
+});
+
 // klik & hover pulau
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
@@ -193,5 +212,6 @@ function animate() {
   controls.update();
   renderer.render(scene, camera);
   storyModal.update(elapsed);
+  professorGuide.update(elapsed);
 }
 animate();
