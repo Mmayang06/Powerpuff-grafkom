@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import anime from 'https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.es.js';
 
-export function setupKatalog({ scene, camera, canvas, room, getDragApi }) {
+export function setupKatalog({ scene, camera, canvas, room, getDragApi, onAllPlaced }) {
+  const allEntries = [];
+  let alreadyCelebrated = false;
+
   const inventoryTray = document.getElementById('inventory-tray');
   const variantPicker = document.getElementById('variant-picker');
   const variantTitle = document.getElementById('variant-title');
@@ -351,6 +354,13 @@ export function setupKatalog({ scene, camera, canvas, room, getDragApi }) {
     dragApi.setSelectedModel(previewObj);
     pendingPlacement = null;
     canvas.style.cursor = '';
+
+    const total = allEntries.length;
+    const placed = allEntries.filter((e) => e.activeInstance).length;
+    if (total > 0 && placed === total && !alreadyCelebrated) {
+      alreadyCelebrated = true;
+      setTimeout(() => onAllPlaced?.(), 350);
+    }
   }
 
   function deletePlacedModel(model) {
@@ -456,6 +466,7 @@ export function setupKatalog({ scene, camera, canvas, room, getDragApi }) {
         if (entry.variants.length > 1) openVariantPicker(entry);
       });
       variantEntries.set(groupKey, entry);
+      allEntries.push(entry);
     }
 
     const entry = variantEntries.get(groupKey);
@@ -502,6 +513,7 @@ export function setupKatalog({ scene, camera, canvas, room, getDragApi }) {
       pendingTileDrag = { entry, variant, startX: e.clientX, startY: e.clientY };
     });
     placeGuideSilhouette(entry, variant);
+    allEntries.push(entry);
     return entry;
   }
 
@@ -560,5 +572,11 @@ export function setupKatalog({ scene, camera, canvas, room, getDragApi }) {
     placePendingAtPointer,
     cancelPendingPlacement,
     deletePlacedModel,
+    getProgress() {
+      return {
+        placed: allEntries.filter((e) => e.activeInstance).length,
+        total: allEntries.length,
+      };
+    },
   };
 }

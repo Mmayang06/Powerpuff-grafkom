@@ -75,8 +75,10 @@ export function createBubbles() {
         return kuncir;
     }
 
-    bubbles.add(buatKuncir(-1)); // Kuncir kiri
-    bubbles.add(buatKuncir(1));  // Kuncir kanan
+    const kuncirKiri = buatKuncir(-1);
+    const kuncirKanan = buatKuncir(1);
+    bubbles.add(kuncirKiri); // Kuncir kiri
+    bubbles.add(kuncirKanan); // Kuncir kanan
 
     // mata
     const grup_mata = new THREE.Group();
@@ -102,6 +104,9 @@ export function createBubbles() {
     const geo_kilau = new THREE.SphereGeometry(1.015, 48, 24, 0, Math.PI * 2, 0, 0.085);
     geo_kilau.rotateX(Math.PI / 2);
 
+    const starrySparkles = [];
+    const mat_bintang = new THREE.MeshBasicMaterial({ color: 0xFFE97D });
+
     function buatMata(sisi) {
         const mata = new THREE.Group();
         mata.rotation.set(0.06, sisi * 0.42, 0, 'YXZ');
@@ -118,7 +123,27 @@ export function createBubbles() {
         const kilau = new THREE.Mesh(geo_kilau, mat_putih);
         kilau.rotation.set(-0.04, -sisi * 0.06, 0);
 
-        mata.add(outline, sclera, iris, pupil, kilau);
+        // Bintang kilau di dalam mata saat ekspresi ceria
+        const starShape = new THREE.Shape();
+        for (let i = 0; i < 8; i++) {
+            const r = i % 2 === 0 ? 0.095 : 0.036;
+            const a = (i * Math.PI) / 4;
+            if (i === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+            else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        starShape.closePath();
+        const star = new THREE.Mesh(new THREE.ShapeGeometry(starShape), mat_bintang);
+        star.position.set(-sisi * 0.04, 0.06, 1.022);
+        star.visible = false;
+        starrySparkles.push(star);
+
+        const kilau2 = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), mat_putih);
+        kilau2.scale.set(1, 1, 0.25);
+        kilau2.position.set(sisi * 0.08, -0.07, 1.02);
+        kilau2.visible = false;
+        starrySparkles.push(kilau2);
+
+        mata.add(outline, sclera, iris, pupil, kilau, star, kilau2);
         return mata;
     }
 
@@ -162,8 +187,10 @@ export function createBubbles() {
         return tangan;
     }
 
-    bubbles.add(buatTangan(-1)); // Tangan kiri
-    bubbles.add(buatTangan(1));  // Tangan kanan
+    const tanganKiri = buatTangan(-1);
+    const tanganKanan = buatTangan(1);
+    bubbles.add(tanganKiri); // Tangan kiri
+    bubbles.add(tanganKanan); // Tangan kanan
 
     // kaki
     function buatKaki(sisi) {
@@ -190,8 +217,99 @@ export function createBubbles() {
         return kaki;
     }
 
-    bubbles.add(buatKaki(-1)); // Kaki kiri
-    bubbles.add(buatKaki(1));  // Kaki kanan
+    const kakiKiri = buatKaki(-1);
+    const kakiKanan = buatKaki(1);
+    bubbles.add(kakiKiri); // Kaki kiri (index 14)
+    bubbles.add(kakiKanan); // Kaki kanan (index 15)
+
+    // Elemen ekspresi ceria ditambahkan setelah index 0..15 agar urutan children tetap kompatibel
+    const mat_pipi = new THREE.MeshBasicMaterial({ color: 0xFF9EB5, transparent: true, opacity: 0.58 });
+    const geo_pipi = new THREE.SphereGeometry(0.16, 20, 16);
+    const pipiKiri = new THREE.Mesh(geo_pipi, mat_pipi);
+    pipiKiri.scale.set(1.25, 0.68, 0.22);
+    pipiKiri.position.set(-0.62, 0.48, 0.90);
+    pipiKiri.rotation.y = -0.52;
+    pipiKiri.visible = false;
+
+    const pipiKanan = new THREE.Mesh(geo_pipi, mat_pipi);
+    pipiKanan.scale.set(1.25, 0.68, 0.22);
+    pipiKanan.position.set(0.62, 0.48, 0.90);
+    pipiKanan.rotation.y = 0.52;
+    pipiKanan.visible = false;
+    bubbles.add(pipiKiri, pipiKanan);
+
+    const mulutSenangGroup = new THREE.Group();
+    mulutSenangGroup.position.set(0, 0.41, 1.04);
+    mulutSenangGroup.rotation.x = 0.22;
+
+    const smileShape = new THREE.Shape();
+    smileShape.moveTo(-0.15, 0.03);
+    smileShape.lineTo(0.15, 0.03);
+    smileShape.absarc(0, 0.03, 0.15, 0, Math.PI, true);
+    const smileOuter = new THREE.Mesh(
+        new THREE.ShapeGeometry(smileShape),
+        new THREE.MeshBasicMaterial({ color: 0x3B1A22, side: THREE.DoubleSide })
+    );
+    const tongueShape = new THREE.Shape();
+    tongueShape.absarc(0, -0.05, 0.085, 0, Math.PI, false);
+    tongueShape.closePath();
+    const tongue = new THREE.Mesh(
+        new THREE.ShapeGeometry(tongueShape),
+        new THREE.MeshBasicMaterial({ color: 0xFF7B9C, side: THREE.DoubleSide })
+    );
+    tongue.position.z = 0.005;
+    mulutSenangGroup.add(smileOuter, tongue);
+    mulutSenangGroup.visible = false;
+    bubbles.add(mulutSenangGroup);
+
+    bubbles.userData.setHappy = (aktif = true) => {
+        mulut.visible = !aktif;
+        mulutSenangGroup.visible = aktif;
+        pipiKiri.visible = aktif;
+        pipiKanan.visible = aktif;
+        starrySparkles.forEach((s) => {
+            s.visible = aktif;
+        });
+    };
+
+    bubbles.userData.updateHappy = (elapsed, active = true) => {
+        starrySparkles.forEach((star, idx) => {
+            const s = 1 + Math.sin(elapsed * 6.0 + idx * 1.4) * 0.18;
+            star.scale.setScalar(s);
+        });
+        if (!active) {
+            tanganKiri.position.set(-0.46, -0.58, 0.02);
+            tanganKanan.position.set(0.46, -0.58, 0.02);
+            tanganKiri.rotation.set(0, 0, -0.42);
+            tanganKanan.rotation.set(0, 0, 0.42);
+            kakiKiri.position.y = 0;
+            kakiKanan.position.y = 0;
+            kakiKiri.rotation.x = 0;
+            kakiKanan.rotation.x = 0;
+            kuncirKiri.position.y = 0;
+            kuncirKanan.position.y = 0;
+            return;
+        }
+        // Tangan terangkat ke atas sambil melambai ceria
+        const wave = Math.sin(elapsed * 9.5);
+        tanganKiri.position.set(-0.56, -0.26, 0.08);
+        tanganKanan.position.set(0.56, -0.26, 0.08);
+        tanganKiri.rotation.set(-0.35, 0, -2.35 + wave * 0.34);
+        tanganKanan.rotation.set(-0.35, 0, 2.35 + wave * 0.34);
+
+        // Kaki menendang / melompat bergantian dengan semangat
+        const kickL = Math.max(0, Math.sin(elapsed * 16));
+        const kickR = Math.max(0, -Math.sin(elapsed * 16));
+        kakiKiri.position.y = kickL * 0.14;
+        kakiKanan.position.y = kickR * 0.14;
+        kakiKiri.rotation.x = -kickL * 0.35;
+        kakiKanan.rotation.x = -kickR * 0.35;
+
+        // Kuncir rambut ikut memantul ceria
+        const bounce = Math.abs(Math.sin(elapsed * 16));
+        kuncirKiri.position.y = bounce * 0.09;
+        kuncirKanan.position.y = bounce * 0.09;
+    };
 
     return bubbles;
 }
