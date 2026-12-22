@@ -4,47 +4,6 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createBlossom } from '../../characters/blossom.js';
 import { createFlyingTransition } from './transition.js';
 
-// Renderer
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-document.body.appendChild(renderer.domElement);
-
-// Scene
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xdbe9f4);
-
-// Kamera & kontrol orbit
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
-camera.position.set(16, 11, 18);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.target.set(0, 2.2, 0);
-controls.update();
-
-// Pencahayaan
-scene.add(new THREE.AmbientLight(0xffffff, 0.78));
-scene.add(new THREE.HemisphereLight(0xfff5fa, 0x7ab87f, 0.5));
-
-const sun = new THREE.DirectionalLight(0xfff5e4, 1.65);
-sun.position.set(10, 15, 10);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -8.5;
-sun.shadow.camera.right = 8.5;
-sun.shadow.camera.top = 8.5;
-sun.shadow.camera.bottom = -8.5;
-scene.add(sun);
-
-// Grup utama pulau melayang & rumah agar mengambang bersama
-const floatingGroup = new THREE.Group();
-scene.add(floatingGroup);
-let updateBlossom = null;
-
-// Memuat alas pulau melayang (little_floating_island.glb), rumah (house.gltf), dan batu taman
-const gltfLoader = new GLTFLoader();
-
 // Helper untuk mewarnai satu sel pada grid 8x4 tekstur tanpa mengganggu sel lain
 function recolorCell(d, w, h, col, row, tr, tg, tb, base = 200) {
   const xStart = Math.floor(w * col / 8);
@@ -117,38 +76,10 @@ function makePinkDoorTexture(tex) {
   return newTex;
 }
 
-let houseModel = null;
-const flyingTransition = createFlyingTransition();
-const clickRaycaster = new THREE.Raycaster();
-const clickPointer = new THREE.Vector2();
-let downX = 0;
-let downY = 0;
-
-function isPointerOnHouse(e) {
-  if (!houseModel) return false;
-  const rect = renderer.domElement.getBoundingClientRect();
-  clickPointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  clickPointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  clickRaycaster.setFromCamera(clickPointer, camera);
-  return clickRaycaster.intersectObject(houseModel, true).length > 0;
-}
-
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  downX = e.clientX;
-  downY = e.clientY;
-});
-
-renderer.domElement.addEventListener('pointermove', (e) => {
-  renderer.domElement.style.cursor = isPointerOnHouse(e) ? 'pointer' : '';
-});
-
-renderer.domElement.addEventListener('pointerup', (e) => {
-  if (e.button !== 0) return;
-  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
-  if (isPointerOnHouse(e)) {
-    flyingTransition.play('../../room/kamar_blsm/index.html');
-  }
-});
+// Pulau melayang lengkap Blossom (bisa dipanggil langsung dari map)
+export function createBlossomIsland(gltfLoader = new GLTFLoader(), onHouseLoaded = null) {
+const floatingGroup = new THREE.Group();
+let updateBlossom = null;
 
 function loadHomeModel(file, x = 0, z = 0, rotY = 0, pinkWall = false, scale = 1, getSurfaceY = null) {
   gltfLoader.load('../../template/Home_Pack/Assets/gltf/' + file, (gltf) => {
@@ -179,7 +110,7 @@ function loadHomeModel(file, x = 0, z = 0, rotY = 0, pinkWall = false, scale = 1
     const ySurface = getSurfaceY ? getSurfaceY(x, z, size.x * 0.4, size.z * 0.4) : 0;
     model.position.set(x, ySurface - box.min.y - 0.04, z);
     floatingGroup.add(model);
-    if (file === 'house.gltf') houseModel = model;
+    if (file === 'house.gltf') onHouseLoaded?.(model);
   });
 }
 
@@ -219,8 +150,8 @@ gltfLoader.load('../../template/blsm/home/little_floating_island.glb', (gltf) =>
 
   const grassObj = islandModel.getObjectByName('Object_5') || islandModel;
   const grassBox = new THREE.Box3().setFromObject(grassObj);
-  const grassMinY = grassBox.min.y;
-  const grassMaxY = grassBox.max.y;
+  const grassMinY = floatingGroup.worldToLocal(new THREE.Vector3(0, grassBox.min.y, 0)).y;
+  const grassMaxY = floatingGroup.worldToLocal(new THREE.Vector3(0, grassBox.max.y, 0)).y;
 
   const groundRay = new THREE.Raycaster();
   const downVec = new THREE.Vector3(0, -1, 0);
@@ -569,6 +500,76 @@ gltfLoader.load('../../template/blsm/home/little_floating_island.glb', (gltf) =>
   floatingGroup.position.y = savedFloatY;
 });
 
+floatingGroup.userData.update = (elapsed) => updateBlossom?.(elapsed);
+return floatingGroup;
+}
+
+if (!document.body.dataset.mapPage) {
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdbe9f4);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(16, 11, 18);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 2.2, 0);
+controls.update();
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+scene.add(new THREE.HemisphereLight(0xfff5fa, 0x7ab87f, 0.5));
+
+const sun = new THREE.DirectionalLight(0xfff5e4, 1.65);
+sun.position.set(10, 15, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -8.5;
+sun.shadow.camera.right = 8.5;
+sun.shadow.camera.top = 8.5;
+sun.shadow.camera.bottom = -8.5;
+scene.add(sun);
+
+let houseModel = null;
+const floatingGroup = createBlossomIsland(new GLTFLoader(), (m) => { houseModel = m; });
+scene.add(floatingGroup);
+
+const flyingTransition = createFlyingTransition();
+const clickRaycaster = new THREE.Raycaster();
+const clickPointer = new THREE.Vector2();
+let downX = 0;
+let downY = 0;
+
+function isPointerOnHouse(e) {
+  if (!houseModel) return false;
+  const rect = renderer.domElement.getBoundingClientRect();
+  clickPointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  clickPointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  clickRaycaster.setFromCamera(clickPointer, camera);
+  return clickRaycaster.intersectObject(houseModel, true).length > 0;
+}
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  downX = e.clientX;
+  downY = e.clientY;
+});
+
+renderer.domElement.addEventListener('pointermove', (e) => {
+  renderer.domElement.style.cursor = isPointerOnHouse(e) ? 'pointer' : '';
+});
+
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (e.button !== 0) return;
+  if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+  if (isPointerOnHouse(e)) {
+    flyingTransition.play('../../room/kamar_blsm/index.html');
+  }
+});
+
 // Menyesuaikan ukuran layar saat window di-resize
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -583,8 +584,9 @@ function animate() {
   requestAnimationFrame(animate);
   const elapsed = clock.getElapsedTime();
   floatingGroup.position.y = Math.sin(elapsed * 1.5) * 0.22;
-  updateBlossom?.(elapsed);
+  floatingGroup.userData.update?.(elapsed);
   controls.update();
   renderer.render(scene, camera);
 }
 animate();
+}

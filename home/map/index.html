@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Map</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="index.css" />
+</head>
+<body data-map-page="true">
+  <div class="ppg-sky-bg" aria-hidden="true">
+    <!-- cahaya matahari pastel lembut di langit atas -->
+    <div class="sky-sun-glow"></div>
+
+    <!-- hati pastel melayang -->
+    <svg class="sky-deco heart h1" viewBox="0 0 64 60" fill="currentColor"><path d="M32 54 C32 54 6 38 6 19 C6 9 14 3 22 3 C27 3 31 6 32 10 C33 6 37 3 42 3 C50 3 58 9 58 19 C58 38 32 54 32 54 Z"/></svg>
+    <svg class="sky-deco heart h2" viewBox="0 0 64 60" fill="currentColor"><path d="M32 54 C32 54 6 38 6 19 C6 9 14 3 22 3 C27 3 31 6 32 10 C33 6 37 3 42 3 C50 3 58 9 58 19 C58 38 32 54 32 54 Z"/></svg>
+    <svg class="sky-deco heart h3" viewBox="0 0 64 60" fill="currentColor"><path d="M32 54 C32 54 6 38 6 19 C6 9 14 3 22 3 C27 3 31 6 32 10 C33 6 37 3 42 3 C50 3 58 9 58 19 C58 38 32 54 32 54 Z"/></svg>
+    <svg class="sky-deco heart h4" viewBox="0 0 64 60" fill="currentColor"><path d="M32 54 C32 54 6 38 6 19 C6 9 14 3 22 3 C27 3 31 6 32 10 C33 6 37 3 42 3 C50 3 58 9 58 19 C58 38 32 54 32 54 Z"/></svg>
+    <svg class="sky-deco heart h5" viewBox="0 0 64 60" fill="currentColor"><path d="M32 54 C32 54 6 38 6 19 C6 9 14 3 22 3 C27 3 31 6 32 10 C33 6 37 3 42 3 C50 3 58 9 58 19 C58 38 32 54 32 54 Z"/></svg>
+    <svg class="sky-deco heart h6" viewBox="0 0 64 60" fill="currentColor"><path d="M32 54 C32 54 6 38 6 19 C6 9 14 3 22 3 C27 3 31 6 32 10 C33 6 37 3 42 3 C50 3 58 9 58 19 C58 38 32 54 32 54 Z"/></svg>
+
+    <!-- kilau bintang 4 ujung -->
+    <svg class="sky-deco star4 s1" viewBox="0 0 40 40" fill="currentColor"><path d="M20 2 Q22 18 38 20 Q22 22 20 38 Q18 22 2 20 Q18 18 20 2 Z"/></svg>
+    <svg class="sky-deco star4 s2" viewBox="0 0 40 40" fill="currentColor"><path d="M20 2 Q22 18 38 20 Q22 22 20 38 Q18 22 2 20 Q18 18 20 2 Z"/></svg>
+    <svg class="sky-deco star4 s3" viewBox="0 0 40 40" fill="currentColor"><path d="M20 2 Q22 18 38 20 Q22 22 20 38 Q18 22 2 20 Q18 18 20 2 Z"/></svg>
+    <svg class="sky-deco star4 s4" viewBox="0 0 40 40" fill="currentColor"><path d="M20 2 Q22 18 38 20 Q22 22 20 38 Q18 22 2 20 Q18 18 20 2 Z"/></svg>
+    <svg class="sky-deco star4 s5" viewBox="0 0 40 40" fill="currentColor"><path d="M20 2 Q22 18 38 20 Q22 22 20 38 Q18 22 2 20 Q18 18 20 2 Z"/></svg>
+    <svg class="sky-deco star4 s6" viewBox="0 0 40 40" fill="currentColor"><path d="M20 2 Q22 18 38 20 Q22 22 20 38 Q18 22 2 20 Q18 18 20 2 Z"/></svg>
+
+    <!-- bintang tipis 8 garis -->
+    <svg class="sky-deco star8 b1" viewBox="0 0 48 48" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="24" y1="4" x2="24" y2="44"/><line x1="4" y1="24" x2="44" y2="24"/><line x1="11" y1="11" x2="37" y2="37"/><line x1="37" y1="11" x2="11" y2="37"/></svg>
+    <svg class="sky-deco star8 b2" viewBox="0 0 48 48" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="24" y1="4" x2="24" y2="44"/><line x1="4" y1="24" x2="44" y2="24"/><line x1="11" y1="11" x2="37" y2="37"/><line x1="37" y1="11" x2="11" y2="37"/></svg>
+    <svg class="sky-deco star8 b3" viewBox="0 0 48 48" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="24" y1="4" x2="24" y2="44"/><line x1="4" y1="24" x2="44" y2="24"/><line x1="11" y1="11" x2="37" y2="37"/><line x1="37" y1="11" x2="11" y2="37"/></svg>
+
+    <!-- titik kilau kecil -->
+    <span class="sky-dot d1"></span>
+    <span class="sky-dot d2"></span>
+    <span class="sky-dot d3"></span>
+    <span class="sky-dot d4"></span>
+    <span class="sky-dot d5"></span>
+  </div>
+
+  <div class="map-title">Peta Pulau Powerpuff Girls</div>
+
+  <section class="guide-note" aria-label="Petunjuk peta">
+    <div class="guide-ribbon">PETUNJUK</div>
+    <ul class="guide-list">
+      <li><span class="guide-dot"></span><span><kbd>Drag</kbd> untuk memutar peta.</span></li>
+      <li><span class="guide-dot"></span><span><kbd>Klik</kbd> pulau atau rumah untuk melihat profil &amp; masuk ke kamar.</span></li>
+    </ul>
+  </section>
+
+  <div id="house-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="story-title">
+    <div id="profile-modal" class="profile-modal">
+      <button type="button" id="modal-close-btn" class="modal-close" aria-label="Tutup">&times;</button>
+      <div class="modal-columns">
+        <div class="col-left">
+          <div class="char-preview-wrap">
+            <canvas id="char-preview-canvas"></canvas>
+          </div>
+          <div class="bio-list">
+            <div class="bio-item">
+              <span class="bio-label">Nama</span>
+              <span id="bio-name" class="bio-value"></span>
+            </div>
+            <div class="bio-item">
+              <span class="bio-label">Warna Favorit</span>
+              <span id="bio-color" class="bio-value"></span>
+            </div>
+            <div class="bio-item">
+              <span class="bio-label">Hobi</span>
+              <span id="bio-hobby" class="bio-value"></span>
+            </div>
+            <div class="bio-item">
+              <span class="bio-label">Sifat</span>
+              <span id="bio-trait" class="bio-value"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-right">
+          <h2 id="story-title" class="story-title"></h2>
+          <div id="story-text" class="story-text"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="modal-cancel-btn" class="btn-secondary">Tutup</button>
+        <a id="modal-room-link" href="#" class="btn-primary">Mulai Dekorasi Kamar &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="ppg-transition" class="ppg-transition">
+    <canvas id="ppg-transition-canvas"></canvas>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="./index.js"></script>
+</body>
+</html>

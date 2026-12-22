@@ -3,46 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createButtercup } from '../../characters/buttercup.js';
-
-// Renderer
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-document.body.appendChild(renderer.domElement);
-
-// Scene
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xdcf2e4);
-
-// Kamera
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
-camera.position.set(10.0, 6.4, 12.6);
-
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
-controls.target.set(0, 1.1, 0);
-controls.update();
-
-// Pencahayaan
-scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-scene.add(new THREE.HemisphereLight(0xeefcf2, 0x6ea872, 0.55));
-
-const sun = new THREE.DirectionalLight(0xfff5e4, 1.65);
-sun.position.set(10, 15, 10);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -6.2;
-sun.shadow.camera.right = 6.2;
-sun.shadow.camera.top = 6.2;
-sun.shadow.camera.bottom = -6.2;
-scene.add(sun);
-
-// Grup utama pulau & rumah
-const floatingGroup = new THREE.Group();
-scene.add(floatingGroup);
+import { createFlyingTransition } from '../home_blsm/transition.js';
 
 function prepShadows(obj) {
   obj.traverse((child) => {
@@ -55,7 +16,7 @@ function prepShadows(obj) {
 }
 
 // Rumah Buttercup
-function createButtercupHouse() {
+export function createButtercupHouse() {
   const house = new THREE.Group();
 
   function createSidingTexture() {
@@ -898,7 +859,7 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
       const r = d[i], g = d[i + 1], b = d[i + 2];
       if (b > r + 20 && b > g) {
         const shade = (r + g + b) / (3 * 165);
-        d[i]     = Math.min(255, Math.round(212 * shade));
+        d[i] = Math.min(255, Math.round(212 * shade));
         d[i + 1] = Math.min(255, Math.round(163 * shade));
         d[i + 2] = Math.min(255, Math.round(115 * shade));
       }
@@ -1076,230 +1037,284 @@ function createButtercupYard(gltfLoader, getGroundY, parentGroup) {
   return yard;
 }
 
-// Pulau melayang
-const house = createButtercupHouse();
-floatingGroup.add(house);
+// Pulau melayang lengkap Buttercup (bisa dipanggil langsung dari map)
+export function createButtercupIsland(gltfLoader = new GLTFLoader()) {
+  const floatingGroup = new THREE.Group();
+  const house = createButtercupHouse();
+  floatingGroup.add(house);
+  let yard = null;
 
-const gltfLoader = new GLTFLoader();
-let yard = null;
+  gltfLoader.load('../../template/btc/home/little_floating_island.glb', (gltf) => {
+    const islandModel = gltf.scene;
 
-gltfLoader.load('../../template/btc/home/little_floating_island.glb', (gltf) => {
-  const islandModel = gltf.scene;
-
-  const builtInToRemove = new Set([
-    'Cube.001_1', 'Cube.002_2', 'Cube.003_3', 'Cube.004_4',
-    'Object_7', 'Object_8', 'Object_10', 'Object_12', 'Object_14',
-    'Cube.008_8', 'Cube.007_7', 'Object_21', 'Object_23', 'Object_24',
-    'Cube.006_6', 'Object_16', 'Cube.005_5', 'Object_18', 'Object_19',
-  ]);
-  const toRemove = [];
-  islandModel.traverse((child) => {
-    if (builtInToRemove.has(child.name)) {
-      toRemove.push(child);
-    }
-  });
-  toRemove.forEach((node) => node.removeFromParent());
-
-  const box = new THREE.Box3().setFromObject(islandModel);
-  const size = box.getSize(new THREE.Vector3());
-  const scale = 8.8 / Math.max(size.x, size.z);
-  islandModel.scale.setScalar(scale);
-
-  islandModel.updateMatrixWorld(true);
-  const scaledBox = new THREE.Box3().setFromObject(islandModel);
-  const center = scaledBox.getCenter(new THREE.Vector3());
-  islandModel.position.sub(center);
-
-  islandModel.traverse((child) => {
-    if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
-      if (child.material?.name === 'Material.003') {
-        child.material.color.setHex(0x7BD174);
+    const builtInToRemove = new Set([
+      'Cube.001_1', 'Cube.002_2', 'Cube.003_3', 'Cube.004_4',
+      'Object_7', 'Object_8', 'Object_10', 'Object_12', 'Object_14',
+      'Cube.008_8', 'Cube.007_7', 'Object_21', 'Object_23', 'Object_24',
+      'Cube.006_6', 'Object_16', 'Cube.005_5', 'Object_18', 'Object_19',
+    ]);
+    const toRemove = [];
+    islandModel.traverse((child) => {
+      if (builtInToRemove.has(child.name)) {
+        toRemove.push(child);
       }
+    });
+    toRemove.forEach((node) => node.removeFromParent());
+
+    const box = new THREE.Box3().setFromObject(islandModel);
+    const size = box.getSize(new THREE.Vector3());
+    const scale = 8.8 / Math.max(size.x, size.z);
+    islandModel.scale.setScalar(scale);
+
+    islandModel.updateMatrixWorld(true);
+    const scaledBox = new THREE.Box3().setFromObject(islandModel);
+    const center = scaledBox.getCenter(new THREE.Vector3());
+    islandModel.position.sub(center);
+
+    islandModel.traverse((child) => {
+      if (child.isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if (child.material?.name === 'Material.003') {
+          child.material = child.material.clone();
+          child.material.color.setHex(0x7BD174);
+        }
+      }
+    });
+
+    floatingGroup.add(islandModel);
+    const savedFloatY = floatingGroup.position.y;
+    floatingGroup.position.y = 0;
+    floatingGroup.updateMatrixWorld(true);
+
+    const grassObj = islandModel.getObjectByName('Object_5') || islandModel;
+    const grassBox = new THREE.Box3().setFromObject(grassObj);
+    const grassCenter = floatingGroup.worldToLocal(grassBox.getCenter(new THREE.Vector3()));
+    const grassLocalMinY = floatingGroup.worldToLocal(new THREE.Vector3(0, grassBox.min.y, 0)).y;
+    const grassLocalMaxY = floatingGroup.worldToLocal(new THREE.Vector3(0, grassBox.max.y, 0)).y;
+
+    const groundRay = new THREE.Raycaster();
+    const downVec = new THREE.Vector3(0, -1, 0);
+    const sampleY = (px, pz) => {
+      floatingGroup.updateMatrixWorld(true);
+      const rayOrigin = floatingGroup.localToWorld(new THREE.Vector3(px, grassLocalMaxY + 2, pz));
+      groundRay.set(rayOrigin, downVec);
+      const hits = groundRay.intersectObject(grassObj, true);
+      return hits.length > 0
+        ? floatingGroup.worldToLocal(hits[0].point.clone()).y
+        : grassLocalMinY;
+    };
+
+    const getGroundY = (px, pz, halfW = 0, halfD = 0) => {
+      const samples = [sampleY(px, pz)];
+      if (halfW > 0 || halfD > 0) {
+        samples.push(
+          sampleY(px - halfW, pz - halfD),
+          sampleY(px + halfW, pz - halfD),
+          sampleY(px - halfW, pz + halfD),
+          sampleY(px + halfW, pz + halfD)
+        );
+      }
+      return Math.min(...samples);
+    };
+
+    const rawHouseBox = new THREE.Box3().setFromObject(house);
+    const rawHouseSize = rawHouseBox.getSize(new THREE.Vector3());
+    const houseScale = 3.05 / Math.max(rawHouseSize.x, rawHouseSize.z);
+    house.scale.setScalar(houseScale);
+
+    house.updateMatrixWorld(true);
+    const houseBox = new THREE.Box3().setFromObject(house);
+    const houseCenter = floatingGroup.worldToLocal(houseBox.getCenter(new THREE.Vector3()));
+    const houseMinY = floatingGroup.worldToLocal(new THREE.Vector3(0, houseBox.min.y, 0)).y;
+    const houseSize = houseBox.getSize(new THREE.Vector3());
+    const targetX = grassCenter.x - 0.14;
+    const targetZ = grassCenter.z - 0.16;
+    const houseGroundY = getGroundY(targetX, targetZ, houseSize.x * 0.42, houseSize.z * 0.42);
+
+    house.position.set(
+      targetX - houseCenter.x,
+      houseGroundY - houseMinY - 0.03,
+      targetZ - houseCenter.z
+    );
+    house.userData.attachPoolPatio?.();
+    floatingGroup.position.y = savedFloatY;
+
+    yard = createButtercupYard(gltfLoader, getGroundY, floatingGroup);
+  });
+
+  floatingGroup.userData.house = house;
+  floatingGroup.userData.update = (elapsed) => {
+    house.userData.update?.(elapsed);
+    yard?.userData.update?.(elapsed);
+  };
+  return floatingGroup;
+}
+
+if (!document.body.dataset.mapPage) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  document.body.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xdcf2e4);
+
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.set(10.0, 6.4, 12.6);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.target.set(0, 1.1, 0);
+  controls.update();
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+  scene.add(new THREE.HemisphereLight(0xeefcf2, 0x6ea872, 0.55));
+
+  const sun = new THREE.DirectionalLight(0xfff5e4, 1.65);
+  sun.position.set(10, 15, 10);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -6.2;
+  sun.shadow.camera.right = 6.2;
+  sun.shadow.camera.top = 6.2;
+  sun.shadow.camera.bottom = -6.2;
+  scene.add(sun);
+
+  const floatingGroup = createButtercupIsland(new GLTFLoader());
+  const house = floatingGroup.userData.house;
+  scene.add(floatingGroup);
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // preview mini karakter Buttercup di dalam popup profil
+  const previewCanvas = document.getElementById('buttercup-preview-canvas');
+  let previewRenderer = null;
+  let previewScene = null;
+  let previewCamera = null;
+  let previewButtercup = null;
+
+  if (previewCanvas) {
+    previewRenderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias: true, alpha: true });
+    previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    previewRenderer.setSize(221, 168, false);
+    previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    previewScene = new THREE.Scene();
+    previewCamera = new THREE.PerspectiveCamera(34, 221 / 168, 0.1, 50);
+    previewCamera.position.set(0, 0.15, 5.2);
+    previewCamera.lookAt(0, 0, 0);
+
+    previewScene.add(new THREE.AmbientLight(0xffffff, 0.95));
+    const pKey = new THREE.DirectionalLight(0xfff7e6, 1.35);
+    pKey.position.set(3, 5, 4);
+    previewScene.add(pKey);
+    const pFill = new THREE.DirectionalLight(0xdff7e6, 0.65);
+    pFill.position.set(-3, 2, -2);
+    previewScene.add(pFill);
+
+    const rawButtercup = createButtercup();
+    const pRawBox = new THREE.Box3().setFromObject(rawButtercup);
+    const pRawSize = pRawBox.getSize(new THREE.Vector3());
+    rawButtercup.scale.setScalar(2.45 / (pRawSize.y || 1));
+    rawButtercup.updateMatrixWorld(true);
+    const pBox = new THREE.Box3().setFromObject(rawButtercup);
+    const pCenter = pBox.getCenter(new THREE.Vector3());
+    rawButtercup.position.sub(pCenter);
+
+    previewButtercup = new THREE.Group();
+    previewButtercup.add(rawButtercup);
+    previewScene.add(previewButtercup);
+  }
+
+  // klik rumah buat buka popup profil & tombol masuk ke kamar
+  const modal = document.getElementById('house-modal');
+  const closeBtn = document.getElementById('modal-close-btn');
+  const cancelBtn = document.getElementById('modal-cancel-btn');
+  const roomLink = document.getElementById('modal-room-link');
+  const flyingTransition = createFlyingTransition();
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let downPos = null;
+
+  function openHouseModal() {
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    controls.enabled = false;
+  }
+
+  function closeHouseModal() {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    controls.enabled = true;
+  }
+
+  closeBtn?.addEventListener('click', closeHouseModal);
+  cancelBtn?.addEventListener('click', closeHouseModal);
+  roomLink?.addEventListener('click', (e) => {
+    e.preventDefault();
+    closeHouseModal();
+    flyingTransition.play(roomLink.getAttribute('href'));
+  });
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeHouseModal();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+      closeHouseModal();
     }
   });
 
-  floatingGroup.add(islandModel);
-  const savedFloatY = floatingGroup.position.y;
-  floatingGroup.position.y = 0;
-  floatingGroup.updateMatrixWorld(true);
+  function isHitHouse(clientX, clientY) {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.intersectObject(house, true).length > 0;
+  }
 
-  const grassObj = islandModel.getObjectByName('Object_5') || islandModel;
-  const grassBox = new THREE.Box3().setFromObject(grassObj);
-  const grassCenter = grassBox.getCenter(new THREE.Vector3());
-  const grassLocalMinY = grassBox.min.y;
-  const grassLocalMaxY = grassBox.max.y;
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    if (e.button === 0) downPos = { x: e.clientX, y: e.clientY };
+  });
 
-  const groundRay = new THREE.Raycaster();
-  const downVec = new THREE.Vector3(0, -1, 0);
-  const sampleY = (px, pz) => {
-    floatingGroup.updateMatrixWorld(true);
-    const rayOrigin = floatingGroup.localToWorld(new THREE.Vector3(px, grassLocalMaxY + 2, pz));
-    groundRay.set(rayOrigin, downVec);
-    const hits = groundRay.intersectObject(grassObj, true);
-    return hits.length > 0
-      ? floatingGroup.worldToLocal(hits[0].point.clone()).y
-      : grassLocalMinY;
-  };
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    if (modal && !modal.classList.contains('hidden')) return;
+    renderer.domElement.style.cursor = isHitHouse(e.clientX, e.clientY) ? 'pointer' : 'grab';
+  });
 
-  const getGroundY = (px, pz, halfW = 0, halfD = 0) => {
-    const samples = [sampleY(px, pz)];
-    if (halfW > 0 || halfD > 0) {
-      samples.push(
-        sampleY(px - halfW, pz - halfD),
-        sampleY(px + halfW, pz - halfD),
-        sampleY(px - halfW, pz + halfD),
-        sampleY(px + halfW, pz + halfD)
-      );
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (e.button !== 0 || !downPos) return;
+    const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+    downPos = null;
+    if (dist < 6 && isHitHouse(e.clientX, e.clientY)) {
+      openHouseModal();
     }
-    return Math.min(...samples);
-  };
+  });
 
-  const rawHouseBox = new THREE.Box3().setFromObject(house);
-  const rawHouseSize = rawHouseBox.getSize(new THREE.Vector3());
-  const houseScale = 3.05 / Math.max(rawHouseSize.x, rawHouseSize.z);
-  house.scale.setScalar(houseScale);
+  const clock = new THREE.Clock();
 
-  house.updateMatrixWorld(true);
-  const houseBox = new THREE.Box3().setFromObject(house);
-  const houseCenter = houseBox.getCenter(new THREE.Vector3());
-  const houseSize = houseBox.getSize(new THREE.Vector3());
-  const targetX = grassCenter.x - 0.14;
-  const targetZ = grassCenter.z - 0.16;
-  const houseGroundY = getGroundY(targetX, targetZ, houseSize.x * 0.42, houseSize.z * 0.42);
+  function animate() {
+    requestAnimationFrame(animate);
+    const elapsed = clock.getElapsedTime();
 
-  house.position.set(
-    targetX - houseCenter.x,
-    houseGroundY - houseBox.min.y - 0.03,
-    targetZ - houseCenter.z
-  );
-  house.userData.attachPoolPatio?.();
-  floatingGroup.position.y = savedFloatY;
+    floatingGroup.position.y = Math.sin(elapsed * 1.5) * 0.25;
+    floatingGroup.userData.update?.(elapsed);
 
-  yard = createButtercupYard(gltfLoader, getGroundY, floatingGroup);
-});
+    if (previewRenderer && previewButtercup && modal && !modal.classList.contains('hidden')) {
+      previewButtercup.rotation.y = Math.sin(elapsed * 1.2) * 0.35;
+      previewRenderer.render(previewScene, previewCamera);
+    }
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-// preview mini karakter Buttercup di dalam popup profil
-const previewCanvas = document.getElementById('buttercup-preview-canvas');
-let previewRenderer = null;
-let previewScene = null;
-let previewCamera = null;
-let previewButtercup = null;
-
-if (previewCanvas) {
-  previewRenderer = new THREE.WebGLRenderer({ canvas: previewCanvas, antialias: true, alpha: true });
-  previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  previewRenderer.setSize(221, 168, false);
-  previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
-
-  previewScene = new THREE.Scene();
-  previewCamera = new THREE.PerspectiveCamera(34, 221 / 168, 0.1, 50);
-  previewCamera.position.set(0, 0.15, 5.2);
-  previewCamera.lookAt(0, 0, 0);
-
-  previewScene.add(new THREE.AmbientLight(0xffffff, 0.95));
-  const pKey = new THREE.DirectionalLight(0xfff7e6, 1.35);
-  pKey.position.set(3, 5, 4);
-  previewScene.add(pKey);
-  const pFill = new THREE.DirectionalLight(0xdff7e6, 0.65);
-  pFill.position.set(-3, 2, -2);
-  previewScene.add(pFill);
-
-  const rawButtercup = createButtercup();
-  const pRawBox = new THREE.Box3().setFromObject(rawButtercup);
-  const pRawSize = pRawBox.getSize(new THREE.Vector3());
-  rawButtercup.scale.setScalar(2.45 / (pRawSize.y || 1));
-  rawButtercup.updateMatrixWorld(true);
-  const pBox = new THREE.Box3().setFromObject(rawButtercup);
-  const pCenter = pBox.getCenter(new THREE.Vector3());
-  rawButtercup.position.sub(pCenter);
-
-  previewButtercup = new THREE.Group();
-  previewButtercup.add(rawButtercup);
-  previewScene.add(previewButtercup);
-}
-
-// klik rumah buat buka popup profil & tombol masuk ke kamar
-const modal = document.getElementById('house-modal');
-const closeBtn = document.getElementById('modal-close-btn');
-const cancelBtn = document.getElementById('modal-cancel-btn');
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-let downPos = null;
-
-function openHouseModal() {
-  if (!modal) return;
-  modal.classList.remove('hidden');
-  controls.enabled = false;
-}
-
-function closeHouseModal() {
-  if (!modal) return;
-  modal.classList.add('hidden');
-  controls.enabled = true;
-}
-
-closeBtn?.addEventListener('click', closeHouseModal);
-cancelBtn?.addEventListener('click', closeHouseModal);
-modal?.addEventListener('click', (e) => {
-  if (e.target === modal) closeHouseModal();
-});
-window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
-    closeHouseModal();
-  }
-});
-
-function isHitHouse(clientX, clientY) {
-  const rect = renderer.domElement.getBoundingClientRect();
-  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  return raycaster.intersectObject(house, true).length > 0;
-}
-
-renderer.domElement.addEventListener('pointerdown', (e) => {
-  if (e.button === 0) downPos = { x: e.clientX, y: e.clientY };
-});
-
-renderer.domElement.addEventListener('pointermove', (e) => {
-  if (modal && !modal.classList.contains('hidden')) return;
-  renderer.domElement.style.cursor = isHitHouse(e.clientX, e.clientY) ? 'pointer' : 'grab';
-});
-
-renderer.domElement.addEventListener('pointerup', (e) => {
-  if (e.button !== 0 || !downPos) return;
-  const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
-  downPos = null;
-  if (dist < 6 && isHitHouse(e.clientX, e.clientY)) {
-    openHouseModal();
-  }
-});
-
-const clock = new THREE.Clock();
-
-function animate() {
-  requestAnimationFrame(animate);
-  const elapsed = clock.getElapsedTime();
-
-  floatingGroup.position.y = Math.sin(elapsed * 1.5) * 0.25;
-  house.userData.update?.(elapsed);
-  yard?.userData.update?.(elapsed);
-
-  if (previewRenderer && previewButtercup && modal && !modal.classList.contains('hidden')) {
-    previewButtercup.rotation.y = Math.sin(elapsed * 1.2) * 0.35;
-    previewRenderer.render(previewScene, previewCamera);
+    controls.update();
+    renderer.render(scene, camera);
   }
 
-  controls.update();
-  renderer.render(scene, camera);
+  animate();
 }
-
-animate();

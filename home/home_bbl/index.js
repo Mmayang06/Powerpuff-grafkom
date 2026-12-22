@@ -3,43 +3,9 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { createBubbles } from '../../characters/bubbles.js';
 
-    // Renderer
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    document.body.appendChild(renderer.domElement);
-
-    // Scene
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xdbe9f4);
-
-    // Kamera & OrbitControls (bisa diputar bebas dengan mouse)
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
-    camera.position.set(14, 9.5, 16);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.target.set(0, 0.5, 0);
-    controls.update();
-
-    // Pencahayaan
-    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-    scene.add(new THREE.HemisphereLight(0xeef7ff, 0x88aa77, 0.55));
-
-    const sun = new THREE.DirectionalLight(0xfff5e4, 1.65);
-    sun.position.set(10, 15, 10);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    scene.add(sun);
-
-    // Grup utama agar pulau & rumah mengambang dan berputar bersama
+    // Pulau melayang lengkap Bubbles (bisa dipanggil langsung dari map)
+    export function createBubblesIsland(gltfLoader = new GLTFLoader(), onHouseLoaded = null) {
     const floatingGroup = new THREE.Group();
-    scene.add(floatingGroup);
-
-    const gltfLoader = new GLTFLoader();
     let islandModel = null;
     let houseModel = null;
     let pondModel = null;
@@ -60,18 +26,21 @@
     const bubblesBaseRotY = 0.22;
 
     function getIslandSurfaceY(x, z) {
-      islandModel.updateMatrixWorld(true);
+      floatingGroup.updateMatrixWorld(true);
       const islandBox = new THREE.Box3().setFromObject(islandModel);
-      const raycaster = new THREE.Raycaster(
-        new THREE.Vector3(x, islandBox.max.y + 5, z),
-        new THREE.Vector3(0, -1, 0)
-      );
+      const rayOrigin = floatingGroup.localToWorld(new THREE.Vector3(x, 6, z));
+      const raycaster = new THREE.Raycaster(rayOrigin, new THREE.Vector3(0, -1, 0));
       const hits = raycaster.intersectObject(islandModel, true);
-      return hits.length > 0 ? hits[0].point.y : islandBox.max.y * 0.5;
+      if (hits.length > 0) return floatingGroup.worldToLocal(hits[0].point.clone()).y;
+      return floatingGroup.worldToLocal(new THREE.Vector3(0, islandBox.max.y * 0.5, 0)).y;
     }
 
     function placeOnIsland(model, targetSize, isHeight, x, z, rotY = 0, yOffset = -0.02) {
       if (!islandModel || !model) return null;
+      const parentWorldScale = new THREE.Vector3();
+      floatingGroup.getWorldScale(parentWorldScale);
+      const pScale = parentWorldScale.x || 1;
+
       model.position.set(0, 0, 0);
       model.rotation.set(0, rotY, 0);
       model.scale.setScalar(1);
@@ -79,17 +48,18 @@
 
       const rawBox = new THREE.Box3().setFromObject(model);
       const rawSize = rawBox.getSize(new THREE.Vector3());
-      const refDim = isHeight ? rawSize.y : Math.max(rawSize.x, rawSize.z);
+      const refDim = (isHeight ? rawSize.y : Math.max(rawSize.x, rawSize.z)) / pScale;
       model.scale.setScalar(targetSize / (refDim || 1));
       model.updateMatrixWorld(true);
 
       const scaledBox = new THREE.Box3().setFromObject(model);
-      const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+      const scaledCenter = floatingGroup.worldToLocal(scaledBox.getCenter(new THREE.Vector3()));
+      const scaledMinY = floatingGroup.worldToLocal(new THREE.Vector3(0, scaledBox.min.y, 0)).y;
       const surfaceY = getIslandSurfaceY(x, z);
 
       model.position.set(
         x - scaledCenter.x,
-        surfaceY - scaledBox.min.y + yOffset,
+        surfaceY - scaledMinY + yOffset,
         z - scaledCenter.z
       );
       model.updateMatrixWorld(true);
@@ -115,33 +85,7 @@
       // Karpet piknik di depan rumah + dessert tepat di atas permukaan karpetnya
       placeOnIsland(blanketModel, 2.5, false, 0.1, 2.9, 0.15, 0.025);
       if (blanketModel && dessertModel) {
-        dessertModel.position.set(0, 0, 0);
-        dessertModel.rotation.set(0, 0.4, 0);
-        dessertModel.scale.setScalar(1);
-        dessertModel.updateMatrixWorld(true);
-
-        const rawBox = new THREE.Box3().setFromObject(dessertModel);
-        const rawSize = rawBox.getSize(new THREE.Vector3());
-        dessertModel.scale.setScalar(1.15 / (Math.max(rawSize.x, rawSize.z) || 1));
-        dessertModel.updateMatrixWorld(true);
-
-        const dBox = new THREE.Box3().setFromObject(dessertModel);
-        const dCenter = dBox.getCenter(new THREE.Vector3());
-
-        // Raycast tepat di tengah karpet untuk dapat tinggi permukaan datar karpet
-        const bBox = new THREE.Box3().setFromObject(blanketModel);
-        const ray = new THREE.Raycaster(
-          new THREE.Vector3(0.1, bBox.max.y + 2, 2.9),
-          new THREE.Vector3(0, -1, 0)
-        );
-        const hits = ray.intersectObjects([blanketModel, islandModel], true);
-        const targetY = hits.length > 0 ? hits[0].point.y : getIslandSurfaceY(0.1, 2.9) + 0.02;
-
-        dessertModel.position.set(
-          0.1 - dCenter.x,
-          targetY - dBox.min.y - 0.01,
-          2.9 - dCenter.z
-        );
+        placeOnIsland(dessertModel, 1.15, false, 0.1, 2.9, 0.4, 0.09);
       }
     }
 
@@ -273,6 +217,7 @@
       });
 
       floatingGroup.add(houseModel);
+      onHouseLoaded?.(houseModel);
       placeAllProps();
     });
 
@@ -334,6 +279,48 @@
       });
       dessertModel = m;
     });
+
+    floatingGroup.userData.update = (elapsed) => {
+      if (islandModel) {
+        bubblesChar.position.y = bubblesBaseY + Math.sin(elapsed * 2.6) * 0.03;
+        bubblesChar.rotation.y = bubblesBaseRotY + Math.sin(elapsed * 1.35) * 0.14;
+      }
+    };
+    return floatingGroup;
+    }
+
+    if (!document.body.dataset.mapPage) {
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdbe9f4);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(14, 9.5, 16);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 0.5, 0);
+    controls.update();
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    scene.add(new THREE.HemisphereLight(0xeef7ff, 0x88aa77, 0.55));
+
+    const sun = new THREE.DirectionalLight(0xfff5e4, 1.65);
+    sun.position.set(10, 15, 10);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    scene.add(sun);
+
+    let houseModel = null;
+    const floatingGroup = createBubblesIsland(new GLTFLoader(), (m) => { houseModel = m; });
+    scene.add(floatingGroup);
 
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -438,12 +425,7 @@
       const elapsed = clock.getElapsedTime();
 
       floatingGroup.position.y = Math.sin(elapsed * 1.5) * 0.25;
-
-      // Animasi idle ceria Bubbles
-      if (islandModel) {
-        bubblesChar.position.y = bubblesBaseY + Math.sin(elapsed * 2.6) * 0.03;
-        bubblesChar.rotation.y = bubblesBaseRotY + Math.sin(elapsed * 1.35) * 0.14;
-      }
+      floatingGroup.userData.update?.(elapsed);
 
       if (previewRenderer && previewBubbles && modal && !modal.classList.contains('hidden')) {
         previewBubbles.rotation.y = Math.sin(elapsed * 1.2) * 0.35;
@@ -455,3 +437,4 @@
     }
 
     animate();
+    }

@@ -296,6 +296,27 @@
         text-align: center;
       }
     }
+
+    .ppg-transition {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #f76695;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .ppg-transition.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #ppg-transition-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
   </style>
 </head>
 <body>
@@ -353,9 +374,13 @@
 
       <div class="modal-footer">
         <button type="button" id="modal-cancel-btn" class="btn-secondary">Tutup</button>
-        <a href="../../room/kamar_btc/index.html" class="btn-primary">Mulai Dekorasi Kamar &rarr;</a>
+        <a id="modal-room-link" href="../../room/kamar_btc/index.html" class="btn-primary">Mulai Dekorasi Kamar &rarr;</a>
       </div>
     </div>
+  </div>
+
+  <div id="ppg-transition" class="ppg-transition">
+    <canvas id="ppg-transition-canvas"></canvas>
   </div>
 
   <script type="importmap">
