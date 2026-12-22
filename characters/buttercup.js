@@ -300,6 +300,7 @@ export function createButtercup() {
     kepalaGroup.add(grup_mata);
 
     buttercup.userData.head = kepalaGroup;
+    buttercup.userData.eyes = grup_mata;
     buttercup.userData.setBlink = (closed) => {
         kedipList.forEach((k) => { k.visible = closed; });
     };

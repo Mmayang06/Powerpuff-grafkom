@@ -1261,7 +1261,7 @@ if (!document.body.dataset.mapPage) {
   roomLink?.addEventListener('click', (e) => {
     e.preventDefault();
     closeHouseModal();
-    flyingTransition.play(roomLink.getAttribute('href'));
+    flyingTransition.play(roomLink.getAttribute('href'), 'buttercup');
   });
   modal?.addEventListener('click', (e) => {
     if (e.target === modal) closeHouseModal();

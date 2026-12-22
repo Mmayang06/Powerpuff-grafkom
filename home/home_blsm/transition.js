@@ -3,7 +3,7 @@ import { createBubbles } from '../../characters/bubbles.js';
 import { createBlossom } from '../../characters/blossom.js';
 import { createButtercup } from '../../characters/buttercup.js';
 
-// ===== 1. HEART SHAPE (Powerpuff Girls Concentric Hearts) =====
+// bentuk hati background transisi
 function createHeartShape(scale = 1) {
   const s = new THREE.Shape();
   const k = scale;
@@ -15,14 +15,32 @@ function createHeartShape(scale = 1) {
   return s;
 }
 
-function buildHeartBackground() {
+const TRANSITION_THEMES = {
+  blossom: {
+    clearColor: 0xf76695,
+    hemiGround: 0xffedf4,
+    hearts: [0xe84c82, 0xf67ba4, 0xfba6c4, 0xffd5e5],
+  },
+  bubbles: {
+    clearColor: 0x4ca9e8,
+    hemiGround: 0xe8f6ff,
+    hearts: [0x3393d6, 0x62b7f0, 0x95d2f7, 0xcfebfc],
+  },
+  buttercup: {
+    clearColor: 0x42ad66,
+    hemiGround: 0xe9faee,
+    hearts: [0x2e9e56, 0x52bd74, 0x87db9c, 0xc9f4d3],
+  },
+};
+
+function buildHeartBackground(themeColors = TRANSITION_THEMES.blossom.hearts) {
   const group = new THREE.Group();
-  // 4 lapisan hati lebar (rasio horizontal melebar) agar lekukan atas love terlihat jelas & memenuhi layar 16:9
+  // 4 lapis hati bertumpuk buat background
   const layers = [
-    { scale: 6.75, stretchX: 1.48, color: 0xe84c82, z: -4.60, phase: 0.0 },
-    { scale: 5.55, stretchX: 1.45, color: 0xf67ba4, z: -4.45, phase: 0.6 },
-    { scale: 4.42, stretchX: 1.42, color: 0xfba6c4, z: -4.30, phase: 1.2 },
-    { scale: 3.38, stretchX: 1.38, color: 0xffd5e5, z: -4.15, phase: 1.8 },
+    { scale: 6.75, stretchX: 1.48, color: themeColors[0], z: -4.60, phase: 0.0 },
+    { scale: 5.55, stretchX: 1.45, color: themeColors[1], z: -4.45, phase: 0.6 },
+    { scale: 4.42, stretchX: 1.42, color: themeColors[2], z: -4.30, phase: 1.2 },
+    { scale: 3.38, stretchX: 1.38, color: themeColors[3], z: -4.15, phase: 1.8 },
   ];
 
   const hearts = [];
@@ -39,7 +57,7 @@ function buildHeartBackground() {
   return { group, hearts };
 }
 
-// ===== 2. FOUR-POINT SPARKLE STARS =====
+// bintang kilau 4 sudut
 function createFourPointStarMesh(outerR, innerR, color = 0xffffff) {
   const s = new THREE.Shape();
   for (let i = 0; i < 8; i++) {
@@ -93,54 +111,77 @@ function buildSparkles() {
   return { group, stars };
 }
 
-// ===== 3. DYNAMIC SPEED STREAK (Berpangkal di Ujung Bawah Hati -> Masuk Halus ke Belakang Badan) =====
+// ekor pita warna di belakang karakter
 function createUnitStreak(widthTop, mainColor, lightColor, zPos) {
   const group = new THREE.Group();
-  const hw = widthTop / 2;
+  const hwTop = widthTop * 0.5;
+  const hwBot = widthTop * 0.19;
 
-  // x = 0 ujung bawah hati (lancip bergerigi), x = 1 ujung membulat masuk rapi di belakang baju/kaki
+  // bentuk trapesium, atasnya datar biar ketutup kepala
   const s = new THREE.Shape();
-  s.moveTo(0.92, hw);
-  s.quadraticCurveTo(1.06, hw * 0.55, 1.06, 0.0);
-  s.quadraticCurveTo(1.06, -hw * 0.55, 0.92, -hw);
-  s.lineTo(0.26, -hw * 0.44);
-  s.lineTo(0.04, -hw * 0.28);
-  s.lineTo(0.22, -hw * 0.13);
-  s.lineTo(0.0, 0.0);
-  s.lineTo(0.22, hw * 0.13);
-  s.lineTo(0.03, hw * 0.28);
-  s.lineTo(0.26, hw * 0.44);
+  s.moveTo(0.0, -hwBot);
+  s.lineTo(1.0, -hwTop);
+  s.lineTo(1.0, hwTop);
+  s.lineTo(0.0, hwBot);
   s.closePath();
 
   const mainMesh = new THREE.Mesh(
     new THREE.ShapeGeometry(s, 20),
-    new THREE.MeshBasicMaterial({ color: mainColor, side: THREE.DoubleSide })
-  );
-  group.add(mainMesh);
-
-  // Garis kilau lembut di tengah pita
-  const innerS = new THREE.Shape();
-  const ihw = hw * 0.30;
-  innerS.moveTo(0.92, ihw);
-  innerS.quadraticCurveTo(1.00, 0.0, 0.92, -ihw);
-  innerS.lineTo(0.16, -ihw * 0.16);
-  innerS.lineTo(0.16, ihw * 0.16);
-  innerS.closePath();
-
-  const innerMesh = new THREE.Mesh(
-    new THREE.ShapeGeometry(innerS, 12),
     new THREE.MeshBasicMaterial({
-      color: lightColor,
+      color: mainColor,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.94,
       side: THREE.DoubleSide,
     })
   );
-  innerMesh.position.z = 0.02;
+  group.add(mainMesh);
+
+  // garis kilau tengah pita
+  const innerS = new THREE.Shape();
+  const ihwTop = hwTop * 0.14;
+  const ihwBot = hwBot * 0.22;
+  innerS.moveTo(0.10, -ihwBot);
+  innerS.lineTo(0.76, -ihwTop);
+  innerS.lineTo(0.76, ihwTop);
+  innerS.lineTo(0.10, ihwBot);
+  innerS.closePath();
+
+  const innerMesh = new THREE.Mesh(
+    new THREE.ShapeGeometry(innerS, 8),
+    new THREE.MeshBasicMaterial({
+      color: lightColor,
+      transparent: true,
+      opacity: 0.65,
+      side: THREE.DoubleSide,
+    })
+  );
+  innerMesh.position.z = 0.015;
   group.add(innerMesh);
 
+  // garis kilau kecil sama bintang di dalam ekor
+  const streakLine = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.32, hwTop * 0.08),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, side: THREE.DoubleSide })
+  );
+  streakLine.position.set(0.45, hwTop * 0.26, 0.02);
+  group.add(streakLine);
+
+  const sparklePositions = [
+    [0.24, -hwTop * 0.18, 0.09],
+    [0.42, hwTop * 0.14, 0.11],
+    [0.58, -hwTop * 0.22, 0.08],
+    [0.70, hwTop * 0.20, 0.10],
+  ];
+  const streakStars = sparklePositions.map(([sx, sy, sr], idx) => {
+    const st = createFourPointStarMesh(sr, sr * 0.28, 0xffffff);
+    st.position.set(sx, sy, 0.025);
+    st.material.opacity = 0.85;
+    group.add(st);
+    return { mesh: st, phase: idx * 1.4 };
+  });
+
   group.position.z = zPos;
-  return { group, mainMesh, innerMesh };
+  return { group, mainMesh, innerMesh, streakStars };
 }
 
 function updateStreakFromTip(streak, tipX, tipY, endX, endY, thicknessScale = 1) {
@@ -153,9 +194,11 @@ function updateStreakFromTip(streak, tipX, tipY, endX, endY, thicknessScale = 1)
   streak.group.position.y = tipY;
   streak.group.rotation.z = angle;
   streak.group.scale.set(dist, thicknessScale, 1);
+  streak.lastDist = dist;
+  streak.lastThick = thicknessScale;
 }
 
-// ===== 4. HELPER MATA BESAR KHAS POWERPUFF GIRLS (TERKUNCI RAPI DI DALAM BORDER MATA) =====
+// mata besar gaya PPG buat transisi
 function clampOffset2D(x, y, maxR) {
   const r = Math.hypot(x, y);
   if (r <= maxR || r === 0) return [x, y];
@@ -170,7 +213,7 @@ function createBigPPGEyes({ irisColor, skinColor, fierce = false, gazeX = 0, gaz
   const matIris = new THREE.MeshLambertMaterial({ color: irisColor });
   const matKulit = new THREE.MeshLambertMaterial({ color: skinColor });
 
-  // Mata besar khas PPG: iris & pupil merapat ke sisi dalam (bukan di tengah), tapi tetap 100% di dalam border luar
+  // ukuran lapisan mata
   const geoOutline = new THREE.SphereGeometry(0.996, 48, 24, 0, Math.PI * 2, 0, 0.482);
   geoOutline.rotateX(Math.PI / 2);
 
@@ -186,15 +229,15 @@ function createBigPPGEyes({ irisColor, skinColor, fierce = false, gazeX = 0, gaz
   const geoKilau = new THREE.SphereGeometry(1.015, 48, 24, 0, Math.PI * 2, 0, 0.112);
   geoKilau.rotateX(Math.PI / 2);
 
-  // Kelopak tegas miring untuk Buttercup
-  const geoKelopak = new THREE.SphereGeometry(1.022, 48, 24, Math.PI, Math.PI, 0, 0.51);
+  // kelopak miring buat mode tegas
+  const geoKelopak = new THREE.SphereGeometry(1.014, 48, 24, Math.PI, Math.PI, 0, 0.43);
   geoKelopak.rotateX(Math.PI / 2);
-  geoKelopak.rotateX(-0.15);
+  geoKelopak.rotateX(-0.08);
 
-  const geoGarisKelopak = new THREE.TorusGeometry(1.024, 0.014, 10, 32, 0.84);
-  geoGarisKelopak.rotateZ(Math.PI / 2 - 0.42);
+  const geoGarisKelopak = new THREE.TorusGeometry(1.016, 0.014, 10, 32, 0.80);
+  geoGarisKelopak.rotateZ(Math.PI / 2 - 0.40);
   geoGarisKelopak.rotateX(Math.PI / 2);
-  geoGarisKelopak.rotateX(-0.15);
+  geoGarisKelopak.rotateX(-0.08);
 
   function buatSatuMata(sisi) {
     const mata = new THREE.Group();
@@ -203,17 +246,17 @@ function createBigPPGEyes({ irisColor, skinColor, fierce = false, gazeX = 0, gaz
     const outline = new THREE.Mesh(geoOutline, matHitam);
     const sclera = new THREE.Mesh(geoSclera, matPutih);
 
-    // Iris merapat ke sisi dalam (0.365 + 0.095 = 0.460 < sclera 0.470 -> tidak keluar border!)
+    // posisi iris ke sisi dalam
     const [ix, iy] = clampOffset2D(-sisi * 0.094 + gazeX * 0.20, gazeY * 0.45, 0.096);
     const iris = new THREE.Mesh(geoIris, matIris);
     iris.rotation.set(iy, ix, 0);
 
-    // Pupil merapat ke sisi dalam iris (0.272 + 0.172 = 0.444 < sclera 0.470 & tetap di dalam iris!)
+    // posisi pupil di dalam iris
     const [px, py] = clampOffset2D(-sisi * 0.172 + gazeX * 0.25, gazeY * 0.65, 0.175);
     const pupil = new THREE.Mesh(geoPupil, matHitam);
     pupil.rotation.set(py, px, 0);
 
-    // Kilau putih di dalam pupil (sedikit ke dalam-atas)
+    // titik kilau putih mata
     const [kx, ky] = clampOffset2D(px - sisi * 0.022, py - 0.030, 0.205);
     const kilau = new THREE.Mesh(geoKilau, matPutih);
     kilau.rotation.set(ky, kx, 0);
@@ -235,7 +278,7 @@ function createBigPPGEyes({ irisColor, skinColor, fierce = false, gazeX = 0, gaz
   return grupMata;
 }
 
-// ===== 5. PERSIAPAN 3 KARAKTER (POSE, EKSPRESI, TANGAN & KAKI SESUAI REFERENSI) =====
+// atur pose terbang 3 karakter
 function makeHeroicFlyer(rawModel, {
   headChildren,
   yOffset = 0,
@@ -259,7 +302,7 @@ function makeHeroicFlyer(rawModel, {
     }
   }
 
-  // Samakan titik pusat kepala di sekitar y = 0 agar rotasi kepala & badan rapi
+  // samain pusat kepala biar rotasi rapi
   headHolder.position.set(0, yOffset, 0.14);
   headHolder.rotation.set(0.03, headTurnY, headTiltZ);
 
@@ -275,7 +318,7 @@ function makeHeroicFlyer(rawModel, {
 function buildBlossomHero() {
   const blossom = createBlossom();
 
-  // Warna pink cerah senada referensi
+  // atur warna pink baju Blossom
   const pinkMatColor = new THREE.Color(0xff5fa2);
   blossom.traverse((obj) => {
     if (obj.isMesh && obj.material && obj.material.color) {
@@ -287,7 +330,7 @@ function buildBlossomHero() {
     }
   });
 
-  // Tangan terentang ceria ke samping kiri & kanan (gunakan userData.arms yang benar!)
+  // rentangin tangan kiri kanan
   const [armL, armR] = blossom.userData.arms || [];
   if (armL) {
     armL.position.set(-0.36, -0.34, 0.08);
@@ -298,7 +341,7 @@ function buildBlossomHero() {
     armR.rotation.set(0.15, 0, 1.18);
   }
 
-  // Kaki staggered rapi ke bawah (satu sedikit menekuk naik seperti referensi)
+  // atur posisi kaki terbang
   const [legL, legR] = blossom.userData.legs || [];
   if (legL) {
     legL.position.set(-0.18, -1.08, 0.04);
@@ -311,7 +354,7 @@ function buildBlossomHero() {
 
   const head = blossom.userData.head || blossom.children[0];
   if (head) {
-    // Ganti mata Blossom dengan mata ekstra besar + arah pandangan ceria seperti contoh
+    // ganti mata Blossom biar lebih besar
     const oldEyes = head.children[1];
     if (oldEyes) {
       const bigEyes = createBigPPGEyes({
@@ -326,7 +369,7 @@ function buildBlossomHero() {
       oldEyes.visible = false;
       head.add(bigEyes);
     }
-    // Bibir senyum terbuka ceria sedikit miring seperti di gambar contoh
+    // atur mulut senyum Blossom
     const mulut = head.children[2];
     if (mulut) {
       mulut.scale.set(1.16, 1.24, 1.0);
@@ -351,7 +394,7 @@ function buildBlossomHero() {
 function buildBubblesHero() {
   const bubbles = createBubbles();
 
-  // Ganti grup_mata (index 7) dengan mata besar + arah pandangan ke atas-kanan sesuai contoh
+  // ganti mata Bubbles biar lebih besar
   const oldEyes = bubbles.children[7];
   const bigEyes = createBigPPGEyes({
     irisColor: 0x5ba6e8,
@@ -365,14 +408,14 @@ function buildBubblesHero() {
   oldEyes.visible = false;
   bubbles.add(bigEyes);
 
-  // Perjelas bibir senyum U imut Bubbles seperti di gambar contoh
+  // atur mulut senyum Bubbles
   const mulutBbl = bubbles.children[8];
   if (mulutBbl) {
     mulutBbl.scale.set(1.25, 1.32, 1.1);
     mulutBbl.position.set(0, 0.34, 1.045);
   }
 
-  // Semua komponen kepala Bubbles (0..8 + bigEyes) harus masuk headHolder agar tidak pisah!
+  // masukin semua bagian kepala Bubbles ke headHolder
   const headChildren = [
     bubbles.children[0], // kepala
     bubbles.children[1], // rambut_atas
@@ -386,7 +429,7 @@ function buildBubblesHero() {
     bigEyes,
   ];
 
-  // Tangan kiri ke depan bawah, tangan kanan terentang ke arah Blossom seperti referensi
+  // atur pose tangan Bubbles
   const armL = bubbles.children[12];
   const armR = bubbles.children[13];
   if (armL) {
@@ -398,7 +441,7 @@ function buildBubblesHero() {
     armR.rotation.set(0.12, 0, 1.24);
   }
 
-  // Kaki staggered ringan
+  // atur posisi kaki Bubbles
   const legL = bubbles.children[14];
   const legR = bubbles.children[15];
   if (legL) {
@@ -414,10 +457,10 @@ function buildBubblesHero() {
     ...makeHeroicFlyer(bubbles, {
       headChildren,
       yOffset: -0.55,
-      bodyTiltZ: 0.62,
-      bodyTiltX: 0.24,
-      headTiltZ: 0.14,
-      headTurnY: 0.14,
+      bodyTiltZ: 0.28,
+      bodyTiltX: 0.16,
+      headTiltZ: 0.16,
+      headTurnY: 0.08,
     }),
     arms: [armL, armR],
   };
@@ -430,46 +473,8 @@ function buildButtercupHero() {
   }
 
   const kepala = buttercup.userData.head || buttercup.children[0];
-  if (kepala) {
-    // Ganti grup_mata (index 3 di kepalaGroup) dengan mata ekstra besar + kelopak tajam & lirikan ke kiri-tengah
-    const oldEyes = kepala.children[3];
-    if (oldEyes) {
-      const bigEyes = createBigPPGEyes({
-        irisColor: 0x76c76a,
-        skinColor: 0xfddac5,
-        fierce: true,
-        gazeX: -0.06,
-        gazeY: -0.04,
-      });
-      bigEyes.position.copy(oldEyes.position);
-      bigEyes.scale.copy(oldEyes.scale);
-      oldEyes.visible = false;
-      kepala.add(bigEyes);
-    }
 
-    // Perjelas senyum percaya diri Buttercup
-    const mulutBtc = kepala.children[2];
-    if (mulutBtc) {
-      mulutBtc.scale.set(1.22, 1.25, 1.1);
-      mulutBtc.position.set(0, -0.52, 1.075);
-    }
-
-    // Ujung rambut samping runcing khas Buttercup
-    const spikeMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
-    const spikeGeo = new THREE.ConeGeometry(0.24, 0.50, 12);
-
-    const spikeKiri = new THREE.Mesh(spikeGeo, spikeMat);
-    spikeKiri.position.set(-1.12, 0.20, 0.04);
-    spikeKiri.rotation.z = Math.PI * 0.58;
-    kepala.add(spikeKiri);
-
-    const spikeKanan = new THREE.Mesh(spikeGeo, spikeMat);
-    spikeKanan.position.set(1.12, 0.20, 0.04);
-    spikeKanan.rotation.z = -Math.PI * 0.58;
-    kepala.add(spikeKanan);
-  }
-
-  // Pose tangan kanan ke depan bawah, tangan kiri terentang ke arah Blossom
+  // atur pose tangan Buttercup
   const armL = buttercup.children[2];
   const armR = buttercup.children[3];
   if (armL) {
@@ -481,7 +486,7 @@ function buildButtercupHero() {
     armR.rotation.set(0.28, 0, 0.82);
   }
 
-  // Kaki staggered ringan
+  // atur posisi kaki Bubbles
   const legL = buttercup.children[4];
   const legR = buttercup.children[5];
   if (legL) {
@@ -493,15 +498,15 @@ function buildButtercupHero() {
     legR.rotation.x = 0.14;
   }
 
-  // Buttercup kepalanya berpusat di y = 0 (bukan 0.85 seperti Blossom & Bubbles), jadi naikkan +0.30
+  // naikin dikit karena titik pusat kepala Buttercup beda
   return {
     ...makeHeroicFlyer(buttercup, {
       headChildren: [kepala],
       yOffset: 0.30,
-      bodyTiltZ: -0.62,
-      bodyTiltX: 0.24,
-      headTiltZ: -0.14,
-      headTurnY: -0.14,
+      bodyTiltZ: -0.28,
+      bodyTiltX: 0.16,
+      headTiltZ: -0.16,
+      headTurnY: -0.08,
     }),
     arms: [armL, armR],
   };
@@ -520,13 +525,13 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-// ===== 6. CONTROLLER TRANSISI HEART-BURST =====
+// controller animasi transisi terbang
 export function createFlyingTransition() {
   const overlay = document.getElementById('ppg-transition');
   const canvas = document.getElementById('ppg-transition-canvas');
   let running = false;
 
-  function play(targetUrl) {
+  function play(targetUrl, themeKey = 'blossom') {
     if (running || !overlay || !canvas) {
       if (targetUrl) window.location.href = targetUrl;
       return;
@@ -534,10 +539,12 @@ export function createFlyingTransition() {
     running = true;
     overlay.classList.add('active');
 
+    const theme = TRANSITION_THEMES[themeKey] || TRANSITION_THEMES.blossom;
+
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setClearColor(0xf76695, 1);
+    renderer.setClearColor(theme.clearColor, 1);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const scene = new THREE.Scene();
@@ -546,33 +553,33 @@ export function createFlyingTransition() {
     camera.position.set(0, 0.15, 11.4);
     camera.lookAt(0, 0.05, 0);
 
-    // Pencahayaan cerah lembut
+    // lampu scene transisi
     scene.add(new THREE.AmbientLight(0xffffff, 1.05));
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xffedf4, 0.78);
+    const hemi = new THREE.HemisphereLight(0xffffff, theme.hemiGround, 0.78);
     hemi.position.set(0, 8, 6);
     scene.add(hemi);
     const dir = new THREE.DirectionalLight(0xfffdf9, 0.58);
     dir.position.set(2.5, 5.5, 9.5);
     scene.add(dir);
 
-    // Background hati konsentris + bintang 4-sudut
-    const { group: heartBg, hearts } = buildHeartBackground();
+    // background hati sama bintang kilau
+    const { group: heartBg, hearts } = buildHeartBackground(theme.hearts);
     scene.add(heartBg);
 
     const { group: sparkleGroup, stars } = buildSparkles();
     scene.add(sparkleGroup);
 
-    // Titik ujung bawah hati tempat 3 karakter & 3 pita warna muncul melesat ke atas
+    // titik awal ekor di bawah layar
     const heartTipX = 0.0;
-    const heartTipY = -4.65;
+    const heartTipY = -5.85;
 
-    // Lebar pita ramping agar masuk rapi tepat di belakang gaun tanpa sudut menyembul
-    const bubblesStreak = createUnitStreak(0.56, 0x35acec, 0x8ce0ff, -1.25);
-    const blossomStreak = createUnitStreak(0.60, 0xff82b2, 0xffd1e3, -1.10);
-    const buttercupStreak = createUnitStreak(0.56, 0x62b944, 0xa2e27d, -1.25);
+    // 3 ekor pita warna karakter
+    const bubblesStreak = createUnitStreak(1.06, 0x5ccbff, 0xbbeeff, -1.25);
+    const blossomStreak = createUnitStreak(1.18, 0xff8ab8, 0xffd6e7, -1.10);
+    const buttercupStreak = createUnitStreak(1.06, 0x7be067, 0xc7f7b7, -1.25);
     scene.add(bubblesStreak.group, blossomStreak.group, buttercupStreak.group);
 
-    // 3 Karakter sedikit lebih besar & tetap utuh rapi di tengah hati
+    // 3 karakter terbang di tengah hati
     const bubbles = buildBubblesHero();
     const blossom = buildBlossomHero();
     const buttercup = buildButtercupHero();
@@ -580,21 +587,21 @@ export function createFlyingTransition() {
     const targets = [
       {
         obj: bubbles,
-        start: new THREE.Vector3(heartTipX - 0.14, heartTipY - 0.35, -1.4),
-        ctrl: new THREE.Vector3(-1.50, -1.85, -0.55),
+        start: new THREE.Vector3(heartTipX - 0.55, heartTipY - 0.25, -1.4),
+        ctrl: new THREE.Vector3(-1.55, -1.85, -0.55),
         rest: new THREE.Vector3(-2.42, 0.05, -0.15),
         baseScale: 0.87,
         phase: 0.6,
         delay: 0.05,
         streak: bubblesStreak,
-        tipOffsetX: -0.14,
-        bodyOffsetX: 0.54,
-        bodyOffsetY: -1.08,
+        tipOffsetX: -0.78,
+        bodyOffsetX: -0.06,
+        bodyOffsetY: 0.34,
         bankDir: 1,
       },
       {
         obj: blossom,
-        start: new THREE.Vector3(heartTipX, heartTipY - 0.40, -1.1),
+        start: new THREE.Vector3(heartTipX, heartTipY - 0.30, -1.1),
         ctrl: new THREE.Vector3(0.0, -1.75, -0.05),
         rest: new THREE.Vector3(0.0, 0.22, 0.45),
         baseScale: 0.96,
@@ -603,21 +610,21 @@ export function createFlyingTransition() {
         streak: blossomStreak,
         tipOffsetX: 0.0,
         bodyOffsetX: 0.0,
-        bodyOffsetY: -1.20,
+        bodyOffsetY: 0.32,
         bankDir: 0,
       },
       {
         obj: buttercup,
-        start: new THREE.Vector3(heartTipX + 0.14, heartTipY - 0.35, -1.4),
-        ctrl: new THREE.Vector3(1.50, -1.85, -0.55),
+        start: new THREE.Vector3(heartTipX + 0.55, heartTipY - 0.25, -1.4),
+        ctrl: new THREE.Vector3(1.55, -1.85, -0.55),
         rest: new THREE.Vector3(2.42, 0.05, -0.15),
         baseScale: 0.87,
         phase: 1.3,
         delay: 0.05,
         streak: buttercupStreak,
-        tipOffsetX: 0.14,
-        bodyOffsetX: -0.54,
-        bodyOffsetY: -1.08,
+        tipOffsetX: 0.78,
+        bodyOffsetX: 0.06,
+        bodyOffsetY: 0.34,
         bankDir: -1,
       },
     ];
@@ -643,7 +650,7 @@ export function createFlyingTransition() {
     function animate(now) {
       const elapsed = (now - startTime) / 1000;
 
-      // 1. Hati konsentris naik & mekar sangat halus dari bawah ke tengah
+      // animasi hati background mekar dari bawah
       const bgPop = Math.min(1, elapsed / 0.85);
       const bgEase = easeOutQuart(bgPop);
       const bgScaleEase = 0.84 + 0.16 * bgEase;
@@ -655,30 +662,30 @@ export function createFlyingTransition() {
         h.mesh.position.y = h.baseY + bgRiseOffset;
       });
 
-      // 2. Bintang putih berkelip halus
+      // kelip bintang background
       for (const st of stars) {
         const tw = 0.65 + 0.38 * Math.sin(elapsed * st.sp.speed + st.sp.phase);
         st.mesh.scale.setScalar(Math.max(0.25, tw));
         st.mesh.material.opacity = 0.55 + 0.45 * Math.sin(elapsed * st.sp.speed + st.sp.phase);
       }
 
-      // 3. Animasi terbang muncul dari bawah ke tengah super smooth & mengalir
+      // animasi 3 karakter terbang naik ke tengah
       for (const item of targets) {
         const { obj, start, ctrl, rest, baseScale, phase, delay, streak, tipOffsetX, bodyOffsetX, bodyOffsetY, bankDir } = item;
 
         const localT = Math.max(0, elapsed - delay);
         const enterP = Math.min(1, localT / ENTER_DUR);
-        // Perpaduan kurva halus (sinusoidal + quintic) agar meluncur naik tanpa sentakan
+        // kurva gerak masuk biar mulus
         const u = 0.5 * easeOutQuint(enterP) + 0.5 * Math.sin((enterP * Math.PI) / 2);
 
-        // Kurva Bezier kuadratik mulus dari bawah ke posisi tengah
+        // posisi sepanjang jalur melengkung
         const inv = 1 - u;
         let curX = inv * inv * start.x + 2 * inv * u * ctrl.x + u * u * rest.x;
         let curY = inv * inv * start.y + 2 * inv * u * ctrl.y + u * u * rest.y;
         let curZ = inv * inv * start.z + 2 * inv * u * ctrl.z + u * u * rest.z;
         let curScale = THREE.MathUtils.lerp(0.10, baseScale, easeOutQuart(enterP));
 
-        // Gerakan melayang lembut masuk secara bertahap (tanpa patahan)
+        // goyang melayang pelan pas di tengah
         const hoverBlend = smoothstep(0.55, 1.30, localT) * (1 - smoothstep(EXIT_START, DURATION, elapsed));
         const bobY = Math.sin(elapsed * 3.8 + phase) * 0.085 * hoverBlend;
         const bobX = Math.cos(elapsed * 2.4 + phase) * 0.03 * hoverBlend;
@@ -687,7 +694,7 @@ export function createFlyingTransition() {
         curX += bobX;
         curY += bobY;
 
-        // Fase naik lembut keluar di akhir transisi
+        // gerak naik keluar pas mau pindah halaman
         const exitBlend = smoothstep(EXIT_START, DURATION, elapsed);
         if (exitBlend > 0) {
           const e = exitBlend * exitBlend;
@@ -701,9 +708,9 @@ export function createFlyingTransition() {
         obj.root.scale.setScalar(Math.max(0.05, curScale));
         obj.root.rotation.z = flyRoll;
 
-        // Pita warna menyatu mulus ke belakang sepatu/bawah gaun
+        // update posisi ekor sama kelip bintangnya
         const ratio = curScale / baseScale;
-        const thick = ratio * (1 + Math.sin(elapsed * 7.5 + phase) * 0.025);
+        const thick = ratio * (1 + Math.sin(elapsed * 7.5 + phase) * 0.02);
         updateStreakFromTip(
           streak,
           heartTipX + tipOffsetX,
@@ -712,6 +719,14 @@ export function createFlyingTransition() {
           curY + bodyOffsetY * ratio,
           Math.max(0.10, thick)
         );
+        if (streak.streakStars) {
+          const invX = 1 / Math.max(0.5, streak.lastDist || 1);
+          const invY = 1 / Math.max(0.2, streak.lastThick || 1);
+          streak.streakStars.forEach((st) => {
+            const tw = 0.55 + 0.45 * Math.sin(elapsed * 7.0 + st.phase + phase);
+            st.mesh.scale.set(tw * invX, tw * invY, 1);
+          });
+        }
       }
 
       renderer.render(scene, camera);

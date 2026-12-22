@@ -128,7 +128,9 @@ export function initStoryModal(controls) {
       rawChar.position.sub(new THREE.Box3().setFromObject(rawChar).getCenter(new THREE.Vector3()));
       previewChar = new THREE.Group();
       previewChar.add(rawChar);
+      previewChar.rotation.y = key === 'buttercup' ? 0.22 : 0;
       previewScene.add(previewChar);
+      previewRenderer.render(previewScene, previewCamera);
     }
 
     modal.classList.remove('hidden');
@@ -148,7 +150,7 @@ export function initStoryModal(controls) {
     const target = roomLink.getAttribute('href');
     if (!target || target === '#') return;
     close();
-    flyingTransition.play(target);
+    flyingTransition.play(target, activeStoryKey);
   });
   modal?.addEventListener('click', (e) => {
     if (e.target === modal) close();
@@ -157,12 +159,7 @@ export function initStoryModal(controls) {
     if (e.key === 'Escape' && isOpen()) close();
   });
 
-  function update(elapsed) {
-    if (previewRenderer && previewChar && isOpen()) {
-      previewChar.position.y = Math.sin(elapsed * 2.2) * 0.08;
-      previewChar.rotation.y = (activeStoryKey === 'buttercup' ? 0.24 : 0) + Math.sin(elapsed * 1.1) * 0.22;
-      previewRenderer.render(previewScene, previewCamera);
-    }
+  function update() {
   }
 
   return { open, close, isOpen, update };

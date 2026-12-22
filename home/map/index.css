@@ -182,6 +182,22 @@ canvas {
   font: 700 11px/1.2 'Inter', sans-serif;
 }
 
+@keyframes backdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modalPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 /* popup profil & backstory saat rumah diklik di peta */
 .modal-backdrop {
   position: fixed;
@@ -193,6 +209,7 @@ canvas {
   justify-content: center;
   padding: 20px;
   z-index: 50;
+  animation: backdropFadeIn 0.22s ease-out;
 }
 
 .modal-backdrop.hidden {
@@ -211,6 +228,7 @@ canvas {
   border-radius: 16px;
   padding: 22px 24px 20px;
   color: #4a4033;
+  animation: modalPopIn 0.34s cubic-bezier(0.22, 1.25, 0.36, 1);
   --accent: #7ec792;
   --accent-dark: #52a46a;
   --accent-soft: #eaf7ee;
