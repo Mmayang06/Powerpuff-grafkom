@@ -8,6 +8,7 @@ import { setupDrag } from './drag.js';
 import { setupKatalog } from './katalog.js';
 import { loadSemuaFurnitur } from './furnitur.js';
 import { createBubbles } from '../../characters/bubbles.js';
+import { setupProfessorGuide } from '../../characters/professorGuide.js';
 
 const canvas = document.getElementById('canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -38,13 +39,47 @@ buatRuangan(scene, gltfLoader);
 
 let dragApi;
 let openFinishModal = () => {};
+let professorGuide = null;
 const katalog = setupKatalog({
   scene,
   camera,
   canvas,
   room: ROOM,
   getDragApi: () => dragApi,
+  onProgress: ({ placed, total }) => {
+    if (!professorGuide || total <= 0) return;
+    if (placed === 1) {
+      professorGuide.setTip({
+        badge: 'Bagus!',
+        text: 'Kerja bagus! Klik furnitur kapan saja untuk memutar (Q/E) atau atur tinggi (R/F).',
+        pose: 'idle',
+      });
+    } else if (placed === Math.ceil(total / 2)) {
+      professorGuide.setTip({
+        badge: 'Setengah Jalan',
+        text: `Kamar Bubbles mulai terlihat nyaman! Tinggal ${total - placed} furnitur lagi.`,
+        pose: 'point',
+      });
+    }
+  },
   onAllPlaced: () => openFinishModal(),
+});
+
+professorGuide = setupProfessorGuide({
+  position: 'bottom-right',
+  startOpen: true,
+  steps: [
+    {
+      badge: 'Professor Utonium',
+      text: 'Drag furnitur dari katalog kiri ke bayangan panduan di kamar. Item bertanda titik punya 3 variasi kamar!',
+      pose: 'point',
+    },
+    {
+      badge: 'Kontrol Furnitur',
+      text: 'Klik barang yang sudah ditaruh untuk geser, putar (Q / E), naik-turun (R / F), atau hapus (Del).',
+      pose: 'idle',
+    },
+  ],
 });
 
 dragApi = setupDrag({
@@ -209,6 +244,7 @@ function animate() {
   controls.update();
   dragApi.updateActionBarPosition();
   renderer.render(scene, camera);
+  professorGuide?.update(elapsed);
 
   if (finishRenderer && finishBubbles && finishModal && !finishModal.classList.contains('hidden')) {
     if (finishAnim.revealed) {

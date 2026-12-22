@@ -293,10 +293,9 @@ body {
   position: fixed;
   top: 28px;
   right: 22px;
-  width: 274px;
-  min-height: 180px;
+  width: 244px;
   z-index: 28;
-  padding: 24px 16px 16px;
+  padding: 22px 14px 14px;
   border-radius: 10px 14px 12px 10px;
   background-color: #fffbf2;
   background-image: repeating-linear-gradient(to bottom,
