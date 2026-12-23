@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { createBlossom } from '../../characters/blossom.js';
-import { createBubbles } from '../../characters/bubbles.js';
-import { createButtercup } from '../../characters/buttercup.js';
-import { createFlyingTransition } from '../home_blsm/transition.js';
+import { createBlossom } from './characters/blossom.js';
+import { createBubbles } from './characters/bubbles.js';
+import { createButtercup } from './characters/buttercup.js';
+import { createFlyingTransition } from './home/home_blsm/transition.js';
 
 // data profil & cerita 3 karakter
 const HOUSE_STORIES = {
@@ -18,7 +18,7 @@ const HOUSE_STORIES = {
       'Sebagai pemimpin Powerpuff Girls yang paling teratur, Blossom menyukai kamar yang tertata rapi sekaligus estetik—lengkap dengan meja belajar, rak buku favorit, cermin cantik, dan sudut santai bernuansa pink.',
       'Rumahnya sudah berdiri manis di atas pulau, tapi kamarnya masih menunggu sentuhanmu. Yuk masuk dan bantu Blossom menata kamarnya!',
     ],
-    roomHref: '../../room/kamar_blsm/index.html',
+    roomHref: './room/kamar_blsm/index.html',
     createChar: () => createBlossom(),
   },
   bubbles: {
@@ -33,7 +33,7 @@ const HOUSE_STORIES = {
       'Walau tampak lembut dan ceria, Bubbles selalu penuh imajinasi. Ia ingin kamar tidurnya di dalam rumah ini terasa seperti dunia awan yang hangat—lengkap dengan kasur empuk, sudut melukis, meja rias pastel, dan rak penuh boneka kesayangannya.',
       'Sekarang pondoknya sudah siap, tapi isi kamarnya masih menunggu sentuhanmu. Yuk masuk dan bantu Bubbles menata kamarnya!',
     ],
-    roomHref: '../../room/kamar_bbl/index.html',
+    roomHref: './room/kamar_bbl/index.html',
     createChar: () => createBubbles(),
   },
   buttercup: {
@@ -48,7 +48,7 @@ const HOUSE_STORIES = {
       'Walau paling tangguh dan penuh semangat, Buttercup tetap suka ruang pribadi yang rapi dan keren—lengkap dengan sudut olahraga, gitar elektrik, pemutar vinyl, koleksi figur Hirono, serta area santai untuk menonton dan main bareng.',
       'Rumahnya sudah berdiri siap di atas pulau, tapi isi kamarnya masih menunggu sentuhanmu. Yuk masuk dan bantu Buttercup menata kamarnya!',
     ],
-    roomHref: '../../room/kamar_btc/index.html',
+    roomHref: './room/kamar_btc/index.html',
     createChar: () => {
       const char = createButtercup();
       char.userData.setCoolFloat?.(true);

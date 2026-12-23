@@ -92,7 +92,7 @@ export function buatPulauTengah(gltfLoader, centerPos, mapWorld) {
   centerHubGroup.position.copy(centerPos);
   mapWorld.add(centerHubGroup);
 
-  gltfLoader.load('../../template/btc/home/little_floating_island.glb', (gltf) => {
+  gltfLoader.load('./template/btc/home/little_floating_island.glb', (gltf) => {
     const islandModel = gltf.scene;
     const builtInToRemove = new Set([
       'Cube.001_1', 'Cube.002_2', 'Cube.003_3', 'Cube.004_4',
@@ -140,7 +140,7 @@ export function buatPulauTengah(gltfLoader, centerPos, mapWorld) {
     };
 
     function pasangAsetTaman(file, x, z, targetSize, rotY = 0, isHeight = false, yOffset = -0.02) {
-      gltfLoader.load('../../template/Taman_Pack/Assets/gltf/' + file, (g) => {
+      gltfLoader.load('./template/Taman_Pack/Assets/gltf/' + file, (g) => {
         const m = g.scene;
         m.rotation.y = rotY;
         m.traverse((c) => {
