@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 export function loadSemuaFurnitur({ scene, gltfLoader, room, addToInventoryTray, addToInventoryGroup }) {
-  const { lebar, kedalaman, tinggi, tinggiLantai2, pusatLengkungX } = room;
+  const { lebar, kedalaman, tinggi, tinggiLantai2, kedalamanKiriL2 = 3.0, pusatLengkungX } = room;
 
   // manggil template kids_bedroom dengan warna disesuaikan tema kamar Blossom (putih & pink pastel), matte
   gltfLoader.load('../../template/kids_bedroom.glb', (gltf) => {

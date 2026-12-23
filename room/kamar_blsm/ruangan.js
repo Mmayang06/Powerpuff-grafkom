@@ -152,15 +152,9 @@ export function buatRuangan(scene) {
   dindingBelakang.receiveShadow = true;
   scene.add(dindingBelakang);
 
-  // dinding kiri (berlubang default di z = 6 untuk jendela di bawah AC + lubang dinamis untuk jendela tambahan)
-  const lubangDefaultKiri = {
-    x1: kedalaman - 6.55,
-    x2: kedalaman - 5.45,
-    y1: 1.64 + tinggiAlas,
-    y2: 3.03 + tinggiAlas,
-  };
+  // dinding kiri (utuh tanpa lubang awal; lubang dibuat dinamis hanya saat jendela dipasang)
   const dindingKiri = new THREE.Mesh(
-    buatGeoDinding(kedalaman, kedalaman, [lubangDefaultKiri]),
+    buatGeoDinding(kedalaman, kedalaman, []),
     [wallInnerMat, wallMat]
   );
   dindingKiri.rotation.y = Math.PI / 2;
@@ -171,7 +165,7 @@ export function buatRuangan(scene) {
 
   // update lubang jendela secara dinamis di dinding kiri / belakang
   function updateWindowHoles(extraWindows = []) {
-    const leftHoles = [lubangDefaultKiri];
+    const leftHoles = [];
     const backHoles = [];
 
     for (const w of extraWindows) {

@@ -23,6 +23,24 @@ function createHeartGeometry() {
   return geo;
 }
 
+function createTeardropGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0.34);
+  s.bezierCurveTo(0.18, 0.08, 0.24, -0.14, 0.16, -0.26);
+  s.bezierCurveTo(0.08, -0.36, -0.08, -0.36, -0.16, -0.26);
+  s.bezierCurveTo(-0.24, -0.14, -0.18, 0.08, 0, 0.34);
+  const geo = new THREE.ExtrudeGeometry(s, {
+    depth: 0.08,
+    bevelEnabled: true,
+    bevelThickness: 0.03,
+    bevelSize: 0.025,
+    bevelSegments: 3,
+    curveSegments: 16,
+  });
+  geo.center();
+  return geo;
+}
+
 function createSparkleGeometry(outer = 0.22, inner = 0.06) {
   const s = new THREE.Shape();
   for (let i = 0; i < 8; i++) {
@@ -47,7 +65,7 @@ export function setupBlossomCelebration({ roomScene, roomCamera, controls }) {
   const overlayEl = document.getElementById('celebration-overlay');
   const canvasEl = document.getElementById('blossom-canvas');
   if (!overlayEl || !canvasEl) {
-    return { start() {}, stop() {}, update() {}, resize() {}, isActive: () => false };
+    return { start() { }, stop() { }, update() { }, resize() { }, isActive: () => false };
   }
 
   // ===== 1. Kilau-kilau 3D di dalam ruangan saat animasi showcase =====
@@ -117,6 +135,224 @@ export function setupBlossomCelebration({ roomScene, roomCamera, controls }) {
   const baseScale = 0.60;
   blossom.scale.setScalar(baseScale);
   root.add(blossom);
+
+  // ===== Elemen Ekspresi Sedih (kelopak mata turun, bibir cemberut, pita terkulai) =====
+  const head = blossom.userData.head;
+  const grupMata = head?.children?.[1];
+  const happyMouth = head?.children?.[2];
+  const daunPitaKiri = head?.children?.[6];
+  const daunPitaKanan = head?.children?.[7];
+  const origBowLPos = daunPitaKiri ? daunPitaKiri.position.clone() : null;
+  const origBowLRotZ = daunPitaKiri ? daunPitaKiri.rotation.z : 0;
+  const origBowRPos = daunPitaKanan ? daunPitaKanan.position.clone() : null;
+  const origBowRRotZ = daunPitaKanan ? daunPitaKanan.rotation.z : 0;
+  const [origArmL, origArmR] = blossom.userData.arms || [];
+  const origArmLPos = origArmL ? origArmL.position.clone() : null;
+  const origArmRPos = origArmR ? origArmR.position.clone() : null;
+
+  const sadLids = [];
+  const origMataScale = grupMata ? grupMata.scale.clone() : null;
+  const cheekTears = [];
+
+  if (grupMata && grupMata.children.length >= 2) {
+    const matKulitSedih = new THREE.MeshLambertMaterial({ color: 0xfad6c2 });
+    const matHitamSedih = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
+    const matKilauExtra = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const matAirMata = new THREE.MeshStandardMaterial({
+      color: 0x9be2ff,
+      emissive: 0x5ab8f0,
+      emissiveIntensity: 0.22,
+      roughness: 0.12,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.78,
+    });
+    const matAirKilau = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.90,
+    });
+
+    // Kelopak atas sedih tetap di belakang poni oranye (radius 1.016 < lapisan rambut) agar poni tidak pernah terpotong
+    const geoKelopakSedih = new THREE.SphereGeometry(1.016, 48, 24, Math.PI, Math.PI, 0, 0.445);
+    geoKelopakSedih.rotateX(Math.PI / 2);
+    geoKelopakSedih.rotateX(-0.16);
+
+    const geoGarisSedih = new THREE.TorusGeometry(1.018, 0.014, 10, 32, 0.80);
+    geoGarisSedih.rotateZ(Math.PI / 2 - 0.40);
+    geoGarisSedih.rotateX(Math.PI / 2);
+    geoGarisSedih.rotateX(-0.16);
+
+    // 2 titik kilau putih kecil tambahan (persis seperti mata berkaca-kaca di gambar 2)
+    const geoKilauKecil1 = new THREE.SphereGeometry(1.017, 20, 14, 0, Math.PI * 2, 0, 0.048);
+    geoKilauKecil1.rotateX(Math.PI / 2);
+    const geoKilauKecil2 = new THREE.SphereGeometry(1.017, 20, 14, 0, Math.PI * 2, 0, 0.032);
+    geoKilauKecil2.rotateX(Math.PI / 2);
+
+    // Genangan air mata melengkung lembut organik mengikuti lengkung bawah mata (bukan garis lurus kaku)
+    const tearPoolShape = new THREE.Shape();
+    tearPoolShape.moveTo(-0.34, 0.02);
+    tearPoolShape.bezierCurveTo(-0.22, 0.09, -0.06, 0.03, 0.0, 0.01);
+    tearPoolShape.bezierCurveTo(0.06, 0.03, 0.22, 0.09, 0.34, 0.02);
+    tearPoolShape.bezierCurveTo(0.32, -0.10, 0.14, -0.15, 0.0, -0.14);
+    tearPoolShape.bezierCurveTo(-0.14, -0.15, -0.32, -0.10, -0.34, 0.02);
+    const geoTearPool = new THREE.ExtrudeGeometry(tearPoolShape, {
+      depth: 0.045,
+      bevelEnabled: true,
+      bevelThickness: 0.028,
+      bevelSize: 0.024,
+      bevelSegments: 4,
+      curveSegments: 24,
+    });
+    geoTearPool.center();
+
+    // Tetesan air mata organik yang menetes perlahan di pipi dari bawah mata
+    const dripGeo = createTeardropGeometry();
+
+    [-1, 1].forEach((sisi, idx) => {
+      const mata = grupMata.children[idx];
+      if (!mata) return;
+      const lidGrp = new THREE.Group();
+
+      const kelopak = new THREE.Mesh(geoKelopakSedih, matKulitSedih);
+      kelopak.rotation.z = -sisi * 0.34;
+      const garis = new THREE.Mesh(geoGarisSedih, matHitamSedih);
+      garis.rotation.z = -sisi * 0.34;
+
+      const kilau2 = new THREE.Mesh(geoKilauKecil1, matKilauExtra);
+      kilau2.rotation.set(0.055, -sisi * 0.05, 0);
+      const kilau3 = new THREE.Mesh(geoKilauKecil2, matKilauExtra);
+      kilau3.rotation.set(-0.02, -sisi * 0.01, 0);
+
+      // Posisikan genangan air mata lembut menempel di lengkung bawah depan mata
+      const poolHolder = new THREE.Group();
+      const poolMesh = new THREE.Mesh(geoTearPool, matAirMata);
+      poolMesh.position.set(0, -0.33, 0.96);
+      poolMesh.rotation.set(0.28, 0, sisi * 0.10);
+
+      // Kilau putih kecil di atas genangan air mata agar terlihat basah/bening
+      const poolShine = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), matAirKilau);
+      poolShine.scale.set(1.6, 0.75, 0.6);
+      poolShine.position.set(-sisi * 0.14, -0.30, 1.005);
+
+      poolHolder.add(poolMesh, poolShine);
+      lidGrp.add(kelopak, garis, kilau2, kilau3, poolHolder);
+      lidGrp.visible = false;
+      mata.add(lidGrp);
+      sadLids.push(lidGrp);
+    });
+  }
+
+  let sadMouth = null;
+  if (head) {
+    const geoFrown = new THREE.TorusGeometry(0.155, 0.013, 12, 28, Math.PI);
+    sadMouth = new THREE.Mesh(geoFrown, new THREE.MeshLambertMaterial({ color: 0x1a1a1a }));
+    sadMouth.position.set(0, 0.25, 1.03);
+    sadMouth.rotation.set(0.24, 0, 0);
+    sadMouth.visible = false;
+    head.add(sadMouth);
+  }
+
+  // Pita merah melengkung terkulai sedih (halus tanpa lipatan & pakai material asli ikatPita)
+  const sadBowGroup = new THREE.Group();
+  sadBowGroup.visible = false;
+  if (head) {
+    const matPitaSedih = head.children[5]?.material || new THREE.MeshLambertMaterial({ color: 0xff1100 });
+    function buatDaunPitaLayu(sisi) {
+      const kurva = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sisi * 0.12, 2.04, -0.10),
+        new THREE.Vector3(sisi * 0.56, 2.40, -0.10),
+        new THREE.Vector3(sisi * 1.02, 2.30, -0.08),
+        new THREE.Vector3(sisi * 1.32, 1.88, -0.06),
+      ]);
+      const geo = new THREE.SphereGeometry(1, 36, 32);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const t = THREE.MathUtils.clamp((vy + 1) / 2, 0, 1);
+        const pt = kurva.getPoint(t);
+        const tan = kurva.getTangent(t);
+        const nx = -tan.y * sisi;
+        const ny = tan.x * sisi;
+        // Lebar proporsional (< radius lengkung) agar sisi dalam mulus tanpa lipatan/bayangan patah
+        const lebar = 0.28 * (0.78 + 0.34 * Math.sin(t * Math.PI)) * (1 - 0.28 * t);
+        const tebal = lebar * 0.68;
+        pos.setXYZ(
+          i,
+          pt.x + nx * (vx * lebar),
+          pt.y + ny * (vx * lebar),
+          pt.z + vz * tebal
+        );
+      }
+      geo.computeVertexNormals();
+      return new THREE.Mesh(geo, matPitaSedih);
+    }
+    sadBowGroup.add(buatDaunPitaLayu(-1), buatDaunPitaLayu(1));
+    head.add(sadBowGroup);
+  }
+
+  // Tetesan air mata biru lembut saat mode sedih
+  const tearGeo = createTeardropGeometry();
+  const tearMat = new THREE.MeshStandardMaterial({
+    color: 0x9ed8ff,
+    emissive: 0x6cb8f0,
+    emissiveIntensity: 0.25,
+    roughness: 0.25,
+    metalness: 0.05,
+  });
+  const teardrops = [];
+  const tearConfigs = [
+    { x: -1.45, y: 0.75, z: 0.20, size: 0.46, speed: 0.42, phase: 0.0 },
+    { x: -1.78, y: 0.10, z: -0.05, size: 0.36, speed: 0.48, phase: 1.2 },
+    { x: -1.12, y: 1.15, z: 0.25, size: 0.32, speed: 0.52, phase: 2.4 },
+    { x: 1.48, y: 0.80, z: 0.20, size: 0.48, speed: 0.45, phase: 0.7 },
+    { x: 1.82, y: 0.15, z: -0.05, size: 0.38, speed: 0.50, phase: 1.9 },
+    { x: 1.15, y: 1.20, z: 0.15, size: 0.34, speed: 0.46, phase: 3.1 },
+  ];
+  tearConfigs.forEach((cfg) => {
+    const mesh = new THREE.Mesh(tearGeo, tearMat);
+    mesh.scale.setScalar(cfg.size);
+    mesh.visible = false;
+    root.add(mesh);
+    teardrops.push({ mesh, cfg });
+  });
+
+  let isSadMode = false;
+
+  function applyMoodVisuals(sad) {
+    isSadMode = !!sad;
+    overlayEl.classList.toggle('is-sad', isSadMode);
+
+    sadLids.forEach((l) => { l.visible = isSadMode; });
+    if (grupMata && origMataScale) {
+      grupMata.scale.copy(origMataScale);
+    }
+    if (happyMouth) happyMouth.visible = !isSadMode;
+    if (sadMouth) sadMouth.visible = isSadMode;
+
+    // Saat sedih pakai pita merah melengkung terkulai; saat senang pakai pita tegak asli
+    if (daunPitaKiri) {
+      daunPitaKiri.visible = !isSadMode;
+      if (origBowLPos) {
+        daunPitaKiri.position.copy(origBowLPos);
+        daunPitaKiri.rotation.z = origBowLRotZ;
+      }
+    }
+    if (daunPitaKanan) {
+      daunPitaKanan.visible = !isSadMode;
+      if (origBowRPos) {
+        daunPitaKanan.position.copy(origBowRPos);
+        daunPitaKanan.rotation.z = origBowRRotZ;
+      }
+    }
+    sadBowGroup.visible = isSadMode;
+
+    hearts.forEach(({ mesh }) => { mesh.visible = !isSadMode; });
+    sparkles.forEach(({ mesh }) => { mesh.visible = !isSadMode; });
+    teardrops.forEach(({ mesh }) => { mesh.visible = isSadMode; });
+  }
 
   // Love-love 3D & bintang kilau di sisi kiri & kanan Blossom
   const heartGeo = createHeartGeometry();
@@ -195,7 +431,36 @@ export function setupBlossomCelebration({ roomScene, roomCamera, controls }) {
   function setPose(elapsed) {
     const [armL, armR] = blossom.userData.arms || [];
     const [legL, legR] = blossom.userData.legs || [];
-    const head = blossom.userData.head;
+    const headRef = blossom.userData.head;
+
+    if (isSadMode) {
+      // Pose sedih: tangan terlihat jelas terkulai lemas di samping depan badan, kepala sedikit miring sedih
+      const sigh = Math.sin(elapsed * 1.6);
+      if (armL && origArmLPos) {
+        armL.position.set(-0.42, -0.35, 0.24);
+        armL.rotation.set(-0.14, 0, -0.22 + sigh * 0.04);
+      }
+      if (armR && origArmRPos) {
+        armR.position.set(0.42, -0.35, 0.24);
+        armR.rotation.set(-0.14, 0, 0.22 - sigh * 0.04);
+      }
+      if (legL && legR) {
+        legL.rotation.set(0.06, 0, 0.02);
+        legR.rotation.set(0.06, 0, -0.02);
+      }
+      if (headRef) {
+        headRef.rotation.z = 0.14 + Math.sin(elapsed * 1.3) * 0.03;
+        headRef.rotation.x = 0.08 + sigh * 0.025;
+        headRef.rotation.y = Math.sin(elapsed * 0.9) * 0.04;
+      }
+      blossom.rotation.z = 0.03 + Math.sin(elapsed * 1.2) * 0.02;
+      blossom.userData.setBlink?.(false);
+      return;
+    }
+
+    // Kembalikan posisi bahu asli untuk pose ceria
+    if (armL && origArmLPos) armL.position.copy(origArmLPos);
+    if (armR && origArmRPos) armR.position.copy(origArmRPos);
 
     const flutter = Math.sin(elapsed * 6.5);
 
@@ -211,10 +476,10 @@ export function setupBlossomCelebration({ roomScene, roomCamera, controls }) {
       legR.rotation.set(0.16 - Math.sin(elapsed * 5.2) * 0.10, 0, 0.05);
     }
 
-    if (head) {
-      head.rotation.z = 0.12 + Math.sin(elapsed * 2.4) * 0.05;
-      head.rotation.x = -0.14 + Math.sin(elapsed * 2.8) * 0.04;
-      head.rotation.y = Math.sin(elapsed * 1.6) * 0.08;
+    if (headRef) {
+      headRef.rotation.z = 0.12 + Math.sin(elapsed * 2.4) * 0.05;
+      headRef.rotation.x = -0.14 + Math.sin(elapsed * 2.8) * 0.04;
+      headRef.rotation.y = Math.sin(elapsed * 1.6) * 0.08;
     }
 
     blossom.rotation.z = 0.08 + Math.sin(elapsed * 2.2) * 0.04;
@@ -230,7 +495,8 @@ export function setupBlossomCelebration({ roomScene, roomCamera, controls }) {
     renderer.setSize(window.innerWidth, window.innerHeight);
   }
 
-  function start() {
+  function start({ sad = false } = {}) {
+    applyMoodVisuals(sad);
     phase = 'showcase';
     sequenceStart = performance.now();
     blossomStart = 0;
@@ -352,8 +618,28 @@ export function setupBlossomCelebration({ roomScene, roomCamera, controls }) {
       return;
     }
 
-    // ===== Fase 2: Overlay blur + Blossom terbang naik + love-love =====
+    // ===== Fase 3: Overlay blur + Blossom (ceria atau sedih) =====
     const elapsed = (nowMs - blossomStart) / 1000;
+
+    if (isSadMode) {
+      const riseT = Math.min(1, elapsed / 1.35);
+      const easeOut = 1 - Math.pow(1 - riseT, 3);
+      const slowSighBob = Math.sin(elapsed * 1.5) * 0.09 * riseT;
+      root.position.y = THREE.MathUtils.lerp(startY, hoverY - 0.14, easeOut) + slowSighBob;
+      const popScale = THREE.MathUtils.lerp(0.65, 1.0, Math.min(1, elapsed / 0.7));
+      blossom.scale.setScalar(baseScale * popScale);
+      setPose(elapsed);
+
+      for (const { mesh, cfg } of teardrops) {
+        const cycle = ((elapsed * cfg.speed + cfg.phase) % 2.2) / 2.2;
+        const yOffset = (0.5 - cycle) * 1.9;
+        const fadeScale = Math.sin(cycle * Math.PI);
+        mesh.position.set(cfg.x, cfg.y + yOffset, cfg.z);
+        mesh.scale.setScalar(cfg.size * fadeScale);
+      }
+      renderer.render(scene, camera);
+      return;
+    }
 
     const riseT = Math.min(1, elapsed / 1.15);
     const easeOutBack = 1 + 1.25 * Math.pow(riseT - 1, 3) + 0.25 * Math.pow(riseT - 1, 2);
