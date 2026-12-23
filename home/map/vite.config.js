@@ -51,6 +51,7 @@ module.exports = {
               if (MIME_TYPES[ext]) {
                 res.setHeader('Content-Type', MIME_TYPES[ext]);
               }
+              res.setHeader('Cache-Control', 'no-store');
               fs.createReadStream(candidate).pipe(res);
               return;
             }

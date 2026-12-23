@@ -6,7 +6,7 @@
   <title>Map</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&family=Titan+One&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="index.css" />
 </head>
 <body data-map-page="true">
@@ -88,6 +88,98 @@
 
   <div id="ppg-transition" class="ppg-transition">
     <canvas id="ppg-transition-canvas"></canvas>
+  </div>
+
+  <!-- Halaman Pembuka (Start Screen) sebelum masuk ke Peta Pulau -->
+  <div id="start-screen" class="start-screen" role="dialog" aria-modal="true" aria-label="Powerpuff Girls Home">
+    <!-- Awan empuk transparan bergaya awan 3D di Map (melayang pelan kiri ke kanan) -->
+    <svg class="ss-cloud ss-cloud-tl" viewBox="0 0 280 120" aria-hidden="true">
+      <defs>
+        <radialGradient id="mapCloudGrad" cx="42%" cy="32%" r="68%">
+          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.96"/>
+          <stop offset="68%" stop-color="#F2FAFF" stop-opacity="0.86"/>
+          <stop offset="100%" stop-color="#DCEFFF" stop-opacity="0.72"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="82" cy="72" rx="54" ry="26" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="196" cy="74" rx="58" ry="27" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="136" cy="64" rx="74" ry="34" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="156" cy="46" rx="48" ry="24" fill="url(#mapCloudGrad)"/>
+    </svg>
+    <svg class="ss-cloud ss-cloud-tc" viewBox="0 0 240 105" aria-hidden="true">
+      <ellipse cx="68" cy="64" rx="48" ry="22" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="174" cy="64" rx="46" ry="22" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="120" cy="56" rx="64" ry="28" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="102" cy="42" rx="42" ry="20" fill="url(#mapCloudGrad)"/>
+    </svg>
+    <svg class="ss-cloud ss-cloud-tr" viewBox="0 0 260 115" aria-hidden="true">
+      <ellipse cx="76" cy="70" rx="52" ry="24" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="188" cy="72" rx="54" ry="25" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="132" cy="62" rx="70" ry="32" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="148" cy="44" rx="44" ry="22" fill="url(#mapCloudGrad)"/>
+    </svg>
+    <svg class="ss-cloud ss-cloud-ml" viewBox="0 0 220 96" aria-hidden="true">
+      <ellipse cx="64" cy="58" rx="44" ry="20" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="156" cy="60" rx="46" ry="21" fill="url(#mapCloudGrad)"/>
+      <ellipse cx="110" cy="52" rx="58" ry="26" fill="url(#mapCloudGrad)"/>
+    </svg>
+
+    <!-- Awan empuk lembut bergaya Map di bagian bawah kiri & kanan -->
+    <svg class="ss-bottom-clouds" viewBox="0 0 1440 420" preserveAspectRatio="none" aria-hidden="true">
+      <!-- Kiri bawah -->
+      <g opacity="0.82">
+        <ellipse cx="90" cy="255" rx="185" ry="86" fill="url(#mapCloudGrad)"/>
+        <ellipse cx="265" cy="315" rx="175" ry="82" fill="url(#mapCloudGrad)"/>
+        <ellipse cx="140" cy="365" rx="230" ry="98" fill="url(#mapCloudGrad)"/>
+        <ellipse cx="425" cy="390" rx="165" ry="74" fill="url(#mapCloudGrad)"/>
+        <ellipse cx="65" cy="185" rx="130" ry="64" fill="url(#mapCloudGrad)"/>
+      </g>
+      <!-- Kanan bawah -->
+      <g opacity="0.82">
+        <ellipse cx="1350" cy="255" rx="185" ry="86" fill="url(#mapCloudGrad)"/>
+        <ellipse cx="1175" cy="315" rx="175" ry="82" fill="url(#mapCloudGrad)"/>
+        <ellipse cx="1300" cy="365" rx="230" ry="98" fill="url(#mapCloudGrad)"/>
+        <ellipse cx="1015" cy="390" rx="165" ry="74" fill="url(#mapCloudGrad)"/>
+        <ellipse cx="1375" cy="185" rx="130" ry="64" fill="url(#mapCloudGrad)"/>
+      </g>
+    </svg>
+
+    <div class="ss-center">
+      <!-- Pita S-curve 3 warna Powerpuff persis mengikuti bentuk referensi -->
+      <svg class="ss-ribbon" viewBox="0 0 1200 500" aria-hidden="true">
+        <!-- Pita Biru Pastel: melingkar paling kiri di samping "G", naik tinggi di atas "PUFF", berakhir runcing di atas kanan -->
+        <path d="M98 265 C18 322 68 408 242 382 C448 352 575 112 788 64 C904 38 996 54 1052 84 C982 70 896 68 796 96 C606 150 474 378 246 404 C56 426 -4 334 98 265 Z" fill="#9AD9F5"/>
+        <!-- Pita Pink Pastel: mulai di bawah lengkung kiri biru, mengalir sejajar di tengah, menjulur paling panjang ke kanan "FF" -->
+        <path d="M74 352 C110 426 242 444 402 396 C598 336 720 140 906 106 C1032 82 1132 118 1168 186 C1120 138 1024 116 908 138 C734 172 612 368 408 424 C242 468 102 442 74 352 Z" fill="#FFA3C2"/>
+        <!-- Pita Hijau Mint: mulai runcing di bawah "I-R", melengkung naik di bawah pink, menukik runcing di kanan "FF" -->
+        <path d="M174 446 C296 476 462 446 616 346 C738 266 838 176 964 156 C1066 140 1138 174 1148 238 C1118 192 1050 174 962 188 C846 206 754 294 624 376 C468 474 298 490 174 446 Z" fill="#B7E4A6"/>
+      </svg>
+
+      <!-- Logo Judul POWERPUFF GIRLS HOME (transparan dari gambar referensi) -->
+      <div class="ss-logo-wrap">
+        <svg class="ss-sparkle sp-l1" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 Q22 18 38 20 Q22 22 20 38 Q18 22 2 20 Q18 18 20 2 Z" fill="#FFFFFF"/></svg>
+        <svg class="ss-sparkle sp-l2" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 Q22 18 38 20 Q22 22 20 38 Q18 22 2 20 Q18 18 20 2 Z" fill="#FFFFFF"/></svg>
+        <svg class="ss-heart ht-l" viewBox="0 0 40 36" aria-hidden="true"><path d="M20 33 C20 33 4 22 4 11 C4 5.5 8.5 2 13.5 2 C16.8 2 19 3.8 20 6 C21 3.8 23.2 2 26.5 2 C31.5 2 36 5.5 36 11 C36 22 20 33 20 33 Z" fill="#FF8DB8"/></svg>
+        <svg class="ss-heart ht-r" viewBox="0 0 40 36" aria-hidden="true"><path d="M20 33 C20 33 4 22 4 11 C4 5.5 8.5 2 13.5 2 C16.8 2 19 3.8 20 6 C21 3.8 23.2 2 26.5 2 C31.5 2 36 5.5 36 11 C36 22 20 33 20 33 Z" fill="#FF8DB8"/></svg>
+        <svg class="ss-sparkle sp-r1" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 Q22 18 38 20 Q22 22 20 38 Q18 22 2 20 Q18 18 20 2 Z" fill="#FFFFFF"/></svg>
+        <svg class="ss-sparkle sp-r2" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2 Q22 18 38 20 Q22 22 20 38 Q18 22 2 20 Q18 18 20 2 Z" fill="#FFFFFF"/></svg>
+
+        <img src="./logo-title.png" alt="Powerpuff Girls Home" class="ss-logo-img" draggable="false" />
+      </div>
+
+      <!-- Tombol Play 3D Clay Pink Lembut tanpa border -->
+      <button type="button" id="start-play-btn" class="ss-play-btn" aria-label="Mulai Masuk ke Peta">
+        <svg class="ss-play-tri" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="playTriGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="100%" stop-color="#FFF0F5"/>
+            </linearGradient>
+          </defs>
+          <path d="M18 13 C18 8.6 22.8 5.9 26.5 8.2 L53.5 25.2 C56.9 27.3 56.9 32.7 53.5 34.8 L26.5 51.8 C22.8 54.1 18 51.4 18 47 Z" fill="url(#playTriGrad)"/>
+        </svg>
+      </button>
+    </div>
   </div>
 
   <script type="importmap">

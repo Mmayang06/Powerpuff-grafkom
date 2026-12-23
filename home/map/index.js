@@ -130,9 +130,17 @@ export const { mapPathCurve } = buatSemuaJembatan(mapWorld, centerPos, ISLAND_CO
 const storyModal = initStoryModal(controls);
 
 // Guide Professor Utonium di peta pulau
+const startScreenEl = document.getElementById('start-screen');
+const startPlayBtn = document.getElementById('start-play-btn');
+const fromRoom = typeof document.referrer === 'string' && document.referrer.includes('/room/');
+
+if (fromRoom && startScreenEl) {
+  startScreenEl.classList.add('hidden');
+}
+
 const professorGuide = setupProfessorGuide({
   position: 'bottom-left',
-  startOpen: true,
+  startOpen: fromRoom,
   steps: [
     {
       badge: 'Professor Utonium',
@@ -145,6 +153,15 @@ const professorGuide = setupProfessorGuide({
       pose: 'point',
     },
   ],
+});
+
+startPlayBtn?.addEventListener('click', () => {
+  if (!startScreenEl) return;
+  startScreenEl.classList.add('is-leaving');
+  setTimeout(() => {
+    startScreenEl.classList.add('hidden');
+    professorGuide.open();
+  }, 350);
 });
 
 // klik & hover pulau
