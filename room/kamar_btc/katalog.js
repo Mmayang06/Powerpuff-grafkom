@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import anime from 'https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.es.js';
-export function setupKatalog({ scene, camera, canvas, room, getDragApi, onAllPlaced }) {
+export function setupKatalog({ scene, camera, canvas, room, getDragApi, onAllPlaced, onProgress }) {
   const allEntries = [];
   let alreadyCelebrated = false;
 
@@ -371,6 +371,7 @@ export function setupKatalog({ scene, camera, canvas, room, getDragApi, onAllPla
     // cek kalau semua barang katalog sudah ditaruh, langsung buka popup perayaan
     const total = allEntries.length;
     const placed = allEntries.filter((e) => e.activeInstance).length;
+    onProgress?.({ placed, total });
     if (total > 0 && placed === total && !alreadyCelebrated) {
       alreadyCelebrated = true;
       setTimeout(() => onAllPlaced?.(), 350);
